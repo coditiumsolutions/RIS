@@ -12,7 +12,7 @@ jobs:
     
     env:
       PUBLISH_PATH: ${{ github.workspace }}\publish
-      LIVE_PATH: C:\Live\RIS
+      LIVE_PATH: C:\RIS
       BACKUP_ROOT: C:\Deploy
       APP_POOL_NAME: ris
       SITE_URL: https://ris.coditium.com/
@@ -109,7 +109,7 @@ jobs:
             New-Item -ItemType Directory -Path $env:LIVE_PATH -Force | Out-Null
           }
           
-          # Use robocopy to copy files, excluding web.config and logs folder
+          # Use robocopy to copy files, excluding live config and data (web.config, appsettings*.json, logs, App_Data)
           # /MIR = mirror (but we exclude some items)
           # /E = copy subdirectories including empty ones
           # /XF = exclude files
@@ -124,8 +124,8 @@ jobs:
             "$env:PUBLISH_PATH",
             "$env:LIVE_PATH",
             "/E",
-            "/XF", "web.config",
-            "/XD", "logs",
+            "/XF", "web.config", "appsettings*.json",
+            "/XD", "logs", "App_Data",
             "/NP",
             "/R:3",
             "/W:5"
