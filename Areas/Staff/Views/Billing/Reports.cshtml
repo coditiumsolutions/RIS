@@ -87,7 +87,7 @@
                     <div class="d-flex gap-2 no-print">
                         <a class="btn btn-outline-secondary btn-sm" asp-area="Staff" asp-controller="Billing" asp-action="ExportCsv"
                            asp-route-kind="collection" asp-route-month="@Model.Month" asp-route-from="@Model.PaidFrom?.ToString("yyyy-MM-dd", inv)" asp-route-to="@Model.PaidTo?.ToString("yyyy-MM-dd", inv)" asp-route-tower="@Model.TowerFilter">Export CSV</a>
-                        <button type="button" class="btn btn-portal btn-admin btn-sm" onclick="window.print()">Print</button>
+                        <button type="button" class="btn btn-portal btn-admin btn-sm" data-print-report="true">Print</button>
                     </div>
                 </div>
                 <div class="row g-3 mb-3">
@@ -157,7 +157,7 @@
                     <div class="d-flex gap-2 no-print">
                         <a class="btn btn-outline-secondary btn-sm" asp-area="Staff" asp-controller="Billing" asp-action="ExportCsv"
                            asp-route-kind="outstanding" asp-route-month="@Model.Month" asp-route-from="@Model.PaidFrom?.ToString("yyyy-MM-dd", inv)" asp-route-to="@Model.PaidTo?.ToString("yyyy-MM-dd", inv)" asp-route-tower="@Model.TowerFilter">Export CSV</a>
-                        <button type="button" class="btn btn-portal btn-admin btn-sm" onclick="window.print()">Print</button>
+                        <button type="button" class="btn btn-portal btn-admin btn-sm" data-print-report="true">Print</button>
                     </div>
                 </div>
                 <div class="row g-3 mb-3">
@@ -223,7 +223,7 @@
                     <div class="d-flex gap-2 no-print">
                         <a class="btn btn-outline-secondary btn-sm" asp-area="Staff" asp-controller="Billing" asp-action="ExportCsv"
                            asp-route-kind="comparison" asp-route-month="@Model.Month" asp-route-from="@Model.PaidFrom?.ToString("yyyy-MM-dd", inv)" asp-route-to="@Model.PaidTo?.ToString("yyyy-MM-dd", inv)" asp-route-tower="@Model.TowerFilter">Export CSV</a>
-                        <button type="button" class="btn btn-portal btn-admin btn-sm" onclick="window.print()">Print</button>
+                        <button type="button" class="btn btn-portal btn-admin btn-sm" data-print-report="true">Print</button>
                     </div>
                 </div>
                 @if (Model.Comparison.Any())
@@ -267,50 +267,7 @@
 </div>
 
 @section Scripts {
+    <script type="application/json" id="billing-chart-data">{"labels":@Html.Raw(chartLabels),"billed":@Html.Raw(chartBilled),"collected":@Html.Raw(chartCollected),"outstanding":@Html.Raw(chartOutstanding)}</script>
     <script src="~/lib/chartjs/chart.umd.min.js" asp-append-version="true"></script>
-    <script>
-        (function () {
-            var tabInput = document.getElementById('report-tab');
-            document.querySelectorAll('[data-report-tab]').forEach(function (el) {
-                el.addEventListener('shown.bs.tab', function () {
-                    var tab = el.getAttribute('data-report-tab');
-                    if (tabInput) tabInput.value = tab;
-                    var url = new URL(window.location.href);
-                    url.searchParams.set('tab', tab);
-                    history.replaceState(null, '', url);
-                });
-            });
-
-            var canvas = document.getElementById('billingComparisonChart');
-            var chart = null;
-            function ensureChart() {
-                if (!canvas || typeof Chart === 'undefined') return;
-                var labels = @Html.Raw(chartLabels);
-                if (!labels.length) return;
-                if (chart) { chart.resize(); return; }
-                chart = new Chart(canvas, {
-                    type: 'bar',
-                    data: {
-                        labels: labels,
-                        datasets: [
-                            { label: 'Billed', data: @Html.Raw(chartBilled), backgroundColor: '#046169' },
-                            { label: 'Collected', data: @Html.Raw(chartCollected), backgroundColor: '#1a7f37' },
-                            { label: 'Outstanding', data: @Html.Raw(chartOutstanding), backgroundColor: '#c2410c' }
-                        ]
-                    },
-                    options: {
-                        responsive: true,
-                        maintainAspectRatio: false,
-                        plugins: { legend: { position: 'bottom' } },
-                        scales: { y: { beginAtZero: true, ticks: { callback: function (v) { return v.toLocaleString(); } } } }
-                    }
-                });
-            }
-            document.querySelectorAll('[data-report-tab="comparison"]').forEach(function (el) {
-                el.addEventListener('shown.bs.tab', ensureChart);
-            });
-            if (document.getElementById('tab-comparison') && document.getElementById('tab-comparison').classList.contains('active'))
-                ensureChart();
-        })();
-    </script>
+    <script src="~/js/billing-reports.js" asp-append-version="true"></script>
 }
