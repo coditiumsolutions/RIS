@@ -1,0 +1,75 @@
+@model ResidentCardModel
+@{
+    var badgeClass = string.Equals(Model.ResidencyType, ResidentResidencyTypes.Tenant, StringComparison.OrdinalIgnoreCase)
+        ? "rc-badge rc-badge-tenant"
+        : "rc-badge rc-badge-owner";
+}
+
+<div class="rc-set">
+    <article class="rc-card rc-front" aria-label="Front of card for @Model.FullName">
+        <header class="rc-front-header">
+            <div class="rc-logo" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 21h18" />
+                    <path d="M5 21V8l7-4 7 4v13" />
+                    <path d="M10 21v-6h4v6" />
+                    <path d="M9 11h.01M15 11h.01" />
+                </svg>
+            </div>
+            <div class="rc-brand">
+                <span class="rc-brand-app">@ResidentCardBranding.AppName</span>
+                <span class="rc-brand-community">@ResidentCardBranding.CommunityName</span>
+            </div>
+            <span class="rc-brand-kicker">ID Card</span>
+        </header>
+        <div class="rc-front-body">
+            <div class="rc-photo" aria-hidden="true">@Model.Initials</div>
+            <div class="rc-identity">
+                <h2 class="rc-name">@Model.FullName</h2>
+                <p class="rc-role">@Model.RoleLabel</p>
+                <p class="rc-location">@Model.Location</p>
+                @if (!string.IsNullOrWhiteSpace(Model.ResidencyType))
+                {
+                    <span class="@badgeClass">@Model.ResidencyType</span>
+                }
+                @if (!string.IsNullOrWhiteSpace(Model.Cnic))
+                {
+                    <p class="rc-cnic">CNIC @Model.Cnic</p>
+                }
+            </div>
+        </div>
+        <footer class="rc-front-meta">
+            <div>
+                <span class="rc-meta-label">Card No.</span>
+                <span class="rc-meta-value">@Model.CardNumber</span>
+            </div>
+            <div>
+                <span class="rc-meta-label">Issued</span>
+                <span class="rc-meta-value">@Model.IssuedAt.ToString("dd MMM yyyy")</span>
+            </div>
+            <div>
+                <span class="rc-meta-label">Valid until</span>
+                <span class="rc-meta-value">@Model.ValidUntil.ToString("dd MMM yyyy")</span>
+            </div>
+        </footer>
+    </article>
+
+    <article class="rc-card rc-back" aria-label="Back of card for @Model.FullName">
+        <div class="rc-qr">
+            @Html.Raw(Model.QrSvg)
+        </div>
+        <div class="rc-back-copy">
+            <p class="rc-back-kicker">@ResidentCardBranding.AppName</p>
+            <p>@ResidentCardBranding.IfFoundText</p>
+            <p class="rc-back-contact">
+                @ResidentCardBranding.ManagementOffice<br />
+                @ResidentCardBranding.ManagementPhone
+            </p>
+        </div>
+        <p class="rc-property">@ResidentCardBranding.PropertyOfText</p>
+        <div class="rc-sign">
+            <span class="rc-sign-label">@ResidentCardBranding.SignatureLabel</span>
+            <span class="rc-sign-line" aria-hidden="true"></span>
+        </div>
+    </article>
+</div>

@@ -8,6 +8,10 @@
         <h1 class="page-heading">Edit Resident</h1>
         <p class="page-subtitle">@Model.ResidentName</p>
     </div>
+    <a class="btn btn-portal btn-admin" asp-area="Staff" asp-controller="Residents" asp-action="PrintCards" asp-route-id="@Model.Uid"
+       target="_blank" rel="noopener">
+        <i class="bi bi-printer me-1" aria-hidden="true"></i> Print Card
+    </a>
 </div>
 
 <div class="row">
@@ -151,7 +155,7 @@
         <section class="card portal-card mt-4" id="family-members">
             <div class="card-body">
                 <h2 class="h6 text-secondary mb-3">Family Members (@Model.FamilyMemberCount)</h2>
-                <p class="form-text">Optional. Add household members so a resident card can be issued to each person later.</p>
+                <p class="form-text">Optional. Add household members and print a card for each person from this page.</p>
 
                 @if (TempData["FamilyError"] is string familyError)
                 {
@@ -204,6 +208,12 @@
                                                    class="btn btn-sm btn-outline-primary table-action-btn" title="Edit" aria-label="Edit">
                                                     <i class="bi bi-pencil" aria-hidden="true"></i>
                                                     <span class="table-action-label">Edit</span>
+                                                </a>
+                                                <a asp-area="Staff" asp-controller="Residents" asp-action="PrintCards" asp-route-id="@Model.Uid" asp-route-memberId="@member.Uid"
+                                                   class="btn btn-sm btn-outline-secondary table-action-btn" title="Print Card" aria-label="Print Card"
+                                                   target="_blank" rel="noopener">
+                                                    <i class="bi bi-printer" aria-hidden="true"></i>
+                                                    <span class="table-action-label">Print Card</span>
                                                 </a>
                                                 <form asp-area="Staff" asp-controller="Residents" asp-action="DeleteFamilyMember" method="post" class="d-inline"
                                                       onsubmit="return confirm('Remove @member.FullName from this household?');">

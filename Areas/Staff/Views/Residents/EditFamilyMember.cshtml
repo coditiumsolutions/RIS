@@ -8,6 +8,10 @@
         <h1 class="page-heading">Edit Family Member</h1>
         <p class="page-subtitle">@Model.ResidentName</p>
     </div>
+    <a class="btn btn-portal btn-admin" asp-area="Staff" asp-controller="Residents" asp-action="PrintCards"
+       asp-route-id="@Model.ResidentId" asp-route-memberId="@Model.Uid" target="_blank" rel="noopener">
+        <i class="bi bi-printer me-1" aria-hidden="true"></i> Print Card
+    </a>
 </div>
 
 <div class="row">

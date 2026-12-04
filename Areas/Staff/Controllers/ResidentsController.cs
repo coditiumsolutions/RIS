@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using ResidentPortal.Data;
+using ResidentPortal.Helpers;
 using ResidentPortal.Models;
 using ResidentPortal.Security;
 using ResidentPortal.Services;
@@ -17,17 +18,20 @@ public class ResidentsController : Controller
     private readonly PasswordService _passwords;
     private readonly AuditLogger _audit;
     private readonly ResidentLookupService _lookup;
+    private readonly BusinessTimeZone _timeZone;
 
     public ResidentsController(
         ApplicationDbContext db,
         PasswordService passwords,
         AuditLogger audit,
-        ResidentLookupService lookup)
+        ResidentLookupService lookup,
+        BusinessTimeZone timeZone)
     {
         _db = db;
         _passwords = passwords;
         _audit = audit;
         _lookup = lookup;
+        _timeZone = timeZone;
     }
 
     /// <summary>
@@ -407,6 +411,119 @@ public class ResidentsController : Controller
 
         TempData["Success"] = $"Family member {name} has been removed.";
         return RedirectToAction(nameof(Edit), new { id = residentId });
+    }
+
+    [HttpGet]
+    [AuthorizePermission(StaffPermissions.ResidentsManage)]
+    public async Task<IActionResult> PrintCards(int id, int? memberId, CancellationToken cancellationToken)
+    {
+        var resident = await _db.Residents
+            .Include(r => r.FamilyMembers)
+            .SingleOrDefaultAsync(r => r.Uid == id, cancellationToken);
+
+        if (resident is null)
+            return NotFound();
+
+        var today = _timeZone.Today;
+        var members = (resident.FamilyMembers ?? [])
+            .OrderBy(m => m.CreatedAt)
+            .ThenBy(m => m.Uid)
+            .ToList();
+
+        if (memberId is int mid)
+        {
+            var member = members.SingleOrDefault(m => m.Uid == mid);
+            if (member is null)
+                return NotFound();
+
+            if (EnsureFamilyCard(resident, member, members, today))
+            {
+                await _db.SaveChangesAsync(cancellationToken);
+                await _audit.WriteAsync(
+                    User.GetStaffUserType() ?? "Admin",
+                    User.GetUserId(),
+                    $"Issued resident card {member.CardNumber} for family member {member.FullName} (ID: {member.Uid})",
+                    cancellationToken);
+            }
+
+            return View(new ResidentCardPrintViewModel
+            {
+                ResidentId = resident.Uid,
+                ResidentName = resident.ResidentName,
+                IsSingleCard = true,
+                Cards = [ToCard(resident, member, today)]
+            });
+        }
+
+        var issued = new List<string>();
+        foreach (var member in members)
+        {
+            if (EnsureFamilyCard(resident, member, members, today))
+                issued.Add($"{member.FullName} ({member.CardNumber})");
+        }
+
+        if (issued.Count > 0)
+        {
+            await _db.SaveChangesAsync(cancellationToken);
+            await _audit.WriteAsync(
+                User.GetStaffUserType() ?? "Admin",
+                User.GetUserId(),
+                $"Issued resident cards for {resident.ResidentName}: {string.Join(", ", issued)}",
+                cancellationToken);
+        }
+
+        var cards = new List<ResidentCardModel>(members.Count + 1)
+        {
+            ToCard(resident, familyMember: null, today)
+        };
+        cards.AddRange(members.Select(member => ToCard(resident, member, today)));
+
+        return View(new ResidentCardPrintViewModel
+        {
+            ResidentId = resident.Uid,
+            ResidentName = resident.ResidentName,
+            IsSingleCard = false,
+            Cards = cards
+        });
+    }
+
+    private static bool EnsureFamilyCard(
+        Resident resident,
+        ResidentFamilyMember member,
+        IEnumerable<ResidentFamilyMember> household,
+        DateOnly today)
+    {
+        var existing = household
+            .Where(m => m.Uid != member.Uid)
+            .Select(m => m.CardNumber);
+        return ResidentCardNumber.EnsureFamilyAssigned(member, resident.CustomerId, existing, today);
+    }
+
+    private ResidentCardModel ToCard(Resident resident, ResidentFamilyMember? familyMember, DateOnly today)
+    {
+        var isPrimary = familyMember is null;
+        var fullName = isPrimary ? resident.ResidentName : familyMember!.FullName;
+        var cardNumber = isPrimary
+            ? ResidentCardNumber.ForPrimary(resident.CustomerId)
+            : familyMember!.CardNumber ?? ResidentCardNumber.ForPrimary(resident.CustomerId);
+        var issuedAt = isPrimary
+            ? resident.MoveInDate ?? DateOnly.FromDateTime(_timeZone.ConvertFromUtc(resident.CreatedAt))
+            : familyMember!.CardIssuedAt ?? today;
+
+        return new ResidentCardModel
+        {
+            FullName = fullName,
+            Initials = ResidentCardNumber.Initials(fullName),
+            RoleLabel = ResidentCardNumber.RoleLabel(isPrimary, familyMember?.Relationship, resident.ResidentName),
+            Location = ResidentCardNumber.FormatLocation(resident.UnitNo, resident.Tower, resident.Block),
+            ResidencyType = string.IsNullOrWhiteSpace(resident.ResidencyType) ? null : resident.ResidencyType,
+            CardNumber = cardNumber,
+            IssuedAt = issuedAt,
+            ValidUntil = issuedAt.AddYears(1),
+            Cnic = isPrimary ? null : familyMember!.CNIC,
+            QrSvg = ResidentCardQr.Svg(ResidentCardNumber.QrPayload(cardNumber, resident.CustomerId)),
+            IsPrimary = isPrimary
+        };
     }
 
     private async Task PopulateFamilyMembersAsync(EditResidentViewModel model, CancellationToken cancellationToken)

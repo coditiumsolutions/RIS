@@ -160,6 +160,12 @@
                                             <i class="bi bi-pencil" aria-hidden="true"></i>
                                             <span class="table-action-label">Edit</span>
                                         </a>
+                                        <a asp-area="Staff" asp-controller="Residents" asp-action="PrintCards" asp-route-id="@resident.Uid"
+                                           class="btn btn-sm btn-outline-secondary table-action-btn" title="Print Card" aria-label="Print Card"
+                                           target="_blank" rel="noopener">
+                                            <i class="bi bi-printer" aria-hidden="true"></i>
+                                            <span class="table-action-label">Print Card</span>
+                                        </a>
                                         <a asp-area="Staff" asp-controller="Residents" asp-action="ResetPassword" asp-route-id="@resident.Uid"
                                            class="btn btn-sm btn-outline-secondary table-action-btn" title="Reset Password" aria-label="Reset Password">
                                             <i class="bi bi-key" aria-hidden="true"></i>

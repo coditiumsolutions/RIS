@@ -1,0 +1,40 @@
+@model ResidentCardPrintViewModel
+@{
+    Layout = null;
+    var count = Model.Cards.Count;
+    var subtitle = Model.IsSingleCard
+        ? "Single card — front and back"
+        : $"{count} {(count == 1 ? "card" : "cards")} — resident and household";
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Print cards — @Model.ResidentName</title>
+    <link rel="stylesheet" href="~/css/resident-card.css" asp-append-version="true" />
+</head>
+<body class="rc-page">
+    <div class="rc-toolbar">
+        <div>
+            <h1>Resident cards — @Model.ResidentName</h1>
+            <p>@subtitle. Use A4 paper. Two CR80 cards (front and back) print side by side.</p>
+        </div>
+        <div class="rc-toolbar-actions">
+            <button type="button" class="rc-btn rc-btn-print" onclick="window.print()">Print</button>
+            <a class="rc-btn rc-btn-back"
+               asp-area="Staff"
+               asp-controller="Residents"
+               asp-action="Edit"
+               asp-route-id="@Model.ResidentId">Back to resident</a>
+        </div>
+    </div>
+
+    <main class="rc-sheet">
+        @foreach (var card in Model.Cards)
+        {
+            <partial name="_ResidentCard" model="card" />
+        }
+    </main>
+</body>
+</html>
