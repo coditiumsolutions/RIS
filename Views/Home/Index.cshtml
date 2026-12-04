@@ -1,4 +1,4 @@
-﻿@{
+@{
     ViewData["Title"] = "Home";
 }
 
@@ -30,6 +30,16 @@
         </div>
     </a>
 
+    <a class="project-card card-tone-4" asp-area="" asp-controller="BillManagement" asp-action="Index">
+        <div class="project-card-icon bills" aria-hidden="true">
+            <i class="bi bi-receipt"></i>
+        </div>
+        <div class="project-card-copy">
+            <h2 class="project-card-title">My Bills</h2>
+            <p class="project-card-subtitle">View and print your maintenance bills</p>
+        </div>
+    </a>
+
     <div class="project-card project-card-disabled card-tone-2" aria-disabled="true">
         <span class="coming-soon-badge">Coming soon</span>
         <div class="project-card-icon gatepass" aria-hidden="true">
@@ -49,38 +59,6 @@
         <div class="project-card-copy">
             <h2 class="project-card-title">Account Statement</h2>
             <p class="project-card-subtitle">View account history</p>
-        </div>
-    </div>
-
-    <a class="project-card card-tone-4" asp-area="" asp-controller="BillManagement" asp-action="Index">
-        <div class="project-card-icon bills" aria-hidden="true">
-            <i class="bi bi-receipt"></i>
-        </div>
-        <div class="project-card-copy">
-            <h2 class="project-card-title">My Bills</h2>
-            <p class="project-card-subtitle">View and print your maintenance bills</p>
-        </div>
-    </a>
-
-    <div class="project-card project-card-disabled card-tone-5" aria-disabled="true">
-        <span class="coming-soon-badge">Coming soon</span>
-        <div class="project-card-icon electricity" aria-hidden="true">
-            <i class="bi bi-lightning-charge-fill"></i>
-        </div>
-        <div class="project-card-copy">
-            <h2 class="project-card-title">Electricity</h2>
-            <p class="project-card-subtitle">Meters and electricity bills</p>
-        </div>
-    </div>
-
-    <div class="project-card project-card-disabled card-tone-6" aria-disabled="true">
-        <span class="coming-soon-badge">Coming soon</span>
-        <div class="project-card-icon utility" aria-hidden="true">
-            <i class="bi bi-building-gear"></i>
-        </div>
-        <div class="project-card-copy">
-            <h2 class="project-card-title">Utilities</h2>
-            <p class="project-card-subtitle">Maintenance and utilities</p>
         </div>
     </div>
 

@@ -1436,6 +1436,12 @@ a:hover {
   }
 }
 
+@media (min-width: 1025px) {
+  .portal-resident .project-card-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
 .project-card {
   position: relative;
   display: flex;
