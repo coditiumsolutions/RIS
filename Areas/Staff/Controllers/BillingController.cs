@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -322,16 +323,71 @@ public class BillingController : Controller
         DueDate = bill.DueDate
     };
 
-    private static bool TryParseMonth(string? value, out DateOnly month)
+    private static bool TryParseMonth(string? value, out DateOnly month) =>
+        MaintenanceBillCalculator.TryParseMonth(value, out month);
+
+    [HttpGet]
+    [AuthorizePermission(StaffPermissions.BillingView)]
+    public async Task<IActionResult> Reports(string? month, DateOnly? from, DateOnly? to, string? tower, string? tab, CancellationToken cancellationToken)
     {
-        month = default;
-        if (string.IsNullOrWhiteSpace(value))
-            return false;
-        if (DateTime.TryParseExact(value.Trim(), "yyyy-MM", CultureInfo.InvariantCulture, DateTimeStyles.None, out var dt))
+        var model = await _bills.BuildReportsAsync(month, from, to, tower, cancellationToken);
+        model.ActiveTab = tab switch
         {
-            month = new DateOnly(dt.Year, dt.Month, 1);
-            return true;
+            "outstanding" => "outstanding",
+            "comparison" => "comparison",
+            _ => "collection"
+        };
+        return View(model);
+    }
+
+    [HttpGet]
+    [AuthorizePermission(StaffPermissions.BillingView)]
+    public async Task<IActionResult> ExportCsv(string kind, string? month, DateOnly? from, DateOnly? to, string? tower, CancellationToken cancellationToken)
+    {
+        var model = await _bills.BuildReportsAsync(month, from, to, tower, cancellationToken);
+        var inv = CultureInfo.InvariantCulture;
+        var rows = new List<string[]>();
+        string fileKind;
+        if (string.Equals(kind, "outstanding", StringComparison.OrdinalIgnoreCase))
+        {
+            fileKind = "outstanding";
+            rows.Add(["Unit", "Tower", "Resident", "Unpaid months", "Outstanding", "Oldest unpaid"]);
+            foreach (var r in model.Outstanding)
+                rows.Add([r.UnitNo ?? "", r.Tower ?? "", r.ResidentName, r.UnpaidMonths.ToString(inv), r.Outstanding.ToString("0.##", inv), r.OldestMonth.ToString("yyyy-MM", inv)]);
+            rows.Add(["", "", "Total", "", model.OutstandingTotal.ToString("0.##", inv), ""]);
         }
-        return false;
+        else if (string.Equals(kind, "comparison", StringComparison.OrdinalIgnoreCase))
+        {
+            fileKind = "comparison";
+            rows.Add(["Month", "Billed", "Collected", "Outstanding", "Collection %"]);
+            foreach (var r in model.Comparison)
+                rows.Add([r.Month.ToString("yyyy-MM", inv), r.Billed.ToString("0.##", inv), r.Collected.ToString("0.##", inv), r.Outstanding.ToString("0.##", inv), r.CollectionRate.ToString("0.0", inv)]);
+        }
+        else
+        {
+            fileKind = "collection";
+            rows.Add(["Paid date", "Resident", "Unit", "Tower", "Reference", "Bill month", "Amount"]);
+            foreach (var r in model.Payments)
+                rows.Add([r.PaidAt.ToString("yyyy-MM-dd", inv), r.ResidentName, r.UnitNo ?? "", r.Tower ?? "", r.ReferenceNo, r.BillMonth.ToString("yyyy-MM", inv), r.Amount.ToString("0.##", inv)]);
+            rows.Add(["", "", "", "", "", "Total", model.PaymentsTotal.ToString("0.##", inv)]);
+        }
+
+        return File(ToCsv(rows), "text/csv", $"billing-{fileKind}-{DateTime.UtcNow:yyyyMMddHHmmss}.csv");
+    }
+
+    private static byte[] ToCsv(IEnumerable<string[]> rows)
+    {
+        static string Esc(string value)
+        {
+            if (value.IndexOfAny(['"', ',', '\n', '\r']) >= 0)
+                return "\"" + value.Replace("\"", "\"\"") + "\"";
+            return value;
+        }
+
+        var sb = new StringBuilder();
+        sb.Append('\uFEFF');
+        foreach (var row in rows)
+            sb.AppendLine(string.Join(",", row.Select(Esc)));
+        return Encoding.UTF8.GetBytes(sb.ToString());
     }
 }

@@ -74,4 +74,23 @@ public class MaintenanceBillCalculatorTests
         Assert.Contains(StaffPermissions.BillingCollect, reception);
         Assert.DoesNotContain(StaffPermissions.BillingManage, reception);
     }
+
+    [Theory]
+    [InlineData(199500, 28500, 14.3)]
+    [InlineData(9500, 9500, 100.0)]
+    [InlineData(0, 0, 0)]
+    [InlineData(100, 0, 0)]
+    public void CollectionRate_is_percent_of_billed(double billed, double collected, double expected)
+    {
+        Assert.Equal((decimal)expected, MaintenanceBillCalculator.CollectionRate((decimal)billed, (decimal)collected));
+    }
+
+    [Fact]
+    public void TryParseMonth_reads_yyyy_MM_as_first_of_month()
+    {
+        Assert.True(MaintenanceBillCalculator.TryParseMonth("2026-11", out var month));
+        Assert.Equal(new DateOnly(2026, 11, 1), month);
+        Assert.False(MaintenanceBillCalculator.TryParseMonth("11/2026", out _));
+        Assert.False(MaintenanceBillCalculator.TryParseMonth("", out _));
+    }
 }

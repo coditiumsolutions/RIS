@@ -2,6 +2,7 @@
 @model BillListViewModel
 @{
     ViewData["Title"] = "Billing";
+    ViewData["BillingTab"] = "bills";
     var inv = CultureInfo.InvariantCulture;
     var today = TimeZone.Today;
     string Money(decimal value) => value % 1 == 0 ? value.ToString("N0", inv) : value.ToString("N2", inv);
@@ -15,12 +16,17 @@
         <h1 class="page-heading">Billing</h1>
         <p class="page-subtitle">Monthly maintenance bills for all residents.</p>
     </div>
-    @if (Model.CanManage)
-    {
-        <a class="btn btn-portal btn-admin" asp-area="Staff" asp-controller="Billing" asp-action="Generate">
-            <i class="bi bi-receipt-cutoff me-1" aria-hidden="true"></i> Generate Bills
+    <div class="d-flex gap-2 flex-wrap no-print">
+        <a class="btn btn-outline-portal" asp-area="Staff" asp-controller="Billing" asp-action="Reports">
+            <i class="bi bi-bar-chart me-1" aria-hidden="true"></i> Reports
         </a>
-    }
+        @if (Model.CanManage)
+        {
+            <a class="btn btn-portal btn-admin" asp-area="Staff" asp-controller="Billing" asp-action="Generate">
+                <i class="bi bi-receipt-cutoff me-1" aria-hidden="true"></i> Generate Bills
+            </a>
+        }
+    </div>
 </div>
 
 @if (TempData["Success"] is string successMsg)
@@ -31,6 +37,8 @@
 {
     <div class="alert alert-danger" role="alert">@errorMsg</div>
 }
+
+<partial name="_BillingNav" />
 
 <div class="row g-3 mb-4">
     <div class="col-md-3 col-6">

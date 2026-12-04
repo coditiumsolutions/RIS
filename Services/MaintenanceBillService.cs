@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using ResidentPortal.Data;
 using ResidentPortal.Models;
@@ -37,6 +38,22 @@ public static class MaintenanceBillCalculator
 
     public static decimal LateCharge(decimal amount, decimal percent) =>
         Math.Round(amount * percent / 100m, 2, MidpointRounding.AwayFromZero);
+
+    public static decimal CollectionRate(decimal billed, decimal collected) =>
+        billed <= 0 ? 0m : Math.Round(collected * 100m / billed, 1, MidpointRounding.AwayFromZero);
+
+    public static bool TryParseMonth(string? value, out DateOnly month)
+    {
+        month = default;
+        if (string.IsNullOrWhiteSpace(value))
+            return false;
+        if (DateTime.TryParseExact(value.Trim(), "yyyy-MM", CultureInfo.InvariantCulture, DateTimeStyles.None, out var dt))
+        {
+            month = new DateOnly(dt.Year, dt.Month, 1);
+            return true;
+        }
+        return false;
+    }
 
     /// <summary>Fills Arrears, LateCharge and the two totals on <paramref name="bill"/>.</summary>
     public static void ApplyAmounts(MaintenanceBill bill, decimal amount, decimal arrears, decimal latePercent)
@@ -159,6 +176,119 @@ public sealed class MaintenanceBillService
             Floor = bill.Resident.Floor,
             Street = bill.Resident.Street,
             History = history
+        };
+    }
+
+    public async Task<BillingReportsViewModel> BuildReportsAsync(
+        string? month,
+        DateOnly? paidFrom,
+        DateOnly? paidTo,
+        string? tower,
+        CancellationToken cancellationToken)
+    {
+        var months = await _db.MaintenanceBills.AsNoTracking()
+            .Select(b => b.BillMonth).Distinct().OrderByDescending(m => m).ToListAsync(cancellationToken);
+        var towers = await _db.Residents.AsNoTracking()
+            .Where(r => r.Tower != null && r.Tower != "")
+            .Select(r => r.Tower!).Distinct().OrderBy(t => t).ToListAsync(cancellationToken);
+
+        var selectedMonth = MaintenanceBillCalculator.TryParseMonth(month, out var parsedMonth)
+            ? parsedMonth
+            : months.FirstOrDefault();
+        if (selectedMonth == default)
+            selectedMonth = MaintenanceBillCalculator.FirstOfMonth(DateOnly.FromDateTime(DateTime.UtcNow));
+
+        var from = paidFrom ?? selectedMonth;
+        var to = paidTo ?? selectedMonth.AddMonths(1).AddDays(-1);
+        if (to < from)
+            to = from;
+
+        var payments = await _db.MaintenanceBills.AsNoTracking()
+            .Where(b => b.Status == BillStatuses.Paid && b.PaidAt != null && b.PaidAt >= from && b.PaidAt <= to)
+            .OrderByDescending(b => b.PaidAt)
+            .ThenBy(b => b.Resident.ResidentName)
+            .Select(b => new CollectionRow
+            {
+                PaidAt = b.PaidAt!.Value,
+                ResidentName = b.Resident.ResidentName,
+                UnitNo = b.Resident.UnitNo,
+                Tower = b.Resident.Tower,
+                ReferenceNo = b.ReferenceNo,
+                BillMonth = b.BillMonth,
+                Amount = b.PaidAmount ?? b.Amount
+            })
+            .ToListAsync(cancellationToken);
+
+        var selectedMonthBills = await _db.MaintenanceBills.AsNoTracking()
+            .Where(b => b.BillMonth == selectedMonth)
+            .Select(b => new { b.Amount, b.Status, b.PaidAmount })
+            .ToListAsync(cancellationToken);
+        var monthBilled = selectedMonthBills.Sum(b => b.Amount);
+        var monthCollected = selectedMonthBills.Where(b => b.Status == BillStatuses.Paid).Sum(b => b.PaidAmount ?? b.Amount);
+
+        var unpaidQuery = _db.MaintenanceBills.AsNoTracking().Where(b => b.Status == BillStatuses.Unpaid);
+        if (!string.IsNullOrWhiteSpace(tower))
+            unpaidQuery = unpaidQuery.Where(b => b.Resident.Tower == tower);
+
+        var outstanding = await unpaidQuery
+            .GroupBy(b => new { b.ResidentId, b.Resident.ResidentName, b.Resident.UnitNo, b.Resident.Tower })
+            .Select(g => new OutstandingRow
+            {
+                ResidentName = g.Key.ResidentName,
+                UnitNo = g.Key.UnitNo,
+                Tower = g.Key.Tower,
+                UnpaidMonths = g.Count(),
+                Outstanding = g.Sum(b => b.Amount),
+                OldestMonth = g.Min(b => b.BillMonth)
+            })
+            .OrderByDescending(r => r.Outstanding)
+            .ThenBy(r => r.ResidentName)
+            .ToListAsync(cancellationToken);
+
+        var latest = months.FirstOrDefault();
+        var comparison = new List<MonthComparisonRow>();
+        if (latest != default)
+        {
+            var start = latest.AddMonths(-11);
+            var comparisonBills = await _db.MaintenanceBills.AsNoTracking()
+                .Where(b => b.BillMonth >= start && b.BillMonth <= latest)
+                .Select(b => new { b.BillMonth, b.Amount, b.Status, b.PaidAmount })
+                .ToListAsync(cancellationToken);
+            comparison = comparisonBills
+                .GroupBy(b => b.BillMonth)
+                .OrderBy(g => g.Key)
+                .Select(g =>
+                {
+                    var billed = g.Sum(b => b.Amount);
+                    var collected = g.Where(b => b.Status == BillStatuses.Paid).Sum(b => b.PaidAmount ?? b.Amount);
+                    return new MonthComparisonRow
+                    {
+                        Month = g.Key,
+                        Billed = billed,
+                        Collected = collected,
+                        Outstanding = g.Where(b => b.Status == BillStatuses.Unpaid).Sum(b => b.Amount),
+                        CollectionRate = MaintenanceBillCalculator.CollectionRate(billed, collected)
+                    };
+                })
+                .ToList();
+        }
+
+        return new BillingReportsViewModel
+        {
+            Months = months,
+            Towers = towers,
+            Month = selectedMonth.ToString("yyyy-MM", CultureInfo.InvariantCulture),
+            PaidFrom = from,
+            PaidTo = to,
+            TowerFilter = tower,
+            Payments = payments,
+            PaymentsTotal = payments.Sum(p => p.Amount),
+            MonthBilled = monthBilled,
+            MonthCollected = monthCollected,
+            MonthCollectionRate = MaintenanceBillCalculator.CollectionRate(monthBilled, monthCollected),
+            Outstanding = outstanding,
+            OutstandingTotal = outstanding.Sum(r => r.Outstanding),
+            Comparison = comparison
         };
     }
 }

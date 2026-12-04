@@ -1,0 +1,28 @@
+.billing-chart-wrap { position: relative; height: 280px; }
+.billing-tabs { border-bottom-color: #d7dde3; }
+.billing-tabs .nav-link { color: #5c6570; }
+.billing-tabs .nav-link.active { font-weight: 650; color: #046169; }
+
+@media print {
+  @page { size: A4 portrait; margin: 12mm; }
+  .no-print,
+  .app-header-primary,
+  .app-header-secondary,
+  .app-sidebar,
+  .app-gold-rule,
+  .app-footer,
+  .sidebar-backdrop,
+  .sidebar-toggle { display: none !important; }
+  .app-frame, .app-shell, .app-content-wrap, .app-content, .app-body {
+    display: block !important;
+    width: 100% !important;
+    max-width: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: #fff !important;
+    box-shadow: none !important;
+  }
+  .tab-pane:not(.show) { display: none !important; }
+  .report-panel, .card, .portal-card { border: 0 !important; box-shadow: none !important; }
+  .billing-chart-wrap { height: 240px; break-inside: avoid; }
+}

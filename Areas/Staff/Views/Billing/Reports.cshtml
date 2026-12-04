@@ -1,0 +1,307 @@
+@using System.Globalization
+@using System.Text.Json
+@model BillingReportsViewModel
+@{
+    ViewData["Title"] = "Billing Reports";
+    ViewData["BillingTab"] = "reports";
+    var inv = CultureInfo.InvariantCulture;
+    string Money(decimal value) => value % 1 == 0 ? value.ToString("N0", inv) : value.ToString("N2", inv);
+    string TabClass(string name) => Model.ActiveTab == name ? "active" : string.Empty;
+    string PaneClass(string name) => Model.ActiveTab == name ? "tab-pane fade show active" : "tab-pane fade";
+    var monthLabel = MaintenanceBillCalculator.TryParseMonth(Model.Month, out var m) ? m.ToString("MMMM yyyy", inv) : Model.Month;
+    var chartLabels = JsonSerializer.Serialize(Model.Comparison.Select(r => r.Month.ToString("MMM yyyy", inv)));
+    var chartBilled = JsonSerializer.Serialize(Model.Comparison.Select(r => r.Billed));
+    var chartCollected = JsonSerializer.Serialize(Model.Comparison.Select(r => r.Collected));
+    var chartOutstanding = JsonSerializer.Serialize(Model.Comparison.Select(r => r.Outstanding));
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/billing-reports.css" asp-append-version="true" />
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-heading">Billing Reports</h1>
+        <p class="page-subtitle">Collection, outstanding balances and month-by-month comparison.</p>
+    </div>
+    <a class="btn btn-outline-portal no-print" asp-area="Staff" asp-controller="Billing" asp-action="Index">Back to Bills</a>
+</div>
+
+<partial name="_BillingNav" />
+
+<section class="card portal-card mb-4 no-print">
+    <div class="card-body">
+        <form method="get" class="row g-3 align-items-end" id="report-filters">
+            <input type="hidden" name="tab" id="report-tab" value="@Model.ActiveTab" />
+            <div class="col-md-2">
+                <label for="month" class="form-label">Billing month</label>
+                <select class="form-select" id="month" name="month">
+                    @foreach (var month in Model.Months)
+                    {
+                        var key = month.ToString("yyyy-MM", inv);
+                        <option value="@key" selected="@(string.Equals(Model.Month, key, StringComparison.Ordinal))">@month.ToString("MMM yyyy", inv)</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label for="from" class="form-label">Paid from</label>
+                <input type="date" class="form-control" id="from" name="from" value="@Model.PaidFrom?.ToString("yyyy-MM-dd", inv)" />
+            </div>
+            <div class="col-md-2">
+                <label for="to" class="form-label">Paid to</label>
+                <input type="date" class="form-control" id="to" name="to" value="@Model.PaidTo?.ToString("yyyy-MM-dd", inv)" />
+            </div>
+            <div class="col-md-3">
+                <label for="tower" class="form-label">Tower (outstanding)</label>
+                <select class="form-select" id="tower" name="tower">
+                    <option value="">All towers</option>
+                    @foreach (var t in Model.Towers)
+                    {
+                        <option value="@t" selected="@(string.Equals(Model.TowerFilter, t, StringComparison.Ordinal))">@t</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-portal btn-admin">Apply</button>
+                <a class="btn btn-outline-secondary" asp-area="Staff" asp-controller="Billing" asp-action="Reports">Reset</a>
+            </div>
+        </form>
+    </div>
+</section>
+
+<ul class="nav nav-pills gap-2 mb-3 no-print" role="tablist">
+    <li class="nav-item"><button type="button" class="nav-link @TabClass("collection")" data-bs-toggle="tab" data-bs-target="#tab-collection" data-report-tab="collection">Collection</button></li>
+    <li class="nav-item"><button type="button" class="nav-link @TabClass("outstanding")" data-bs-toggle="tab" data-bs-target="#tab-outstanding" data-report-tab="outstanding">Outstanding</button></li>
+    <li class="nav-item"><button type="button" class="nav-link @TabClass("comparison")" data-bs-toggle="tab" data-bs-target="#tab-comparison" data-report-tab="comparison">Month by month</button></li>
+</ul>
+
+<div class="tab-content">
+    <div class="@PaneClass("collection")" id="tab-collection" role="tabpanel">
+        <section class="card portal-card report-panel">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
+                    <div>
+                        <h2 class="h5 mb-1">Collection report</h2>
+                        <p class="text-secondary mb-0">Payments received @Model.PaidFrom?.ToString("dd MMM yyyy", inv) – @Model.PaidTo?.ToString("dd MMM yyyy", inv).</p>
+                    </div>
+                    <div class="d-flex gap-2 no-print">
+                        <a class="btn btn-outline-secondary btn-sm" asp-area="Staff" asp-controller="Billing" asp-action="ExportCsv"
+                           asp-route-kind="collection" asp-route-month="@Model.Month" asp-route-from="@Model.PaidFrom?.ToString("yyyy-MM-dd", inv)" asp-route-to="@Model.PaidTo?.ToString("yyyy-MM-dd", inv)" asp-route-tower="@Model.TowerFilter">Export CSV</a>
+                        <button type="button" class="btn btn-portal btn-admin btn-sm" onclick="window.print()">Print</button>
+                    </div>
+                </div>
+                <div class="row g-3 mb-3">
+                    <div class="col-md-3 col-6"><div class="stat-card card portal-card"><div class="card-body"><p class="stat-label">Payments</p><p class="stat-value">@Model.Payments.Count</p></div></div></div>
+                    <div class="col-md-3 col-6"><div class="stat-card card portal-card"><div class="card-body"><p class="stat-label">Collected in range (PKR)</p><p class="stat-value">@Money(Model.PaymentsTotal)</p></div></div></div>
+                    <div class="col-md-3 col-6"><div class="stat-card card portal-card"><div class="card-body"><p class="stat-label">@monthLabel billed (PKR)</p><p class="stat-value">@Money(Model.MonthBilled)</p></div></div></div>
+                    <div class="col-md-3 col-6"><div class="stat-card card portal-card"><div class="card-body"><p class="stat-label">@monthLabel collection</p><p class="stat-value">@Model.MonthCollectionRate.ToString("0.0")%</p></div></div></div>
+                </div>
+                @if (Model.Payments.Any())
+                {
+                    <div class="table-responsive">
+                        <table class="table align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Paid date</th>
+                                    <th>Resident</th>
+                                    <th>Unit</th>
+                                    <th class="col-optional-tablet">Reference</th>
+                                    <th class="col-optional-tablet">Bill month</th>
+                                    <th class="text-end">Amount (PKR)</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var row in Model.Payments)
+                                {
+                                    <tr>
+                                        <td>@row.PaidAt.ToString("dd MMM yyyy", inv)</td>
+                                        <td>@row.ResidentName</td>
+                                        <td>
+                                            @(row.UnitNo ?? "-")
+                                            @if (!string.IsNullOrWhiteSpace(row.Tower))
+                                            {
+                                                <br /><small class="text-secondary">@TowerDisplay.Format(row.Tower)</small>
+                                            }
+                                        </td>
+                                        <td class="col-optional-tablet"><small>@row.ReferenceNo</small></td>
+                                        <td class="col-optional-tablet">@row.BillMonth.ToString("MMM yyyy", inv)</td>
+                                        <td class="text-end">@Money(row.Amount)</td>
+                                    </tr>
+                                }
+                            </tbody>
+                            <tfoot>
+                                <tr class="fw-semibold">
+                                    <td colspan="5">Total</td>
+                                    <td class="text-end">@Money(Model.PaymentsTotal)</td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                }
+                else
+                {
+                    <p class="text-secondary mb-0">No payments in this date range.</p>
+                }
+            </div>
+        </section>
+    </div>
+
+    <div class="@PaneClass("outstanding")" id="tab-outstanding" role="tabpanel">
+        <section class="card portal-card report-panel">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
+                    <div>
+                        <h2 class="h5 mb-1">Outstanding report</h2>
+                        <p class="text-secondary mb-0">Residents with unpaid maintenance bills@(string.IsNullOrWhiteSpace(Model.TowerFilter) ? "" : " in " + Model.TowerFilter).</p>
+                    </div>
+                    <div class="d-flex gap-2 no-print">
+                        <a class="btn btn-outline-secondary btn-sm" asp-area="Staff" asp-controller="Billing" asp-action="ExportCsv"
+                           asp-route-kind="outstanding" asp-route-month="@Model.Month" asp-route-from="@Model.PaidFrom?.ToString("yyyy-MM-dd", inv)" asp-route-to="@Model.PaidTo?.ToString("yyyy-MM-dd", inv)" asp-route-tower="@Model.TowerFilter">Export CSV</a>
+                        <button type="button" class="btn btn-portal btn-admin btn-sm" onclick="window.print()">Print</button>
+                    </div>
+                </div>
+                <div class="row g-3 mb-3">
+                    <div class="col-md-4 col-6"><div class="stat-card card portal-card"><div class="card-body"><p class="stat-label">Residents</p><p class="stat-value">@Model.Outstanding.Count</p></div></div></div>
+                    <div class="col-md-4 col-6"><div class="stat-card card portal-card"><div class="card-body"><p class="stat-label">Outstanding (PKR)</p><p class="stat-value text-danger">@Money(Model.OutstandingTotal)</p></div></div></div>
+                </div>
+                @if (Model.Outstanding.Any())
+                {
+                    <div class="table-responsive">
+                        <table class="table align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Unit</th>
+                                    <th>Resident</th>
+                                    <th class="text-end">Unpaid months</th>
+                                    <th>Oldest unpaid</th>
+                                    <th class="text-end">Outstanding (PKR)</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var row in Model.Outstanding)
+                                {
+                                    <tr>
+                                        <td>
+                                            @(row.UnitNo ?? "-")
+                                            @if (!string.IsNullOrWhiteSpace(row.Tower))
+                                            {
+                                                <br /><small class="text-secondary">@TowerDisplay.Format(row.Tower)</small>
+                                            }
+                                        </td>
+                                        <td>@row.ResidentName</td>
+                                        <td class="text-end">@row.UnpaidMonths</td>
+                                        <td>@row.OldestMonth.ToString("MMM yyyy", inv)</td>
+                                        <td class="text-end">@Money(row.Outstanding)</td>
+                                    </tr>
+                                }
+                            </tbody>
+                            <tfoot>
+                                <tr class="fw-semibold">
+                                    <td colspan="4">Total</td>
+                                    <td class="text-end">@Money(Model.OutstandingTotal)</td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                }
+                else
+                {
+                    <p class="text-secondary mb-0">No outstanding bills@(string.IsNullOrWhiteSpace(Model.TowerFilter) ? "" : " for this tower").</p>
+                }
+            </div>
+        </section>
+    </div>
+
+    <div class="@PaneClass("comparison")" id="tab-comparison" role="tabpanel">
+        <section class="card portal-card report-panel">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
+                    <div>
+                        <h2 class="h5 mb-1">Month-by-month comparison</h2>
+                        <p class="text-secondary mb-0">Billed, collected and outstanding for the last @(Model.Comparison.Count) months.</p>
+                    </div>
+                    <div class="d-flex gap-2 no-print">
+                        <a class="btn btn-outline-secondary btn-sm" asp-area="Staff" asp-controller="Billing" asp-action="ExportCsv"
+                           asp-route-kind="comparison" asp-route-month="@Model.Month" asp-route-from="@Model.PaidFrom?.ToString("yyyy-MM-dd", inv)" asp-route-to="@Model.PaidTo?.ToString("yyyy-MM-dd", inv)" asp-route-tower="@Model.TowerFilter">Export CSV</a>
+                        <button type="button" class="btn btn-portal btn-admin btn-sm" onclick="window.print()">Print</button>
+                    </div>
+                </div>
+                @if (Model.Comparison.Any())
+                {
+                    <div class="billing-chart-wrap mb-4 no-print-none">
+                        <canvas id="billingComparisonChart" aria-label="Billed versus collected versus outstanding"></canvas>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Month</th>
+                                    <th class="text-end">Billed (PKR)</th>
+                                    <th class="text-end">Collected (PKR)</th>
+                                    <th class="text-end">Outstanding (PKR)</th>
+                                    <th class="text-end">Collection %</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var row in Model.Comparison)
+                                {
+                                    <tr>
+                                        <td>@row.Month.ToString("MMMM yyyy", inv)</td>
+                                        <td class="text-end">@Money(row.Billed)</td>
+                                        <td class="text-end">@Money(row.Collected)</td>
+                                        <td class="text-end">@Money(row.Outstanding)</td>
+                                        <td class="text-end">@row.CollectionRate.ToString("0.0")%</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+                else
+                {
+                    <p class="text-secondary mb-0">No billing months to compare yet.</p>
+                }
+            </div>
+        </section>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/lib/chartjs/chart.umd.min.js" asp-append-version="true"></script>
+    <script>
+        (function () {
+            var tabInput = document.getElementById('report-tab');
+            document.querySelectorAll('[data-report-tab]').forEach(function (el) {
+                el.addEventListener('shown.bs.tab', function () {
+                    var tab = el.getAttribute('data-report-tab');
+                    if (tabInput) tabInput.value = tab;
+                    var url = new URL(window.location.href);
+                    url.searchParams.set('tab', tab);
+                    history.replaceState(null, '', url);
+                });
+            });
+
+            var canvas = document.getElementById('billingComparisonChart');
+            if (!canvas || typeof Chart === 'undefined') return;
+            var labels = @Html.Raw(chartLabels);
+            if (!labels.length) return;
+            new Chart(canvas, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        { label: 'Billed', data: @Html.Raw(chartBilled), backgroundColor: '#046169' },
+                        { label: 'Collected', data: @Html.Raw(chartCollected), backgroundColor: '#1a7f37' },
+                        { label: 'Outstanding', data: @Html.Raw(chartOutstanding), backgroundColor: '#c2410c' }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { position: 'bottom' } },
+                    scales: { y: { beginAtZero: true, ticks: { callback: function (v) { return v.toLocaleString(); } } } }
+                }
+            });
+        })();
+    </script>
+}

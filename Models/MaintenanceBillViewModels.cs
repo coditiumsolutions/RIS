@@ -195,3 +195,55 @@ public class CurrentBillSummary
 
     public string Status { get; set; } = BillStatuses.Unpaid;
 }
+
+public class CollectionRow
+{
+    public DateOnly PaidAt { get; set; }
+    public string ResidentName { get; set; } = string.Empty;
+    public string? UnitNo { get; set; }
+    public string? Tower { get; set; }
+    public string ReferenceNo { get; set; } = string.Empty;
+    public DateOnly BillMonth { get; set; }
+    public decimal Amount { get; set; }
+}
+
+public class OutstandingRow
+{
+    public string ResidentName { get; set; } = string.Empty;
+    public string? UnitNo { get; set; }
+    public string? Tower { get; set; }
+    public int UnpaidMonths { get; set; }
+    public decimal Outstanding { get; set; }
+    public DateOnly OldestMonth { get; set; }
+}
+
+public class MonthComparisonRow
+{
+    public DateOnly Month { get; set; }
+    public decimal Billed { get; set; }
+    public decimal Collected { get; set; }
+    public decimal Outstanding { get; set; }
+    public decimal CollectionRate { get; set; }
+}
+
+public class BillingReportsViewModel
+{
+    public IReadOnlyList<DateOnly> Months { get; set; } = [];
+    public IReadOnlyList<string> Towers { get; set; } = [];
+    public string? Month { get; set; }
+    public DateOnly? PaidFrom { get; set; }
+    public DateOnly? PaidTo { get; set; }
+    public string? TowerFilter { get; set; }
+    public string ActiveTab { get; set; } = "collection";
+
+    public IReadOnlyList<CollectionRow> Payments { get; set; } = [];
+    public decimal PaymentsTotal { get; set; }
+    public decimal MonthBilled { get; set; }
+    public decimal MonthCollected { get; set; }
+    public decimal MonthCollectionRate { get; set; }
+
+    public IReadOnlyList<OutstandingRow> Outstanding { get; set; } = [];
+    public decimal OutstandingTotal { get; set; }
+
+    public IReadOnlyList<MonthComparisonRow> Comparison { get; set; } = [];
+}
