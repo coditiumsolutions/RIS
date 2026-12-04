@@ -12,11 +12,14 @@
     string DateLabel(DateOnly d) => d.ToString("dd-MMM-yyyy", inv);
     var today = TimeZone.Today;
     var statusLabel = bill.DisplayStatus(today);
+    // Add a label only when the stored value does not already carry it (e.g. "Block A" stays "Block A").
+    string Labelled(string label, string value) =>
+        value.StartsWith(label, StringComparison.OrdinalIgnoreCase) ? value : label + " " + value;
     var unitParts = new List<string>();
     if (!string.IsNullOrWhiteSpace(Model.UnitNo)) { unitParts.Add("Unit " + Model.UnitNo); }
     if (!string.IsNullOrWhiteSpace(Model.Tower)) { unitParts.Add(ResidentPortal.Helpers.TowerDisplay.Format(Model.Tower)); }
-    if (!string.IsNullOrWhiteSpace(Model.Block)) { unitParts.Add("Block " + Model.Block); }
-    if (!string.IsNullOrWhiteSpace(Model.Floor)) { unitParts.Add("Floor " + Model.Floor); }
+    if (!string.IsNullOrWhiteSpace(Model.Block)) { unitParts.Add(Labelled("Block", Model.Block.Trim())); }
+    if (!string.IsNullOrWhiteSpace(Model.Floor)) { unitParts.Add(Labelled("Floor", Model.Floor.Trim())); }
     var address = unitParts.Count > 0 ? string.Join(", ", unitParts) : "—";
     var qr = ResidentPortal.Helpers.ResidentCardQr.Svg($"{bill.ReferenceNo}|{bill.TotalWithinDue:0.##}|{bill.DueDate:yyyy-MM-dd}");
     var paidWatermark = bill.IsPaid;
