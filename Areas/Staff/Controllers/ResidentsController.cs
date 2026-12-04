@@ -506,8 +506,10 @@ public class ResidentsController : Controller
         var cardNumber = isPrimary
             ? ResidentCardNumber.ForPrimary(resident.CustomerId)
             : familyMember!.CardNumber ?? ResidentCardNumber.ForPrimary(resident.CustomerId);
+        // Primary residents have no stored CardIssuedAt; use today's date so
+        // reprinted demo cards are not already expired when MoveInDate is old.
         var issuedAt = isPrimary
-            ? resident.MoveInDate ?? DateOnly.FromDateTime(_timeZone.ConvertFromUtc(resident.CreatedAt))
+            ? today
             : familyMember!.CardIssuedAt ?? today;
 
         return new ResidentCardModel
