@@ -95,5 +95,9 @@ public class AdminDashboardViewModel
 
     public int ComplaintsTotalCount { get; set; }
 
+    public int UnpaidBillCount { get; set; }
+
+    public decimal OutstandingAmount { get; set; }
+
     public IReadOnlyList<AdminActivityItem> RecentActivity { get; set; } = [];
 }

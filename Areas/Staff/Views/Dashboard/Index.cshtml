@@ -21,8 +21,15 @@
     <div class="alert alert-success" role="status">@passwordChanged</div>
 }
 
+@{
+    var showComplaintsStat = User.HasPermission(StaffPermissions.ComplaintsView);
+    var showBillingStat = User.HasPermission(StaffPermissions.BillingView);
+    var statCount = 3 + (showComplaintsStat ? 1 : 0) + (showBillingStat ? 1 : 0);
+    var statCol = statCount >= 5 ? "col-sm-6 col-xl" : statCount == 4 ? "col-md-3" : "col-md-4";
+}
+
 <div class="row g-3 mb-4">
-    <div class="@(User.HasPermission(StaffPermissions.ComplaintsView) ? "col-md-3" : "col-md-4")">
+    <div class="@statCol">
         <section class="card portal-card stat-card">
             <div class="card-body">
                 <div class="stat-icon" aria-hidden="true"><i class="bi bi-houses"></i></div>
@@ -31,7 +38,7 @@
             </div>
         </section>
     </div>
-    <div class="@(User.HasPermission(StaffPermissions.ComplaintsView) ? "col-md-3" : "col-md-4")">
+    <div class="@statCol">
         <section class="card portal-card stat-card">
             <div class="card-body">
                 <div class="stat-icon" aria-hidden="true"><i class="bi bi-person-badge"></i></div>
@@ -40,7 +47,7 @@
             </div>
         </section>
     </div>
-    <div class="@(User.HasPermission(StaffPermissions.ComplaintsView) ? "col-md-3" : "col-md-4")">
+    <div class="@statCol">
         <section class="card portal-card stat-card">
             <div class="card-body">
                 <div class="stat-icon" aria-hidden="true"><i class="bi bi-people"></i></div>
@@ -49,15 +56,29 @@
             </div>
         </section>
     </div>
-    @if (User.HasPermission(StaffPermissions.ComplaintsView))
+    @if (showComplaintsStat)
     {
-        <div class="col-md-3">
+        <div class="@statCol">
             <a asp-area="Staff" asp-controller="Complaints" asp-action="Index" class="text-decoration-none text-reset d-block h-100">
                 <section class="card portal-card stat-card">
                     <div class="card-body">
                         <div class="stat-icon" aria-hidden="true"><i class="bi bi-headset"></i></div>
                         <p class="stat-label">Complaints Today/Total</p>
                         <p class="stat-value">@Model.ComplaintsTodayCount/@Model.ComplaintsTotalCount</p>
+                    </div>
+                </section>
+            </a>
+        </div>
+    }
+    @if (showBillingStat)
+    {
+        <div class="@statCol">
+            <a asp-area="Staff" asp-controller="Billing" asp-action="Index" class="text-decoration-none text-reset d-block h-100">
+                <section class="card portal-card stat-card">
+                    <div class="card-body">
+                        <div class="stat-icon" aria-hidden="true"><i class="bi bi-receipt"></i></div>
+                        <p class="stat-label">Outstanding (PKR)</p>
+                        <p class="stat-value">@Model.OutstandingAmount.ToString("N0")</p>
                     </div>
                 </section>
             </a>
@@ -159,16 +180,27 @@
             <p class="project-card-subtitle">Resident account history</p>
         </div>
     </div>
-    <div class="project-card project-card-disabled" aria-disabled="true">
-        <span class="coming-soon-badge">Coming soon</span>
-        <div class="project-card-icon bills" aria-hidden="true">
-            <i class="bi bi-receipt"></i>
-        </div>
-        <div class="project-card-copy">
-            <h3 class="project-card-title">Bill Management</h3>
-            <p class="project-card-subtitle">Society billing and invoices</p>
-        </div>
-    </div>
+    @if (User.HasPermission(StaffPermissions.BillingView))
+    {
+        <a class="project-card" asp-area="Staff" asp-controller="Billing" asp-action="Index">
+            <div class="project-card-icon bills" aria-hidden="true">
+                <i class="bi bi-receipt"></i>
+            </div>
+            <div class="project-card-copy">
+                <h3 class="project-card-title">Bill Management</h3>
+                <p class="project-card-subtitle">
+                    @if (Model.UnpaidBillCount == 0)
+                    {
+                        <text>No unpaid maintenance bills</text>
+                    }
+                    else
+                    {
+                        <text>@Model.UnpaidBillCount unpaid · PKR @Model.OutstandingAmount.ToString("N0") outstanding</text>
+                    }
+                </p>
+            </div>
+        </a>
+    }
 </div>
 
 <section class="card portal-card">

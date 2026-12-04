@@ -94,6 +94,15 @@ public class DashboardController : Controller
             complaintsTotal = await _db.Complaints.CountAsync(cancellationToken);
         }
 
+        var unpaidBillCount = 0;
+        var outstandingAmount = 0m;
+        if (User.HasPermission(StaffPermissions.BillingView))
+        {
+            var unpaid = _db.MaintenanceBills.Where(b => b.Status == BillStatuses.Unpaid);
+            unpaidBillCount = await unpaid.CountAsync(cancellationToken);
+            outstandingAmount = await unpaid.SumAsync(b => (decimal?)b.Amount, cancellationToken) ?? 0m;
+        }
+
         var recentActivity = await _db.AuditLogs
             .AsNoTracking()
             .OrderByDescending(a => a.CreatedAt)
@@ -115,6 +124,8 @@ public class DashboardController : Controller
             PortalUserCount = portalUserCount,
             ComplaintsTodayCount = complaintsToday,
             ComplaintsTotalCount = complaintsTotal,
+            UnpaidBillCount = unpaidBillCount,
+            OutstandingAmount = outstandingAmount,
             RecentActivity = recentActivity
         };
         return View(model);

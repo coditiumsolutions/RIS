@@ -99,7 +99,7 @@
                     }
                     @if (showBilling)
                     {
-                        <a asp-area="Staff" asp-controller="Billing" asp-action="Index" class="@(Active("Billing") == "active" ? "active" : null)">Billing</a>
+                        <a asp-area="Staff" asp-controller="Billing" asp-action="Index" class="@(Active("Billing") == "active" ? "active" : null)">Bill Management</a>
                     }
                 </nav>
                 <nav aria-label="Breadcrumb" class="ms-md-auto">
@@ -165,7 +165,7 @@
                     {
                         <a class="@Active("Billing")" asp-area="Staff" asp-controller="Billing" asp-action="Index">
                             <i class="bi bi-receipt" aria-hidden="true"></i>
-                            <span class="app-sidebar-label">Billing</span>
+                            <span class="app-sidebar-label">Bill Management</span>
                         </a>
                     }
                     @if (showUsers)
