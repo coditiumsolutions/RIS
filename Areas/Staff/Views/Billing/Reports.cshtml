@@ -282,26 +282,35 @@
             });
 
             var canvas = document.getElementById('billingComparisonChart');
-            if (!canvas || typeof Chart === 'undefined') return;
-            var labels = @Html.Raw(chartLabels);
-            if (!labels.length) return;
-            new Chart(canvas, {
-                type: 'bar',
-                data: {
-                    labels: labels,
-                    datasets: [
-                        { label: 'Billed', data: @Html.Raw(chartBilled), backgroundColor: '#046169' },
-                        { label: 'Collected', data: @Html.Raw(chartCollected), backgroundColor: '#1a7f37' },
-                        { label: 'Outstanding', data: @Html.Raw(chartOutstanding), backgroundColor: '#c2410c' }
-                    ]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    plugins: { legend: { position: 'bottom' } },
-                    scales: { y: { beginAtZero: true, ticks: { callback: function (v) { return v.toLocaleString(); } } } }
-                }
+            var chart = null;
+            function ensureChart() {
+                if (!canvas || typeof Chart === 'undefined') return;
+                var labels = @Html.Raw(chartLabels);
+                if (!labels.length) return;
+                if (chart) { chart.resize(); return; }
+                chart = new Chart(canvas, {
+                    type: 'bar',
+                    data: {
+                        labels: labels,
+                        datasets: [
+                            { label: 'Billed', data: @Html.Raw(chartBilled), backgroundColor: '#046169' },
+                            { label: 'Collected', data: @Html.Raw(chartCollected), backgroundColor: '#1a7f37' },
+                            { label: 'Outstanding', data: @Html.Raw(chartOutstanding), backgroundColor: '#c2410c' }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { position: 'bottom' } },
+                        scales: { y: { beginAtZero: true, ticks: { callback: function (v) { return v.toLocaleString(); } } } }
+                    }
+                });
+            }
+            document.querySelectorAll('[data-report-tab="comparison"]').forEach(function (el) {
+                el.addEventListener('shown.bs.tab', ensureChart);
             });
+            if (document.getElementById('tab-comparison') && document.getElementById('tab-comparison').classList.contains('active'))
+                ensureChart();
         })();
     </script>
 }
