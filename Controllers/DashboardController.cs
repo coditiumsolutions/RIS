@@ -83,6 +83,8 @@ public class DashboardController : Controller
         Tower = resident.Tower,
         Floor = resident.Floor,
         Block = resident.Block,
+        Occupancy = resident.Occupancy,
+        ResidencyType = resident.ResidencyType,
         IsActive = resident.IsActive,
         CreatedAt = resident.CreatedAt
     };

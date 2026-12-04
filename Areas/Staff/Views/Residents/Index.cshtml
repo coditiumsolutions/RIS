@@ -40,7 +40,7 @@
 <section class="card portal-card">
     <div class="card-body">
         <form method="get" class="row g-3 mb-4">
-            <div class="col-md-9">
+            <div class="col-md-4">
                 <label for="q" class="form-label">Search</label>
                 <input type="search"
                        class="form-control portal-search-input"
@@ -50,7 +50,41 @@
                        placeholder="Name, Customer ID, username, unit, or mobile..."
                        enterkeyhint="search" />
             </div>
-            <div class="col-md-3 d-flex align-items-end">
+            <div class="col-md-3">
+                <label for="occupancy" class="form-label">Occupancy</label>
+                <select class="form-select" id="occupancy" name="occupancy">
+                    <option value="">All</option>
+                    @foreach (var value in ResidentOccupancies.All)
+                    {
+                        if (string.Equals(Model.OccupancyFilter, value, StringComparison.Ordinal))
+                        {
+                            <option value="@value" selected>@value</option>
+                        }
+                        else
+                        {
+                            <option value="@value">@value</option>
+                        }
+                    }
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label for="residencyType" class="form-label">Residency Type</label>
+                <select class="form-select" id="residencyType" name="residencyType">
+                    <option value="">All</option>
+                    @foreach (var value in ResidentResidencyTypes.All)
+                    {
+                        if (string.Equals(Model.ResidencyTypeFilter, value, StringComparison.Ordinal))
+                        {
+                            <option value="@value" selected>@value</option>
+                        }
+                        else
+                        {
+                            <option value="@value">@value</option>
+                        }
+                    }
+                </select>
+            </div>
+            <div class="col-md-2 d-flex align-items-end gap-2">
                 <button type="submit" class="btn btn-portal btn-admin w-100">Search</button>
             </div>
         </form>
@@ -65,6 +99,8 @@
                             <th scope="col" class="col-optional-tablet">Customer ID</th>
                             <th scope="col" class="col-optional-tablet">Username</th>
                             <th scope="col">Unit</th>
+                            <th scope="col" class="col-optional-tablet">Occupancy</th>
+                            <th scope="col" class="col-optional-tablet">Type</th>
                             <th scope="col" class="col-optional-tablet">Mobile</th>
                             <th scope="col">Status</th>
                             <th scope="col" class="table-actions">Actions</th>
@@ -82,6 +118,26 @@
                                     @if (!string.IsNullOrWhiteSpace(resident.Tower))
                                     {
                                         <br /><small class="text-secondary">@TowerDisplay.Format(resident.Tower)</small>
+                                    }
+                                </td>
+                                <td class="col-optional-tablet">
+                                    @if (resident.Occupancy == ResidentOccupancies.Vacant)
+                                    {
+                                        <span class="badge text-bg-warning">@resident.Occupancy</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge text-bg-success">@(string.IsNullOrWhiteSpace(resident.Occupancy) ? "-" : resident.Occupancy)</span>
+                                    }
+                                </td>
+                                <td class="col-optional-tablet">
+                                    @if (resident.ResidencyType == ResidentResidencyTypes.Tenant)
+                                    {
+                                        <span class="badge text-bg-info">@resident.ResidencyType</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge text-bg-primary">@(string.IsNullOrWhiteSpace(resident.ResidencyType) ? "-" : resident.ResidencyType)</span>
                                     }
                                 </td>
                                 <td class="col-optional-tablet">@(resident.Mobile ?? "-")</td>

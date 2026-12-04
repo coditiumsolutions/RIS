@@ -92,6 +92,18 @@
                             <span asp-validation-for="Street" class="text-danger small"></span>
                         </div>
                         <div class="col-md-4">
+                            <label asp-for="Occupancy" class="form-label"></label>
+                            <select asp-for="Occupancy" class="form-select" asp-items="@(new SelectList(ResidentOccupancies.All))">
+                            </select>
+                            <span asp-validation-for="Occupancy" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="ResidencyType" class="form-label"></label>
+                            <select asp-for="ResidencyType" class="form-select" asp-items="@(new SelectList(ResidentResidencyTypes.All))">
+                            </select>
+                            <span asp-validation-for="ResidencyType" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-4">
                             <label asp-for="Status" class="form-label"></label>
                             <select asp-for="Status" class="form-select" asp-items="@(new SelectList(ResidentStatuses.All))">
                             </select>

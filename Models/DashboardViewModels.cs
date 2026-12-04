@@ -22,6 +22,10 @@ public class ResidentProfileViewModel
 
     public string? Block { get; set; }
 
+    public string Occupancy { get; set; } = string.Empty;
+
+    public string ResidencyType { get; set; } = string.Empty;
+
     public bool IsActive { get; set; }
 
     public DateTime CreatedAt { get; set; }

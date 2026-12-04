@@ -55,6 +55,8 @@ public class ApplicationDbContext : DbContext
             entity.Property(e => e.Tower).HasMaxLength(50);
             entity.Property(e => e.Floor).HasColumnName("Floor").HasMaxLength(20);
             entity.Property(e => e.Block).HasMaxLength(50);
+            entity.Property(e => e.Occupancy).HasMaxLength(20).IsRequired().HasDefaultValue("Residing");
+            entity.Property(e => e.ResidencyType).HasMaxLength(20).IsRequired().HasDefaultValue("Owner");
             entity.Property(e => e.Status).HasColumnName("Status").HasMaxLength(30).HasDefaultValue("Active");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.MustChangePassword).HasDefaultValue(false);

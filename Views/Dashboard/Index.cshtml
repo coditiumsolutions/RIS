@@ -47,6 +47,10 @@
                     <dd>@Model.Profile.Email</dd>
                     <dt>Mobile</dt>
                     <dd>@Model.Profile.Mobile</dd>
+                    <dt>Occupancy</dt>
+                    <dd>@(string.IsNullOrWhiteSpace(Model.Profile.Occupancy) ? "—" : Model.Profile.Occupancy)</dd>
+                    <dt>Residency Type</dt>
+                    <dd>@(string.IsNullOrWhiteSpace(Model.Profile.ResidencyType) ? "—" : Model.Profile.ResidencyType)</dd>
                     <dt>Status</dt>
                     <dd>@(Model.Profile.IsActive ? "Active" : "Inactive")</dd>
                     <dt>Registered</dt>

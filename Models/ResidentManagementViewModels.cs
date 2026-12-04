@@ -8,6 +8,8 @@ public class ResidentListViewModel
     public int TotalCount { get; set; }
     public int ActiveCount { get; set; }
     public string? SearchQuery { get; set; }
+    public string? OccupancyFilter { get; set; }
+    public string? ResidencyTypeFilter { get; set; }
 }
 
 public class ResidentListItem
@@ -21,6 +23,8 @@ public class ResidentListItem
     public string? UnitNo { get; set; }
     public string? Tower { get; set; }
     public string? Block { get; set; }
+    public string Occupancy { get; set; } = string.Empty;
+    public string ResidencyType { get; set; } = string.Empty;
     public string Status { get; set; } = string.Empty;
     public bool IsActive { get; set; }
     public DateTime CreatedAt { get; set; }
@@ -93,6 +97,17 @@ public class CreateResidentViewModel
     [Display(Name = "Block")]
     public string? Block { get; set; }
 
+
+    [Required(ErrorMessage = "Occupancy is required.")]
+    [AllowedValues(ResidentOccupancies.Residing, ResidentOccupancies.Vacant, ErrorMessage = "Occupancy must be Residing or Vacant.")]
+    [Display(Name = "Occupancy")]
+    public string Occupancy { get; set; } = ResidentOccupancies.Residing;
+
+    [Required(ErrorMessage = "Residency type is required.")]
+    [AllowedValues(ResidentResidencyTypes.Owner, ResidentResidencyTypes.Tenant, ErrorMessage = "Residency type must be Owner or Tenant.")]
+    [Display(Name = "Residency Type")]
+    public string ResidencyType { get; set; } = ResidentResidencyTypes.Owner;
+
     [Display(Name = "Status")]
     public string Status { get; set; } = "Active";
 }
@@ -153,6 +168,17 @@ public class EditResidentViewModel
     [Display(Name = "Block")]
     public string? Block { get; set; }
 
+
+    [Required(ErrorMessage = "Occupancy is required.")]
+    [AllowedValues(ResidentOccupancies.Residing, ResidentOccupancies.Vacant, ErrorMessage = "Occupancy must be Residing or Vacant.")]
+    [Display(Name = "Occupancy")]
+    public string Occupancy { get; set; } = ResidentOccupancies.Residing;
+
+    [Required(ErrorMessage = "Residency type is required.")]
+    [AllowedValues(ResidentResidencyTypes.Owner, ResidentResidencyTypes.Tenant, ErrorMessage = "Residency type must be Owner or Tenant.")]
+    [Display(Name = "Residency Type")]
+    public string ResidencyType { get; set; } = ResidentResidencyTypes.Owner;
+
     [Display(Name = "Status")]
     public string Status { get; set; } = "Active";
 
@@ -188,4 +214,20 @@ public static class ResidentStatuses
     public const string Suspended = "Suspended";
 
     public static readonly IReadOnlyList<string> All = new[] { Active, Inactive, Suspended };
+}
+
+public static class ResidentOccupancies
+{
+    public const string Residing = "Residing";
+    public const string Vacant = "Vacant";
+
+    public static readonly IReadOnlyList<string> All = new[] { Residing, Vacant };
+}
+
+public static class ResidentResidencyTypes
+{
+    public const string Owner = "Owner";
+    public const string Tenant = "Tenant";
+
+    public static readonly IReadOnlyList<string> All = new[] { Owner, Tenant };
 }

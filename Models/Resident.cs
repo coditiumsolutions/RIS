@@ -29,6 +29,10 @@ public class Resident
 
     public string? Block { get; set; }
 
+    public string Occupancy { get; set; } = "Residing";
+
+    public string ResidencyType { get; set; } = "Owner";
+
     public string Status { get; set; } = "Active";
 
     public bool IsActive { get; set; }

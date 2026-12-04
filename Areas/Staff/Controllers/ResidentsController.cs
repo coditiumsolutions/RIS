@@ -57,7 +57,7 @@ public class ResidentsController : Controller
 
     [HttpGet]
     [AuthorizePermission(StaffPermissions.ResidentsManage)]
-    public async Task<IActionResult> Index(string? q, CancellationToken cancellationToken)
+    public async Task<IActionResult> Index(string? q, string? occupancy, string? residencyType, CancellationToken cancellationToken)
     {
         var query = _db.Residents.AsQueryable();
 
@@ -71,6 +71,12 @@ public class ResidentsController : Controller
                 (r.UnitNo != null && r.UnitNo.ToLower().Contains(searchTerm)) ||
                 (r.Mobile != null && r.Mobile.Contains(searchTerm)));
         }
+
+        if (!string.IsNullOrWhiteSpace(occupancy) && ResidentOccupancies.All.Contains(occupancy))
+            query = query.Where(r => r.Occupancy == occupancy);
+
+        if (!string.IsNullOrWhiteSpace(residencyType) && ResidentResidencyTypes.All.Contains(residencyType))
+            query = query.Where(r => r.ResidencyType == residencyType);
 
         var residents = await query
             .OrderByDescending(r => r.CreatedAt)
@@ -86,6 +92,8 @@ public class ResidentsController : Controller
                 UnitNo = r.UnitNo,
                 Tower = r.Tower,
                 Block = r.Block,
+                Occupancy = r.Occupancy,
+                ResidencyType = r.ResidencyType,
                 Status = r.Status,
                 IsActive = r.IsActive,
                 CreatedAt = r.CreatedAt
@@ -100,7 +108,9 @@ public class ResidentsController : Controller
             Residents = residents,
             TotalCount = totalCount,
             ActiveCount = activeCount,
-            SearchQuery = q
+            SearchQuery = q,
+            OccupancyFilter = occupancy,
+            ResidencyTypeFilter = residencyType
         };
 
         return View(model);
@@ -153,6 +163,8 @@ public class ResidentsController : Controller
             Tower = model.Tower?.Trim(),
             Floor = model.Floor?.Trim(),
             Block = model.Block?.Trim(),
+            Occupancy = model.Occupancy,
+            ResidencyType = model.ResidencyType,
             Status = model.Status,
             IsActive = true,
             MustChangePassword = true,
@@ -193,6 +205,8 @@ public class ResidentsController : Controller
             Tower = resident.Tower,
             Floor = resident.Floor,
             Block = resident.Block,
+            Occupancy = resident.Occupancy,
+            ResidencyType = resident.ResidencyType,
             Status = resident.Status,
             IsActive = resident.IsActive
         };
@@ -242,6 +256,8 @@ public class ResidentsController : Controller
         resident.Tower = model.Tower?.Trim();
         resident.Floor = model.Floor?.Trim();
         resident.Block = model.Block?.Trim();
+        resident.Occupancy = model.Occupancy;
+        resident.ResidencyType = model.ResidencyType;
         resident.Status = model.Status;
         resident.IsActive = model.IsActive;
 
