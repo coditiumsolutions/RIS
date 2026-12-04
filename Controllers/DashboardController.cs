@@ -55,7 +55,21 @@ public class DashboardController : Controller
         var model = new ResidentDashboardViewModel
         {
             Profile = ToProfile(resident),
-            RecentVisitors = recentVisitors
+            RecentVisitors = recentVisitors,
+            CurrentBill = await _db.MaintenanceBills
+                .AsNoTracking()
+                .Where(b => b.ResidentId == resident.Uid)
+                .OrderByDescending(b => b.BillMonth)
+                .Select(b => new CurrentBillSummary
+                {
+                    Id = b.Id,
+                    BillMonth = b.BillMonth,
+                    DueDate = b.DueDate,
+                    TotalWithinDue = b.TotalWithinDue,
+                    TotalAfterDue = b.TotalAfterDue,
+                    Status = b.Status
+                })
+                .FirstOrDefaultAsync(cancellationToken)
         };
         return View(model);
     }

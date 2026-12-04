@@ -1,0 +1,26 @@
+@* Standalone print page (no site chrome) wrapping the bill sheet. Used by Staff and Resident Print views. *@
+@model MaintenanceBillPrintModel
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Maintenance bill — @Model.Bill.ReferenceNo</title>
+    <link rel="stylesheet" href="~/css/maintenance-bill.css" asp-append-version="true" />
+</head>
+<body class="mb-page">
+    <div class="mb-toolbar">
+        <div>
+            <h1>Maintenance bill — @Model.ResidentName</h1>
+            <p>@Model.Bill.ReferenceNo · A4</p>
+        </div>
+        <div class="mb-toolbar-actions">
+            <button type="button" class="mb-btn mb-btn-print" onclick="window.print()">Print</button>
+            <a class="mb-btn mb-btn-back" href="@Model.BackUrl">Back</a>
+        </div>
+    </div>
+    <main class="mb-wrap">
+        <partial name="_MaintenanceBill" model="Model" />
+    </main>
+</body>
+</html>

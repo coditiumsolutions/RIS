@@ -66,6 +66,8 @@ public class ResidentDashboardViewModel
     public ResidentProfileViewModel Profile { get; set; } = new();
 
     public IReadOnlyList<VisitorActivityItem> RecentVisitors { get; set; } = [];
+
+    public CurrentBillSummary? CurrentBill { get; set; }
 }
 
 public class AdminActivityItem

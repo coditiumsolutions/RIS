@@ -4,7 +4,7 @@
         string.Equals(controller, name, StringComparison.OrdinalIgnoreCase) ? "active" : string.Empty;
     var otherLinkControllers = new[]
     {
-        "GatePass", "AccountStatement", "BillManagement", "Electricity",
+        "GatePass", "AccountStatement", "Electricity",
         "Utility", "Notifications"
     };
     var otherLinksOpen = otherLinkControllers.Any(name =>
@@ -112,6 +112,10 @@
                         <i class="bi bi-headset" aria-hidden="true"></i>
                         <span class="app-sidebar-label">Complaints</span>
                     </a>
+                    <a class="@Active("BillManagement")" asp-area="" asp-controller="BillManagement" asp-action="Index">
+                        <i class="bi bi-receipt" aria-hidden="true"></i>
+                        <span class="app-sidebar-label">My Bills</span>
+                    </a>
                     <div class="nav-group@(otherLinksOpen ? " open" : null)">
                         <button type="button"
                                 class="nav-link-btn nav-group-toggle@(otherLinksOpen ? " active" : null)"
@@ -130,10 +134,6 @@
                             <a class="@Active("AccountStatement")" asp-area="" asp-controller="AccountStatement" asp-action="Index">
                                 <i class="bi bi-file-earmark-text" aria-hidden="true"></i>
                                 <span class="app-sidebar-label">Account Statement</span>
-                            </a>
-                            <a class="@Active("BillManagement")" asp-area="" asp-controller="BillManagement" asp-action="Index">
-                                <i class="bi bi-receipt" aria-hidden="true"></i>
-                                <span class="app-sidebar-label">Bill Management</span>
                             </a>
                             <a class="@Active("Electricity")" asp-area="" asp-controller="Electricity" asp-action="Index">
                                 <i class="bi bi-lightning-charge" aria-hidden="true"></i>

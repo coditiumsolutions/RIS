@@ -1,0 +1,191 @@
+@using System.Globalization
+@model BillListViewModel
+@{
+    ViewData["Title"] = "Billing";
+    var inv = CultureInfo.InvariantCulture;
+    var today = TimeZone.Today;
+    string Money(decimal value) => value % 1 == 0 ? value.ToString("N0", inv) : value.ToString("N2", inv);
+    string StatusBadge(BillListItem b) => b.Status == BillStatuses.Paid ? "text-bg-success"
+        : b.DueDate < today ? "text-bg-danger" : "text-bg-warning";
+    string StatusText(BillListItem b) => b.Status == BillStatuses.Paid ? "Paid" : b.DueDate < today ? "Overdue" : "Unpaid";
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-heading">Billing</h1>
+        <p class="page-subtitle">Monthly maintenance bills for all residents.</p>
+    </div>
+    @if (Model.CanManage)
+    {
+        <a class="btn btn-portal btn-admin" asp-area="Staff" asp-controller="Billing" asp-action="Generate">
+            <i class="bi bi-receipt-cutoff me-1" aria-hidden="true"></i> Generate Bills
+        </a>
+    }
+</div>
+
+@if (TempData["Success"] is string successMsg)
+{
+    <div class="alert alert-success" role="status">@successMsg</div>
+}
+@if (TempData["Error"] is string errorMsg)
+{
+    <div class="alert alert-danger" role="alert">@errorMsg</div>
+}
+
+<div class="row g-3 mb-4">
+    <div class="col-md-3 col-6">
+        <div class="card portal-card stat-card"><div class="card-body">
+            <p class="stat-label">Bills</p><p class="stat-value">@Model.BillCount</p>
+        </div></div>
+    </div>
+    <div class="col-md-3 col-6">
+        <div class="card portal-card stat-card"><div class="card-body">
+            <p class="stat-label">Billed (PKR)</p><p class="stat-value">@Money(Model.TotalBilled)</p>
+        </div></div>
+    </div>
+    <div class="col-md-3 col-6">
+        <div class="card portal-card stat-card"><div class="card-body">
+            <p class="stat-label">Collected (PKR)</p><p class="stat-value text-success">@Money(Model.TotalCollected)</p>
+        </div></div>
+    </div>
+    <div class="col-md-3 col-6">
+        <div class="card portal-card stat-card"><div class="card-body">
+            <p class="stat-label">Outstanding (PKR)</p><p class="stat-value text-danger">@Money(Model.TotalOutstanding)</p>
+        </div></div>
+    </div>
+</div>
+
+<section class="card portal-card">
+    <div class="card-body">
+        <form method="get" class="row g-3 mb-4">
+            <div class="col-md-2">
+                <label for="month" class="form-label">Month</label>
+                <select class="form-select" id="month" name="month">
+                    <option value="">All months</option>
+                    @foreach (var m in Model.Months)
+                    {
+                        var key = m.ToString("yyyy-MM", inv);
+                        <option value="@key" selected="@(string.Equals(Model.Month, key, StringComparison.Ordinal))">@m.ToString("MMM yyyy", inv)</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label for="status" class="form-label">Status</label>
+                <select class="form-select" id="status" name="status">
+                    <option value="">All</option>
+                    @foreach (var s in new[] { "Unpaid", "Overdue", "Paid" })
+                    {
+                        <option value="@s" selected="@(string.Equals(Model.StatusFilter, s, StringComparison.OrdinalIgnoreCase))">@s</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label for="tower" class="form-label">Tower</label>
+                <select class="form-select" id="tower" name="tower">
+                    <option value="">All towers</option>
+                    @foreach (var t in Model.Towers)
+                    {
+                        <option value="@t" selected="@(string.Equals(Model.TowerFilter, t, StringComparison.Ordinal))">@t</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label for="q" class="form-label">Search</label>
+                <input type="search" class="form-control portal-search-input" id="q" name="q" value="@Model.SearchQuery"
+                       placeholder="Name, unit, customer ID or reference..." enterkeyhint="search" />
+            </div>
+            <div class="col-md-2 d-flex align-items-end gap-2">
+                <button type="submit" class="btn btn-portal btn-admin w-100">Filter</button>
+            </div>
+        </form>
+
+        @if (Model.Bills.Any())
+        {
+            <div class="table-responsive">
+                <table class="table align-middle">
+                    <thead>
+                        <tr>
+                            <th scope="col">Month</th>
+                            <th scope="col">Resident</th>
+                            <th scope="col">Unit</th>
+                            <th scope="col" class="col-optional-tablet">Reference</th>
+                            <th scope="col" class="col-optional-tablet">Due</th>
+                            <th scope="col" class="text-end">Amount</th>
+                            <th scope="col" class="text-end">Payable</th>
+                            <th scope="col">Status</th>
+                            <th scope="col" class="table-actions">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var bill in Model.Bills)
+                        {
+                            <tr>
+                                <td>@bill.BillMonth.ToString("MMM yyyy", inv)</td>
+                                <td>@bill.ResidentName</td>
+                                <td>
+                                    @(bill.UnitNo ?? "-")
+                                    @if (!string.IsNullOrWhiteSpace(bill.Tower))
+                                    {
+                                        <br /><small class="text-secondary">@TowerDisplay.Format(bill.Tower)</small>
+                                    }
+                                </td>
+                                <td class="col-optional-tablet"><small>@bill.ReferenceNo</small></td>
+                                <td class="col-optional-tablet">@bill.DueDate.ToString("dd MMM yyyy", inv)</td>
+                                <td class="text-end">@Money(bill.Amount)</td>
+                                <td class="text-end">
+                                    @if (bill.Status == BillStatuses.Paid)
+                                    {
+                                        <span>@Money(bill.PaidAmount ?? bill.Amount)</span>
+                                        <br /><small class="text-secondary">paid @(bill.PaidAt?.ToString("dd MMM", inv))</small>
+                                    }
+                                    else
+                                    {
+                                        @Money(bill.TotalWithinDue)
+                                        <br /><small class="text-secondary">@Money(bill.TotalAfterDue) after due</small>
+                                    }
+                                </td>
+                                <td><span class="badge @StatusBadge(bill)">@StatusText(bill)</span></td>
+                                <td class="table-actions">
+                                    <div class="table-actions-inner">
+                                        <a asp-area="Staff" asp-controller="Billing" asp-action="Print" asp-route-id="@bill.Id"
+                                           class="btn btn-sm btn-outline-secondary table-action-btn" title="View / Print" aria-label="View / Print"
+                                           target="_blank" rel="noopener">
+                                            <i class="bi bi-printer" aria-hidden="true"></i>
+                                            <span class="table-action-label">View</span>
+                                        </a>
+                                        @if (bill.Status != BillStatuses.Paid && Model.CanCollect)
+                                        {
+                                            <a asp-area="Staff" asp-controller="Billing" asp-action="MarkPaid" asp-route-id="@bill.Id"
+                                               class="btn btn-sm btn-outline-success table-action-btn" title="Mark Paid" aria-label="Mark Paid">
+                                                <i class="bi bi-cash-coin" aria-hidden="true"></i>
+                                                <span class="table-action-label">Mark Paid</span>
+                                            </a>
+                                        }
+                                        @if (bill.Status != BillStatuses.Paid && Model.CanManage)
+                                        {
+                                            <form asp-area="Staff" asp-controller="Billing" asp-action="Delete" asp-route-id="@bill.Id" method="post" class="d-inline"
+                                                  onsubmit="return confirm('Delete this unpaid bill?');">
+                                                <button type="submit" class="btn btn-sm btn-outline-danger table-action-btn" title="Delete" aria-label="Delete">
+                                                    <i class="bi bi-trash" aria-hidden="true"></i>
+                                                    <span class="table-action-label">Delete</span>
+                                                </button>
+                                            </form>
+                                        }
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            @if (Model.Truncated)
+            {
+                <p class="text-secondary small mb-0">Showing the first @Model.Bills.Count of @Model.BillCount bills. Narrow the filters to see the rest.</p>
+            }
+        }
+        else
+        {
+            <p class="text-secondary mb-0">No bills found@(Model.CanManage ? ". Use Generate Bills to create this month's bills." : ".")</p>
+        }
+    </div>
+</section>

@@ -1,0 +1,126 @@
+@*
+  Maintenance bill sheet (A4). Restyle per client by editing this partial and wwwroot/css/maintenance-bill.css.
+  Wording and bank details live in MaintenanceBillBranding (Models/MaintenanceBillViewModels.cs).
+*@
+@using System.Globalization
+@model MaintenanceBillPrintModel
+@{
+    var bill = Model.Bill;
+    var inv = CultureInfo.InvariantCulture;
+    string Money(decimal value) => value % 1 == 0 ? value.ToString("N0", inv) : value.ToString("N2", inv);
+    string MonthLabel(DateOnly d) => d.ToString("MMM-yyyy", inv).ToUpperInvariant();
+    string DateLabel(DateOnly d) => d.ToString("dd-MMM-yyyy", inv);
+    var today = TimeZone.Today;
+    var statusLabel = bill.DisplayStatus(today);
+    var unitParts = new List<string>();
+    if (!string.IsNullOrWhiteSpace(Model.UnitNo)) { unitParts.Add("Unit " + Model.UnitNo); }
+    if (!string.IsNullOrWhiteSpace(Model.Tower)) { unitParts.Add(ResidentPortal.Helpers.TowerDisplay.Format(Model.Tower)); }
+    if (!string.IsNullOrWhiteSpace(Model.Block)) { unitParts.Add("Block " + Model.Block); }
+    if (!string.IsNullOrWhiteSpace(Model.Floor)) { unitParts.Add("Floor " + Model.Floor); }
+    var address = unitParts.Count > 0 ? string.Join(", ", unitParts) : "—";
+    var qr = ResidentPortal.Helpers.ResidentCardQr.Svg($"{bill.ReferenceNo}|{bill.TotalWithinDue:0.##}|{bill.DueDate:yyyy-MM-dd}");
+    var paidWatermark = bill.IsPaid;
+}
+
+<article class="mb-sheet" aria-label="Maintenance bill @bill.ReferenceNo">
+    <header class="mb-header">
+        <div class="mb-brand">
+            <div class="mb-logo" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 21h18" /><path d="M5 21V8l7-4 7 4v13" /><path d="M10 21v-6h4v6" /><path d="M9 11h.01M15 11h.01" />
+                </svg>
+            </div>
+            <div>
+                <div class="mb-community">@MaintenanceBillBranding.AppName — @MaintenanceBillBranding.CommunityName</div>
+                <div class="mb-title">@MaintenanceBillBranding.BillTitle</div>
+            </div>
+        </div>
+        <div class="mb-qr" aria-label="Reference QR code">@Html.Raw(qr)</div>
+    </header>
+
+    <section class="mb-resident">
+        <div class="mb-resident-main">
+            <div class="mb-name">@Model.ResidentName</div>
+            <div class="mb-address">@address</div>
+            @if (!string.IsNullOrWhiteSpace(Model.Street))
+            {
+                <div class="mb-address">@Model.Street</div>
+            }
+            <div class="mb-customer">Customer ID: <strong>@Model.CustomerId</strong></div>
+        </div>
+        <dl class="mb-meta">
+            <div><dt>Reference No</dt><dd>@bill.ReferenceNo</dd></div>
+            <div><dt>Billing Month</dt><dd>@MonthLabel(bill.BillMonth)</dd></div>
+            <div><dt>Issue Date</dt><dd>@DateLabel(bill.IssueDate)</dd></div>
+            <div><dt>Due Date</dt><dd class="mb-due">@DateLabel(bill.DueDate)</dd></div>
+        </dl>
+    </section>
+
+    <section class="mb-body">
+        <div class="mb-charges@(paidWatermark ? " is-paid" : null)">
+            <table class="mb-table">
+                <caption>Charges</caption>
+                <tbody>
+                    <tr><th scope="row">Maintenance Bill Amount</th><td>@Money(bill.Amount)</td></tr>
+                    <tr><th scope="row">Arrears</th><td>@Money(bill.Arrears)</td></tr>
+                    <tr class="mb-total"><th scope="row">Payable within due date</th><td>@Money(bill.TotalWithinDue)</td></tr>
+                    <tr><th scope="row">Late payment charges</th><td>@Money(bill.LateCharge)</td></tr>
+                    <tr class="mb-total mb-total-late"><th scope="row">Payable after due date</th><td>@Money(bill.TotalAfterDue)</td></tr>
+                </tbody>
+            </table>
+            @if (paidWatermark)
+            {
+                <div class="mb-stamp" aria-label="Paid">PAID<small>@(bill.PaidAt.HasValue ? DateLabel(bill.PaidAt.Value) : "")</small></div>
+            }
+            else
+            {
+                <p class="mb-status mb-status-@statusLabel.ToLowerInvariant()">Status: @statusLabel</p>
+            }
+        </div>
+
+        <div class="mb-history">
+            <table class="mb-table mb-table-history">
+                <caption>Last 6 months</caption>
+                <thead><tr><th scope="col">Month</th><th scope="col">Bill</th><th scope="col">Payment</th></tr></thead>
+                <tbody>
+                    @foreach (var row in Model.History)
+                    {
+                        <tr><td>@MonthLabel(row.Month)</td><td>@Money(row.Billed)</td><td>@Money(row.Paid)</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="mb-instructions">
+        <h2>Instructions</h2>
+        <ol>
+            @foreach (var line in MaintenanceBillBranding.Instructions)
+            {
+                <li>@line</li>
+            }
+        </ol>
+        <p class="mb-pay-at">@MaintenanceBillBranding.PayAtLine</p>
+    </section>
+
+    <div class="mb-cut" aria-hidden="true"><span>✂ cut here</span></div>
+
+    <section class="mb-bank-copy" aria-label="Bank copy">
+        <div class="mb-bank-head">
+            <strong>BANK COPY</strong>
+            <span>@MaintenanceBillBranding.AppName — @MaintenanceBillBranding.CommunityName · @MaintenanceBillBranding.BillTitle</span>
+        </div>
+        <div class="mb-bank-grid">
+            <div><span>Name</span><strong>@Model.ResidentName</strong></div>
+            <div><span>Reference No</span><strong>@bill.ReferenceNo</strong></div>
+            <div><span>Address</span><strong>@address</strong></div>
+            <div><span>Bill Month</span><strong>@MonthLabel(bill.BillMonth)</strong></div>
+            <div><span>Due Date</span><strong>@DateLabel(bill.DueDate)</strong></div>
+            <div><span>Account</span><strong>@MaintenanceBillBranding.BankAccountLine</strong></div>
+            <div class="mb-bank-pay"><span>Payment within due date</span><strong>@Money(bill.TotalWithinDue)</strong></div>
+            <div class="mb-bank-pay"><span>Payment after due date</span><strong>@Money(bill.TotalAfterDue)</strong></div>
+        </div>
+    </section>
+
+    <footer class="mb-footer">@MaintenanceBillBranding.Footer</footer>
+</article>

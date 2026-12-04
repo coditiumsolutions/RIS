@@ -1,0 +1,197 @@
+using System.ComponentModel.DataAnnotations;
+
+namespace ResidentPortal.Models;
+
+public static class MaintenanceBillBranding
+{
+    public const string AppName = "RIS";
+    public const string CommunityName = "Resident Portal";
+    public const string BillTitle = "Maintenance Bill";
+    public const string BillerLine = "Management Office";
+    public const string PayAtLine = "Pay at the management office counter or via your community's designated bank account.";
+    public const string BankAccountLine = "Bank account: to be configured per client";
+    public const string Footer = "This is a computer-generated bill and does not require a signature.";
+
+    public static readonly IReadOnlyList<string> Instructions =
+    [
+        "Please pay your maintenance bill on or before the due date to avoid the late payment charge.",
+        "Keep the payment receipt as proof of payment. Bills paid after the due date include the late payment charge.",
+        "Unpaid amounts are carried forward as arrears on the next bill.",
+        "For any billing query please contact the management office."
+    ];
+}
+
+public sealed record BillHistoryRow(DateOnly Month, decimal Billed, decimal Paid);
+
+public class MaintenanceBillPrintModel
+{
+    public MaintenanceBill Bill { get; set; } = null!;
+
+    public string ResidentName { get; set; } = string.Empty;
+
+    public string CustomerId { get; set; } = string.Empty;
+
+    public string? UnitNo { get; set; }
+
+    public string? Tower { get; set; }
+
+    public string? Block { get; set; }
+
+    public string? Floor { get; set; }
+
+    public string? Street { get; set; }
+
+    public IReadOnlyList<BillHistoryRow> History { get; set; } = [];
+
+    /// <summary>Link target for the toolbar "Back" button.</summary>
+    public string BackUrl { get; set; } = "/";
+}
+
+public class GenerateBillsViewModel : IValidatableObject
+{
+    /// <summary>Bill month as posted by an HTML month input, "yyyy-MM".</summary>
+    [Required(ErrorMessage = "Choose the bill month.")]
+    public string? BillMonth { get; set; }
+
+    [Required(ErrorMessage = "Enter the maintenance amount.")]
+    [Range(1, 10_000_000, ErrorMessage = "Amount must be greater than zero.")]
+    public decimal? Amount { get; set; }
+
+    [Required(ErrorMessage = "Choose the issue date.")]
+    public DateOnly? IssueDate { get; set; }
+
+    [Required(ErrorMessage = "Choose the due date.")]
+    public DateOnly? DueDate { get; set; }
+
+    [Range(0, 100, ErrorMessage = "Late charge must be between 0 and 100 percent.")]
+    public decimal? LateChargePercent { get; set; } = 10m;
+
+    public int ActiveResidentCount { get; set; }
+
+    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+    {
+        if (IssueDate.HasValue && DueDate.HasValue && DueDate.Value < IssueDate.Value)
+            yield return new ValidationResult("Due date cannot be before the issue date.", [nameof(DueDate)]);
+    }
+}
+
+public class BillListItem
+{
+    public int Id { get; set; }
+
+    public string ReferenceNo { get; set; } = string.Empty;
+
+    public DateOnly BillMonth { get; set; }
+
+    public int ResidentId { get; set; }
+
+    public string ResidentName { get; set; } = string.Empty;
+
+    public string? Tower { get; set; }
+
+    public string? UnitNo { get; set; }
+
+    public DateOnly DueDate { get; set; }
+
+    public decimal Amount { get; set; }
+
+    public decimal TotalWithinDue { get; set; }
+
+    public decimal TotalAfterDue { get; set; }
+
+    public string Status { get; set; } = BillStatuses.Unpaid;
+
+    public decimal? PaidAmount { get; set; }
+
+    public DateOnly? PaidAt { get; set; }
+}
+
+public class BillListViewModel
+{
+    public IReadOnlyList<BillListItem> Bills { get; set; } = [];
+
+    public IReadOnlyList<string> Towers { get; set; } = [];
+
+    public IReadOnlyList<DateOnly> Months { get; set; } = [];
+
+    public string? Month { get; set; }
+
+    public string? StatusFilter { get; set; }
+
+    public string? TowerFilter { get; set; }
+
+    public string? SearchQuery { get; set; }
+
+    public int BillCount { get; set; }
+
+    public decimal TotalBilled { get; set; }
+
+    public decimal TotalCollected { get; set; }
+
+    public decimal TotalOutstanding { get; set; }
+
+    public bool Truncated { get; set; }
+
+    public bool CanManage { get; set; }
+
+    public bool CanCollect { get; set; }
+}
+
+public class MarkPaidViewModel
+{
+    public int Id { get; set; }
+
+    public string ReferenceNo { get; set; } = string.Empty;
+
+    public string ResidentName { get; set; } = string.Empty;
+
+    public string BillMonthLabel { get; set; } = string.Empty;
+
+    public decimal TotalWithinDue { get; set; }
+
+    public decimal TotalAfterDue { get; set; }
+
+    public DateOnly DueDate { get; set; }
+
+    [Required(ErrorMessage = "Enter the amount received.")]
+    [Range(0.01, 10_000_000, ErrorMessage = "Amount must be greater than zero.")]
+    public decimal? PaidAmount { get; set; }
+
+    [Required(ErrorMessage = "Choose the payment date.")]
+    public DateOnly? PaidAt { get; set; }
+
+    [StringLength(300)]
+    public string? Remarks { get; set; }
+}
+
+public class MyBillItem
+{
+    public int Id { get; set; }
+
+    public DateOnly BillMonth { get; set; }
+
+    public DateOnly DueDate { get; set; }
+
+    public decimal TotalWithinDue { get; set; }
+
+    public decimal TotalAfterDue { get; set; }
+
+    public string Status { get; set; } = BillStatuses.Unpaid;
+
+    public DateOnly? PaidAt { get; set; }
+}
+
+public class CurrentBillSummary
+{
+    public int Id { get; set; }
+
+    public DateOnly BillMonth { get; set; }
+
+    public DateOnly DueDate { get; set; }
+
+    public decimal TotalWithinDue { get; set; }
+
+    public decimal TotalAfterDue { get; set; }
+
+    public string Status { get; set; } = BillStatuses.Unpaid;
+}

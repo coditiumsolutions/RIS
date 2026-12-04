@@ -1,0 +1,88 @@
+@using System.Globalization
+@model GenerateBillsViewModel
+@{
+    ViewData["Title"] = "Generate Bills";
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-heading">Generate Bills</h1>
+        <p class="page-subtitle">Create one maintenance bill for every active resident.</p>
+    </div>
+    <a class="btn btn-outline-portal" asp-area="Staff" asp-controller="Billing" asp-action="Index">Back to Billing</a>
+</div>
+
+<div class="row">
+    <div class="col-lg-7">
+        <section class="card portal-card">
+            <div class="card-body">
+                <form asp-area="Staff" asp-controller="Billing" asp-action="Generate" method="post" novalidate>
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label for="BillMonth" class="form-label">Bill month</label>
+                            <input type="month" id="BillMonth" name="BillMonth" class="form-control" value="@Model.BillMonth" required />
+                            <span asp-validation-for="BillMonth" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="Amount" class="form-label">Maintenance amount (PKR)</label>
+                            <input type="number" id="Amount" name="Amount" class="form-control" min="1" step="0.01"
+                                   value="@Model.Amount?.ToString("0.##", CultureInfo.InvariantCulture)" placeholder="e.g. 9500" required />
+                            <div class="form-text">One flat amount, applied to every resident.</div>
+                            <span asp-validation-for="Amount" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="IssueDate" class="form-label">Issue date</label>
+                            <input type="date" id="IssueDate" name="IssueDate" class="form-control"
+                                   value="@Model.IssueDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" required />
+                            <span asp-validation-for="IssueDate" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="DueDate" class="form-label">Due date</label>
+                            <input type="date" id="DueDate" name="DueDate" class="form-control"
+                                   value="@Model.DueDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" required />
+                            <div class="form-text">Defaults to the 10th of the following month.</div>
+                            <span asp-validation-for="DueDate" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="LateChargePercent" class="form-label">Late payment charge (%)</label>
+                            <input type="number" id="LateChargePercent" name="LateChargePercent" class="form-control" min="0" max="100" step="0.01"
+                                   value="@Model.LateChargePercent?.ToString("0.##", CultureInfo.InvariantCulture)" />
+                            <div class="form-text">Added to the amount payable after the due date. Default 10%.</div>
+                            <span asp-validation-for="LateChargePercent" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="alert alert-info mt-4 mb-3" role="note">
+                        Bills are created for all <strong>@Model.ActiveResidentCount</strong> active residents, vacant units included.
+                        Residents who already have a bill for the chosen month are skipped. Earlier unpaid bills are carried forward as arrears.
+                    </div>
+
+                    <button type="submit" class="btn btn-portal btn-admin">
+                        <i class="bi bi-receipt-cutoff me-1" aria-hidden="true"></i> Generate Bills
+                    </button>
+                </form>
+            </div>
+        </section>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            var month = document.getElementById('BillMonth');
+            var issue = document.getElementById('IssueDate');
+            var due = document.getElementById('DueDate');
+            if (!month || !issue || !due) return;
+            function pad(n) { return (n < 10 ? '0' : '') + n; }
+            month.addEventListener('change', function () {
+                var parts = month.value.split('-');
+                if (parts.length !== 2) return;
+                var y = parseInt(parts[0], 10), m = parseInt(parts[1], 10);
+                issue.value = y + '-' + pad(m) + '-01';
+                var ny = m === 12 ? y + 1 : y, nm = m === 12 ? 1 : m + 1;
+                due.value = ny + '-' + pad(nm) + '-10';
+            });
+        })();
+    </script>
+}

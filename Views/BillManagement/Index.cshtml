@@ -1,0 +1,71 @@
+@using System.Globalization
+@model IReadOnlyList<MyBillItem>
+@{
+    ViewData["Title"] = "My Bills";
+    var inv = CultureInfo.InvariantCulture;
+    var today = TimeZone.Today;
+    string Money(decimal value) => value % 1 == 0 ? value.ToString("N0", inv) : value.ToString("N2", inv);
+    string StatusText(MyBillItem b) => b.Status == BillStatuses.Paid ? "Paid" : b.DueDate < today ? "Overdue" : "Unpaid";
+    string StatusBadge(MyBillItem b) => b.Status == BillStatuses.Paid ? "text-bg-success" : b.DueDate < today ? "text-bg-danger" : "text-bg-warning";
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-heading">My Bills</h1>
+        <p class="page-subtitle">Your monthly maintenance bills.</p>
+    </div>
+</div>
+
+<section class="card portal-card">
+    <div class="card-body">
+        @if (Model.Any())
+        {
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th scope="col">Bill month</th>
+                            <th scope="col" class="text-end">Amount (PKR)</th>
+                            <th scope="col" class="col-optional-tablet text-end">After due date</th>
+                            <th scope="col">Due date</th>
+                            <th scope="col">Status</th>
+                            <th scope="col" class="table-actions">Bill</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var bill in Model)
+                        {
+                            <tr>
+                                <td>@bill.BillMonth.ToString("MMMM yyyy", inv)</td>
+                                <td class="text-end">@Money(bill.TotalWithinDue)</td>
+                                <td class="col-optional-tablet text-end">@Money(bill.TotalAfterDue)</td>
+                                <td>@bill.DueDate.ToString("dd MMM yyyy", inv)</td>
+                                <td>
+                                    <span class="badge @StatusBadge(bill)">@StatusText(bill)</span>
+                                    @if (bill.Status == BillStatuses.Paid && bill.PaidAt.HasValue)
+                                    {
+                                        <br /><small class="text-secondary">on @bill.PaidAt.Value.ToString("dd MMM yyyy", inv)</small>
+                                    }
+                                </td>
+                                <td class="table-actions">
+                                    <div class="table-actions-inner">
+                                        <a asp-area="" asp-controller="BillManagement" asp-action="Print" asp-route-id="@bill.Id"
+                                           class="btn btn-sm btn-outline-primary table-action-btn" title="View / Print" aria-label="View / Print"
+                                           target="_blank" rel="noopener">
+                                            <i class="bi bi-printer" aria-hidden="true"></i>
+                                            <span class="table-action-label">View / Print</span>
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else
+        {
+            <p class="text-secondary mb-0">No bills have been issued to you yet.</p>
+        }
+    </div>
+</section>

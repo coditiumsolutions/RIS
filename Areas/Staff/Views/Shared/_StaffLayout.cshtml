@@ -18,6 +18,7 @@
     var showWalkIn = User.HasPermission(StaffPermissions.VisitorsWalkIn);
     var showComplaints = User.HasPermission(StaffPermissions.ComplaintsView);
     var showResidents = User.HasPermission(StaffPermissions.ResidentsManage);
+    var showBilling = User.HasPermission(StaffPermissions.BillingView);
     var showUsers = User.HasPermission(StaffPermissions.StaffManage);
     var showConfig = User.HasPermission(StaffPermissions.SettingsManage);
 
@@ -96,6 +97,10 @@
                     {
                         <a asp-area="Staff" asp-controller="Residents" asp-action="Index" class="@(Active("Residents") == "active" ? "active" : null)">Residents</a>
                     }
+                    @if (showBilling)
+                    {
+                        <a asp-area="Staff" asp-controller="Billing" asp-action="Index" class="@(Active("Billing") == "active" ? "active" : null)">Billing</a>
+                    }
                 </nav>
                 <nav aria-label="Breadcrumb" class="ms-md-auto">
                     <ol class="app-breadcrumb">
@@ -156,6 +161,13 @@
                             <span class="app-sidebar-label">Residents</span>
                         </a>
                     }
+                    @if (showBilling)
+                    {
+                        <a class="@Active("Billing")" asp-area="Staff" asp-controller="Billing" asp-action="Index">
+                            <i class="bi bi-receipt" aria-hidden="true"></i>
+                            <span class="app-sidebar-label">Billing</span>
+                        </a>
+                    }
                     @if (showUsers)
                     {
                         <a class="@Active("Users")" asp-area="Staff" asp-controller="Users" asp-action="Index">
@@ -177,10 +189,6 @@
                     <span class="nav-item-disabled" aria-disabled="true">
                         <i class="bi bi-file-earmark-text" aria-hidden="true"></i>
                         <span class="app-sidebar-label">Account Statement</span>
-                    </span>
-                    <span class="nav-item-disabled" aria-disabled="true">
-                        <i class="bi bi-receipt" aria-hidden="true"></i>
-                        <span class="app-sidebar-label">Bill Management</span>
                     </span>
                     <a class="@Active("Password")" asp-area="Staff" asp-controller="Password" asp-action="Index">
                         <i class="bi bi-key" aria-hidden="true"></i>

@@ -18,6 +18,9 @@ public static class StaffPermissions
     public const string ComplaintsReportsBasic = "Complaints.ReportsBasic";
     public const string ComplaintsReportsAdvanced = "Complaints.ReportsAdvanced";
     public const string ResidentsManage = "Residents.Manage";
+    public const string BillingView = "Billing.View";
+    public const string BillingCollect = "Billing.Collect";
+    public const string BillingManage = "Billing.Manage";
     public const string StaffManage = "Staff.Manage";
     public const string SettingsManage = "Settings.Manage";
 
@@ -34,6 +37,9 @@ public static class StaffPermissions
         ComplaintsReportsBasic,
         ComplaintsReportsAdvanced,
         ResidentsManage,
+        BillingView,
+        BillingCollect,
+        BillingManage,
         StaffManage,
         SettingsManage
     ];
@@ -48,7 +54,9 @@ public static class StaffPermissions
         ComplaintsView,
         ComplaintsManage,
         ComplaintsReportsBasic,
-        ResidentsManage
+        ResidentsManage,
+        BillingView,
+        BillingCollect
     ];
 
     public static IReadOnlyList<string> ForRole(string role) =>

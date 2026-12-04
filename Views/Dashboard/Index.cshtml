@@ -65,6 +65,36 @@
         </section>
     </div>
     <div class="col-lg-7">
+        @if (Model.CurrentBill is { } cb)
+        {
+            var billInv = CultureInfo.InvariantCulture;
+            var billToday = TimeZone.Today;
+            var billPaid = cb.Status == BillStatuses.Paid;
+            var billOverdue = !billPaid && billToday > cb.DueDate;
+            <section class="card portal-card mb-4">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start gap-3 flex-wrap">
+                        <div>
+                            <h2 class="h5 mb-1">Maintenance bill — @cb.BillMonth.ToString("MMMM yyyy", billInv)</h2>
+                            <p class="text-secondary mb-0">
+                                @if (billPaid)
+                                {
+                                    <text>Paid. Thank you.</text>
+                                }
+                                else
+                                {
+                                    <text>PKR <strong>@((billOverdue ? cb.TotalAfterDue : cb.TotalWithinDue).ToString("N0", billInv))</strong> @(billOverdue ? "payable (after due date)" : "due by " + cb.DueDate.ToString("dd MMM yyyy", billInv))</text>
+                                }
+                            </p>
+                        </div>
+                        <div class="text-end">
+                            <span class="badge @(billPaid ? "text-bg-success" : billOverdue ? "text-bg-danger" : "text-bg-warning")">@(billPaid ? "Paid" : billOverdue ? "Overdue" : "Unpaid")</span>
+                            <div class="mt-2"><a class="btn btn-outline-portal" asp-area="" asp-controller="BillManagement" asp-action="Index">My Bills</a></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        }
         <section class="card portal-card">
             <div class="card-body">
                 <div class="d-flex justify-content-between align-items-start gap-3 flex-wrap">
