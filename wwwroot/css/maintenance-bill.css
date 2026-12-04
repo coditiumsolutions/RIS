@@ -86,7 +86,7 @@
 .mb-status-overdue { color: var(--mb-danger); }
 .mb-status-unpaid { color: var(--mb-muted); }
 .mb-stamp {
-  position: absolute; right: 4mm; bottom: 3mm; transform: rotate(-10deg);
+  display: inline-block; margin: 5mm 0 0 4mm; transform: rotate(-6deg);
   border: 3px solid var(--mb-ok); color: var(--mb-ok); border-radius: 2mm;
   padding: 1mm 5mm; font-size: 26px; font-weight: 800; letter-spacing: .12em; text-align: center; opacity: .85;
 }
