@@ -68,26 +68,42 @@ public class DashboardController : Controller
 
         return await _db.Residents
             .AsNoTracking()
+            .Include(r => r.FamilyMembers)
             .SingleOrDefaultAsync(r => r.Uid == userId && r.IsActive, cancellationToken);
     }
 
-    internal static ResidentProfileViewModel ToProfile(Resident resident) => new()
+    internal static ResidentProfileViewModel ToProfile(Resident resident)
     {
-        ResidentName = resident.ResidentName,
-        Username = resident.Username,
-        CustomerId = resident.CustomerId,
-        Email = resident.Email ?? "Not provided",
-        Mobile = resident.Mobile ?? "Not provided",
-        UnitNo = resident.UnitNo,
-        Street = resident.Street,
-        Tower = resident.Tower,
-        Floor = resident.Floor,
-        Block = resident.Block,
-        Occupancy = resident.Occupancy,
-        ResidencyType = resident.ResidencyType,
-        IsActive = resident.IsActive,
-        CreatedAt = resident.CreatedAt
-    };
+        var family = (resident.FamilyMembers ?? [])
+            .OrderBy(m => m.CreatedAt)
+            .Select(ResidentFamilyMemberListItem.FromEntity)
+            .ToList();
+
+        return new ResidentProfileViewModel
+        {
+            ResidentName = resident.ResidentName,
+            Username = resident.Username,
+            CustomerId = resident.CustomerId,
+            Email = resident.Email ?? "Not provided",
+            Mobile = resident.Mobile ?? "Not provided",
+            UnitNo = resident.UnitNo,
+            Street = resident.Street,
+            Tower = resident.Tower,
+            Floor = resident.Floor,
+            Block = resident.Block,
+            Occupancy = resident.Occupancy,
+            ResidencyType = resident.ResidencyType,
+            MoveInDate = resident.MoveInDate,
+            OwnerName = resident.OwnerName,
+            OwnerContact = resident.OwnerContact,
+            LeaseEndDate = resident.LeaseEndDate,
+            FamilyMemberCount = family.Count,
+            FamilyMembers = family,
+            IsActive = resident.IsActive,
+            CreatedAt = resident.CreatedAt
+        };
+    }
+
 
     private async Task<IActionResult> SignOutInactiveAsync()
     {

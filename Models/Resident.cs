@@ -33,6 +33,14 @@ public class Resident
 
     public string ResidencyType { get; set; } = "Owner";
 
+    public DateOnly? MoveInDate { get; set; }
+
+    public string? OwnerName { get; set; }
+
+    public string? OwnerContact { get; set; }
+
+    public DateOnly? LeaseEndDate { get; set; }
+
     public string Status { get; set; } = "Active";
 
     public bool IsActive { get; set; }
@@ -48,4 +56,6 @@ public class Resident
     public DateTime CreatedAt { get; set; }
 
     public ICollection<VisitorRequest> VisitorRequests { get; set; } = new List<VisitorRequest>();
+
+    public ICollection<ResidentFamilyMember> FamilyMembers { get; set; } = new List<ResidentFamilyMember>();
 }

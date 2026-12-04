@@ -26,6 +26,18 @@ public class ResidentProfileViewModel
 
     public string ResidencyType { get; set; } = string.Empty;
 
+    public DateOnly? MoveInDate { get; set; }
+
+    public string? OwnerName { get; set; }
+
+    public string? OwnerContact { get; set; }
+
+    public DateOnly? LeaseEndDate { get; set; }
+
+    public int FamilyMemberCount { get; set; }
+
+    public IReadOnlyList<ResidentFamilyMemberListItem> FamilyMembers { get; set; } = [];
+
     public bool IsActive { get; set; }
 
     public DateTime CreatedAt { get; set; }

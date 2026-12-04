@@ -55,6 +55,7 @@ public class ProfileController : Controller
         if (userId is null)
             return null;
         return await _db.Residents.AsNoTracking()
+            .Include(r => r.FamilyMembers)
             .SingleOrDefaultAsync(r => r.Uid == userId && r.IsActive, cancellationToken);
     }
 

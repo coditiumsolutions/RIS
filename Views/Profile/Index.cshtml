@@ -70,7 +70,56 @@
                     <dd>@Display(Model.Occupancy)</dd>
                     <dt>Residency Type</dt>
                     <dd>@Display(Model.ResidencyType)</dd>
+                    <dt>Move-in Date</dt>
+                    <dd>@(Model.MoveInDate?.ToString("dd MMM yyyy") ?? "—")</dd>
+                    <dt>Family Members</dt>
+                    <dd>@Model.FamilyMemberCount</dd>
+                    @if (Model.ResidencyType == ResidentResidencyTypes.Tenant)
+                    {
+                        <dt>Owner Name</dt>
+                        <dd>@Display(Model.OwnerName)</dd>
+                        <dt>Owner Contact</dt>
+                        <dd>@Display(Model.OwnerContact)</dd>
+                        <dt>Lease End Date</dt>
+                        <dd>@(Model.LeaseEndDate?.ToString("dd MMM yyyy") ?? "—")</dd>
+                    }
                 </dl>
+            </div>
+        </section>
+
+        <section class="card portal-card mt-4">
+            <div class="card-body">
+                <h2 class="h5 mb-3">Family Members</h2>
+                @if (Model.FamilyMembers.Any())
+                {
+                    <div class="table-responsive">
+                        <table class="table align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Name</th>
+                                    <th scope="col">Relationship</th>
+                                    <th scope="col">Gender</th>
+                                    <th scope="col">Date of Birth</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var member in Model.FamilyMembers)
+                                {
+                                    <tr>
+                                        <td>@member.FullName</td>
+                                        <td>@member.Relationship</td>
+                                        <td>@(string.IsNullOrWhiteSpace(member.Gender) ? "—" : member.Gender)</td>
+                                        <td>@(member.DateOfBirth?.ToString("dd MMM yyyy") ?? "—")</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+                else
+                {
+                    <p class="text-secondary mb-0">No family members on file.</p>
+                }
             </div>
         </section>
     </div>

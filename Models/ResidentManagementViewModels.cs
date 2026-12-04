@@ -25,6 +25,7 @@ public class ResidentListItem
     public string? Block { get; set; }
     public string Occupancy { get; set; } = string.Empty;
     public string ResidencyType { get; set; } = string.Empty;
+    public int FamilyMemberCount { get; set; }
     public string Status { get; set; } = string.Empty;
     public bool IsActive { get; set; }
     public DateTime CreatedAt { get; set; }
@@ -98,6 +99,22 @@ public class CreateResidentViewModel
     public string? Block { get; set; }
 
 
+    [DataType(DataType.Date)]
+    [Display(Name = "Move-in Date")]
+    public DateOnly? MoveInDate { get; set; }
+
+    [StringLength(150, ErrorMessage = "Owner name cannot exceed 150 characters.")]
+    [Display(Name = "Owner Name")]
+    public string? OwnerName { get; set; }
+
+    [StringLength(256, ErrorMessage = "Owner contact cannot exceed 256 characters.")]
+    [Display(Name = "Owner Contact")]
+    public string? OwnerContact { get; set; }
+
+    [DataType(DataType.Date)]
+    [Display(Name = "Lease End Date")]
+    public DateOnly? LeaseEndDate { get; set; }
+
     [Required(ErrorMessage = "Occupancy is required.")]
     [AllowedValues(ResidentOccupancies.Residing, ResidentOccupancies.Vacant, ErrorMessage = "Occupancy must be Residing or Vacant.")]
     [Display(Name = "Occupancy")]
@@ -169,6 +186,22 @@ public class EditResidentViewModel
     public string? Block { get; set; }
 
 
+    [DataType(DataType.Date)]
+    [Display(Name = "Move-in Date")]
+    public DateOnly? MoveInDate { get; set; }
+
+    [StringLength(150, ErrorMessage = "Owner name cannot exceed 150 characters.")]
+    [Display(Name = "Owner Name")]
+    public string? OwnerName { get; set; }
+
+    [StringLength(256, ErrorMessage = "Owner contact cannot exceed 256 characters.")]
+    [Display(Name = "Owner Contact")]
+    public string? OwnerContact { get; set; }
+
+    [DataType(DataType.Date)]
+    [Display(Name = "Lease End Date")]
+    public DateOnly? LeaseEndDate { get; set; }
+
     [Required(ErrorMessage = "Occupancy is required.")]
     [AllowedValues(ResidentOccupancies.Residing, ResidentOccupancies.Vacant, ErrorMessage = "Occupancy must be Residing or Vacant.")]
     [Display(Name = "Occupancy")]
@@ -184,6 +217,10 @@ public class EditResidentViewModel
 
     [Display(Name = "Account Active")]
     public bool IsActive { get; set; }
+
+    public int FamilyMemberCount { get; set; }
+
+    public IReadOnlyList<ResidentFamilyMemberListItem> FamilyMembers { get; set; } = [];
 }
 
 public class ResetResidentPasswordViewModel
@@ -230,4 +267,104 @@ public static class ResidentResidencyTypes
     public const string Tenant = "Tenant";
 
     public static readonly IReadOnlyList<string> All = new[] { Owner, Tenant };
+}
+
+public class ResidentFamilyMemberListItem
+{
+    public int Uid { get; set; }
+    public string FullName { get; set; } = string.Empty;
+    public string Relationship { get; set; } = string.Empty;
+    public string? Gender { get; set; }
+    public DateOnly? DateOfBirth { get; set; }
+    public string? CNIC { get; set; }
+    public string? Phone { get; set; }
+    public string? CardNumber { get; set; }
+    public DateOnly? CardIssuedAt { get; set; }
+
+    public static ResidentFamilyMemberListItem FromEntity(ResidentFamilyMember member) => new()
+    {
+        Uid = member.Uid,
+        FullName = member.FullName,
+        Relationship = member.Relationship,
+        Gender = member.Gender,
+        DateOfBirth = member.DateOfBirth,
+        CNIC = member.CNIC,
+        Phone = member.Phone,
+        CardNumber = member.CardNumber,
+        CardIssuedAt = member.CardIssuedAt
+    };
+}
+
+public class FamilyMemberFormModel
+{
+    public int Uid { get; set; }
+
+    public int ResidentId { get; set; }
+
+    public string ResidentName { get; set; } = string.Empty;
+
+    [Required(ErrorMessage = "Full name is required.")]
+    [StringLength(150, ErrorMessage = "Name cannot exceed 150 characters.")]
+    [Display(Name = "Full Name")]
+    public string FullName { get; set; } = string.Empty;
+
+    [Required(ErrorMessage = "Relationship is required.")]
+    [AllowedValues(
+        FamilyRelationships.Spouse, FamilyRelationships.Son, FamilyRelationships.Daughter,
+        FamilyRelationships.Father, FamilyRelationships.Mother, FamilyRelationships.Brother,
+        FamilyRelationships.Sister, FamilyRelationships.Other,
+        ErrorMessage = "Select a valid relationship.")]
+    [Display(Name = "Relationship")]
+    public string Relationship { get; set; } = string.Empty;
+
+    [Display(Name = "Gender (Optional)")]
+    public string? Gender { get; set; }
+
+    [DataType(DataType.Date)]
+    [Display(Name = "Date of Birth")]
+    public DateOnly? DateOfBirth { get; set; }
+
+    [StringLength(30, ErrorMessage = "CNIC cannot exceed 30 characters.")]
+    [Cnic]
+    [Display(Name = "CNIC / B-Form (Optional)")]
+    public string? CNIC { get; set; }
+
+    [StringLength(30, ErrorMessage = "Phone cannot exceed 30 characters.")]
+    [PakistaniMobile]
+    [Display(Name = "Phone (Optional)")]
+    public string? Phone { get; set; }
+
+    [StringLength(50, ErrorMessage = "Card number cannot exceed 50 characters.")]
+    [Display(Name = "Card Number")]
+    public string? CardNumber { get; set; }
+
+    [DataType(DataType.Date)]
+    [Display(Name = "Card Issued")]
+    public DateOnly? CardIssuedAt { get; set; }
+}
+
+public static class FamilyRelationships
+{
+    public const string Spouse = "Spouse";
+    public const string Son = "Son";
+    public const string Daughter = "Daughter";
+    public const string Father = "Father";
+    public const string Mother = "Mother";
+    public const string Brother = "Brother";
+    public const string Sister = "Sister";
+    public const string Other = "Other";
+
+    public static readonly IReadOnlyList<string> All = new[]
+    {
+        Spouse, Son, Daughter, Father, Mother, Brother, Sister, Other
+    };
+}
+
+public static class FamilyGenders
+{
+    public const string Male = "Male";
+    public const string Female = "Female";
+    public const string Other = "Other";
+
+    public static readonly IReadOnlyList<string> All = new[] { Male, Female, Other };
 }

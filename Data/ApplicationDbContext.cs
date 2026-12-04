@@ -12,6 +12,8 @@ public class ApplicationDbContext : DbContext
 
     public DbSet<Resident> Residents => Set<Resident>();
 
+    public DbSet<ResidentFamilyMember> ResidentFamilyMembers => Set<ResidentFamilyMember>();
+
     public DbSet<AdminUser> AdminUsers => Set<AdminUser>();
 
     public DbSet<Receptionist> Receptionists => Set<Receptionist>();
@@ -57,6 +59,10 @@ public class ApplicationDbContext : DbContext
             entity.Property(e => e.Block).HasMaxLength(50);
             entity.Property(e => e.Occupancy).HasMaxLength(20).IsRequired().HasDefaultValue("Residing");
             entity.Property(e => e.ResidencyType).HasMaxLength(20).IsRequired().HasDefaultValue("Owner");
+            entity.Property(e => e.MoveInDate).HasColumnType("date");
+            entity.Property(e => e.OwnerName).HasMaxLength(150);
+            entity.Property(e => e.OwnerContact).HasMaxLength(256);
+            entity.Property(e => e.LeaseEndDate).HasColumnType("date");
             entity.Property(e => e.Status).HasColumnName("Status").HasMaxLength(30).HasDefaultValue("Active");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.MustChangePassword).HasDefaultValue(false);
@@ -67,7 +73,26 @@ public class ApplicationDbContext : DbContext
             entity.HasIndex(e => e.Username).IsUnique();
             entity.HasIndex(e => e.CustomerId).IsUnique().HasDatabaseName("IX_Residents_CustomerID");
             entity.HasMany(e => e.VisitorRequests).WithOne(v => v.Resident).HasForeignKey(v => v.ResidentId);
+            entity.HasMany(e => e.FamilyMembers).WithOne(m => m.Resident).HasForeignKey(m => m.ResidentId).OnDelete(DeleteBehavior.Cascade);
             entity.HasMany<Complaint>().WithOne(c => c.Resident).HasForeignKey(c => c.ResidentId);
+        });
+
+        modelBuilder.Entity<ResidentFamilyMember>(entity =>
+        {
+            entity.ToTable("ResidentFamilyMembers", "dbo");
+            entity.HasKey(e => e.Uid);
+            entity.Property(e => e.Uid).HasColumnName("uid").UseIdentityColumn();
+            entity.Property(e => e.FullName).HasMaxLength(150).IsRequired();
+            entity.Property(e => e.Relationship).HasMaxLength(20).IsRequired();
+            entity.Property(e => e.Gender).HasMaxLength(20);
+            entity.Property(e => e.DateOfBirth).HasColumnType("date");
+            entity.Property(e => e.CNIC).HasMaxLength(30);
+            entity.Property(e => e.Phone).HasMaxLength(30);
+            entity.Property(e => e.CardNumber).HasMaxLength(50);
+            entity.Property(e => e.CardIssuedAt).HasColumnType("date");
+            entity.Property(e => e.CreatedAt).HasColumnType("datetime2").HasDefaultValueSql("SYSUTCDATETIME()");
+            entity.Property(e => e.UpdatedAt).HasColumnType("datetime2").HasDefaultValueSql("SYSUTCDATETIME()");
+            entity.HasIndex(e => e.ResidentId).HasDatabaseName("IX_ResidentFamilyMembers_ResidentId");
         });
 
         modelBuilder.Entity<AdminUser>(entity =>

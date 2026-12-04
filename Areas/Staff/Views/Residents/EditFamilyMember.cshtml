@@ -1,0 +1,88 @@
+@model FamilyMemberFormModel
+@{
+    ViewData["Title"] = "Edit Family Member";
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-heading">Edit Family Member</h1>
+        <p class="page-subtitle">@Model.ResidentName</p>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-8">
+        <section class="card portal-card">
+            <div class="card-body">
+                <form asp-area="Staff" asp-controller="Residents" asp-action="EditFamilyMember" method="post" novalidate>
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+                    <input type="hidden" asp-for="Uid" />
+                    <input type="hidden" asp-for="ResidentId" />
+                    <input type="hidden" asp-for="ResidentName" />
+
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label asp-for="FullName" class="form-label"></label>
+                            <input asp-for="FullName" class="form-control" autofocus />
+                            <span asp-validation-for="FullName" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-3">
+                            <label asp-for="Relationship" class="form-label"></label>
+                            <select asp-for="Relationship" class="form-select" asp-items="@(new SelectList(FamilyRelationships.All))">
+                            </select>
+                            <span asp-validation-for="Relationship" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-3">
+                            <label asp-for="Gender" class="form-label"></label>
+                            <select asp-for="Gender" class="form-select">
+                                <option value="">—</option>
+                                @foreach (var value in FamilyGenders.All)
+                                {
+                                    <option value="@value">@value</option>
+                                }
+                            </select>
+                            <span asp-validation-for="Gender" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="DateOfBirth" class="form-label"></label>
+                            <input asp-for="DateOfBirth" class="form-control" type="date" />
+                            <span asp-validation-for="DateOfBirth" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="CNIC" class="form-label"></label>
+                            <input asp-for="CNIC" class="form-control" placeholder="#####-#######-#" />
+                            <span asp-validation-for="CNIC" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="Phone" class="form-label"></label>
+                            <input asp-for="Phone" class="form-control" type="tel" placeholder="03XXXXXXXXX" />
+                            <span asp-validation-for="Phone" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="CardNumber" class="form-label"></label>
+                            <input asp-for="CardNumber" class="form-control" />
+                            <div class="form-text">Leave blank until a card is issued.</div>
+                            <span asp-validation-for="CardNumber" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="CardIssuedAt" class="form-label"></label>
+                            <input asp-for="CardIssuedAt" class="form-control" type="date" />
+                            <span asp-validation-for="CardIssuedAt" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="mt-4">
+                        <button type="submit" class="btn btn-portal btn-admin">
+                            <i class="bi bi-check-circle me-1" aria-hidden="true"></i> Save Changes
+                        </button>
+                        <a asp-area="Staff" asp-controller="Residents" asp-action="Edit" asp-route-id="@Model.ResidentId" class="btn btn-outline-secondary ms-2">Cancel</a>
+                    </div>
+                </form>
+            </div>
+        </section>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

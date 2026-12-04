@@ -51,6 +51,8 @@
                     <dd>@(string.IsNullOrWhiteSpace(Model.Profile.Occupancy) ? "—" : Model.Profile.Occupancy)</dd>
                     <dt>Residency Type</dt>
                     <dd>@(string.IsNullOrWhiteSpace(Model.Profile.ResidencyType) ? "—" : Model.Profile.ResidencyType)</dd>
+                    <dt>Family Members</dt>
+                    <dd>@Model.Profile.FamilyMemberCount</dd>
                     <dt>Status</dt>
                     <dd>@(Model.Profile.IsActive ? "Active" : "Inactive")</dd>
                     <dt>Registered</dt>

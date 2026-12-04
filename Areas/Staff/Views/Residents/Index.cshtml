@@ -101,6 +101,7 @@
                             <th scope="col">Unit</th>
                             <th scope="col" class="col-optional-tablet">Occupancy</th>
                             <th scope="col" class="col-optional-tablet">Type</th>
+                            <th scope="col" class="col-optional-tablet">Family</th>
                             <th scope="col" class="col-optional-tablet">Mobile</th>
                             <th scope="col">Status</th>
                             <th scope="col" class="table-actions">Actions</th>
@@ -140,6 +141,7 @@
                                         <span class="badge text-bg-primary">@(string.IsNullOrWhiteSpace(resident.ResidencyType) ? "-" : resident.ResidencyType)</span>
                                     }
                                 </td>
+                                <td class="col-optional-tablet">@resident.FamilyMemberCount</td>
                                 <td class="col-optional-tablet">@(resident.Mobile ?? "-")</td>
                                 <td>
                                     @if (resident.IsActive)

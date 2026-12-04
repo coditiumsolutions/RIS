@@ -47,7 +47,8 @@ public static class StaffPermissions
         VisitorsReportsBasic,
         ComplaintsView,
         ComplaintsManage,
-        ComplaintsReportsBasic
+        ComplaintsReportsBasic,
+        ResidentsManage
     ];
 
     public static IReadOnlyList<string> ForRole(string role) =>

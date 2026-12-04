@@ -113,9 +113,36 @@
                             </select>
                             <span asp-validation-for="Status" class="text-danger small"></span>
                         </div>
+                        <div class="col-md-4">
+                            <label asp-for="MoveInDate" class="form-label"></label>
+                            <input asp-for="MoveInDate" class="form-control" type="date" />
+                            <span asp-validation-for="MoveInDate" class="text-danger small"></span>
+                        </div>
                     </div>
 
-                    <div class="mt-4">
+                    <div id="tenant-fields" class="row g-3 mt-1" hidden>
+                        <div class="col-12">
+                            <p class="form-text mb-0">For tenants, optionally record the unit owner and lease end date.</p>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="OwnerName" class="form-label"></label>
+                            <input asp-for="OwnerName" class="form-control" />
+                            <span asp-validation-for="OwnerName" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="OwnerContact" class="form-label"></label>
+                            <input asp-for="OwnerContact" class="form-control" placeholder="Phone or email" />
+                            <span asp-validation-for="OwnerContact" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="LeaseEndDate" class="form-label"></label>
+                            <input asp-for="LeaseEndDate" class="form-control" type="date" />
+                            <span asp-validation-for="LeaseEndDate" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <p class="form-text mt-4 mb-0">Family members can be added after the resident is created.</p>
+                    <div class="mt-3">
                         <button type="submit" class="btn btn-portal btn-admin">
                             <i class="bi bi-person-plus me-1" aria-hidden="true"></i> Create Resident
                         </button>
@@ -127,6 +154,23 @@
     </div>
 </div>
 
+
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    <script>
+        (function () {
+            var type = document.getElementById('ResidencyType');
+            var box = document.getElementById('tenant-fields');
+            if (!type || !box) return;
+            function sync(clearOwners) {
+                var isTenant = type.value === 'Tenant';
+                box.hidden = !isTenant;
+                if (!isTenant && clearOwners) {
+                    box.querySelectorAll('input').forEach(function (el) { el.value = ''; });
+                }
+            }
+            type.addEventListener('change', function () { sync(true); });
+            sync(false);
+        })();
+    </script>
 }
