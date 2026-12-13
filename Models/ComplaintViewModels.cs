@@ -56,6 +56,15 @@ public class CreateComplaintViewModel
     public IReadOnlyList<ComplaintCategory> Categories { get; set; } = [];
 }
 
+public class StaffCreateComplaintViewModel : CreateComplaintViewModel
+{
+    [Required(ErrorMessage = "Select a resident.")]
+    [Display(Name = "Resident")]
+    public int? ResidentId { get; set; }
+
+    public IReadOnlyList<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem> Residents { get; set; } = [];
+}
+
 public class ComplaintHistoryItemViewModel
 {
     public string? FromStatus { get; set; }

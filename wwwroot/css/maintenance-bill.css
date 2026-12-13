@@ -34,14 +34,25 @@
 }
 .mb-toolbar h1 { margin: 0; font-size: 1.05rem; font-weight: 650; }
 .mb-toolbar p { margin: .15rem 0 0; color: var(--mb-muted); font-size: .82rem; }
-.mb-toolbar-actions { display: flex; gap: .5rem; }
+.mb-toolbar-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.mb-inline-form { display: inline; margin: 0; }
 .mb-btn {
   display: inline-block; padding: .5rem 1.1rem; border-radius: .5rem; border: 1px solid var(--mb-primary);
   font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; background: #fff; color: var(--mb-primary);
 }
 .mb-btn-print { background: var(--mb-primary); color: #fff; }
+.mb-btn-ok { background: var(--mb-ok); border-color: var(--mb-ok); color: #fff; }
+.mb-btn-danger { background: #fff; border-color: var(--mb-danger); color: var(--mb-danger); }
 
 .mb-wrap { padding: 1.25rem 0 2rem; display: flex; justify-content: center; }
+.mb-wrap-stack {
+  flex-direction: column;
+  align-items: center;
+  gap: 1.25rem;
+}
+
+.mb-sheet-composite { page-break-after: always; }
+.mb-sheet-composite:last-child { page-break-after: auto; }
 
 /* The sheet is exactly one A4 page */
 .mb-sheet {
@@ -70,6 +81,28 @@
 .mb-meta .mb-due { color: var(--mb-danger); }
 
 .mb-body { display: grid; grid-template-columns: 1.25fr 1fr; gap: 7mm; }
+.mb-body.mb-body-full {
+  display: block;
+  width: 100%;
+}
+.mb-body.mb-body-full .mb-table {
+  width: 100%;
+  table-layout: fixed;
+}
+.mb-table-composite th,
+.mb-table-composite td { font-size: 12px; }
+.mb-table-composite th:first-child,
+.mb-table-composite td:first-child { width: 22%; }
+.mb-table-composite th:nth-child(2),
+.mb-table-composite td:nth-child(2) { width: 28%; text-align: left; font-size: 11px; word-break: break-all; }
+.mb-table-composite th:nth-child(3),
+.mb-table-composite td:nth-child(3),
+.mb-table-composite th:nth-child(4),
+.mb-table-composite td:nth-child(4),
+.mb-table-composite th:nth-child(5),
+.mb-table-composite td:nth-child(5) { width: 12%; }
+.mb-table-composite th:last-child,
+.mb-table-composite td:last-child { width: 14%; text-align: left; }
 .mb-charges { position: relative; }
 .mb-table { width: 100%; border-collapse: collapse; }
 .mb-table caption { text-align: left; font-weight: 700; text-transform: uppercase; font-size: 10.5px; letter-spacing: .07em; color: var(--mb-primary); padding-bottom: 1.5mm; }
@@ -93,12 +126,17 @@
 .mb-stamp small { display: block; font-size: 10px; letter-spacing: .04em; font-weight: 600; }
 
 .mb-instructions { margin-top: 6mm; padding: 4mm 5mm; background: var(--mb-soft); border-left: 3px solid var(--mb-accent); }
+.mb-instructions-bottom {
+  margin-top: auto;
+  width: 100%;
+}
 .mb-instructions h2 { margin: 0 0 2mm; font-size: 11px; text-transform: uppercase; letter-spacing: .07em; color: var(--mb-primary-dark); }
 .mb-instructions ol { margin: 0; padding-left: 5mm; }
 .mb-instructions li { margin-bottom: 1mm; }
 .mb-pay-at { margin: 2mm 0 0; color: var(--mb-muted); }
 
 .mb-cut { margin: auto 0 0; padding-top: 8mm; text-align: center; border-bottom: 1.5px dashed #8a949e; height: 6mm; position: relative; }
+.mb-sheet-composite .mb-cut { margin-top: 6mm; }
 .mb-cut span { position: absolute; left: 50%; bottom: -2.4mm; transform: translateX(-50%); background: #fff; padding: 0 3mm; font-size: 10px; color: var(--mb-muted); }
 
 .mb-bank-copy { margin-top: 6mm; border: 1.5px solid var(--mb-primary-dark); border-radius: 2mm; overflow: hidden; }

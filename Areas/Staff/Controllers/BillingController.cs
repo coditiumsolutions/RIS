@@ -37,9 +37,45 @@ public class BillingController : Controller
 
     [HttpGet]
     [AuthorizePermission(StaffPermissions.BillingView)]
-    public async Task<IActionResult> Index(string? month, string? status, string? tower, string? q, CancellationToken cancellationToken)
+    public Task<IActionResult> Electricity(string? month, string? status, string? tower, string? q, CancellationToken cancellationToken) =>
+        ListByBillNameAsync(DueBillNames.Electricity, nameof(Electricity), month, status, tower, q, cancellationToken);
+
+    [HttpGet]
+    [AuthorizePermission(StaffPermissions.BillingView)]
+    public Task<IActionResult> CableNet(string? month, string? status, string? tower, string? q, CancellationToken cancellationToken) =>
+        ListByBillNameAsync(DueBillNames.CableNet, nameof(CableNet), month, status, tower, q, cancellationToken);
+
+    [HttpGet]
+    [AuthorizePermission(StaffPermissions.BillingView)]
+    public Task<IActionResult> Services(string? month, string? status, string? tower, string? q, CancellationToken cancellationToken) =>
+        ListByBillNameAsync(DueBillNames.Services, nameof(Services), month, status, tower, q, cancellationToken);
+
+    [HttpGet]
+    [AuthorizePermission(StaffPermissions.BillingView)]
+    public Task<IActionResult> Water(string? month, string? status, string? tower, string? q, CancellationToken cancellationToken) =>
+        ListByBillNameAsync(DueBillNames.Water, nameof(Water), month, status, tower, q, cancellationToken);
+
+    [HttpGet]
+    [AuthorizePermission(StaffPermissions.BillingView)]
+    public Task<IActionResult> Grocery(string? month, string? status, string? tower, string? q, CancellationToken cancellationToken) =>
+        ListByBillNameAsync(DueBillNames.Grocery, nameof(Grocery), month, status, tower, q, cancellationToken);
+
+    [HttpGet]
+    [AuthorizePermission(StaffPermissions.BillingView)]
+    public Task<IActionResult> Index(string? month, string? status, string? tower, string? q, CancellationToken cancellationToken) =>
+        ListByBillNameAsync(DueBillNames.Maintenance, nameof(Index), month, status, tower, q, cancellationToken);
+
+    private async Task<IActionResult> ListByBillNameAsync(
+        string billName,
+        string listAction,
+        string? month,
+        string? status,
+        string? tower,
+        string? q,
+        CancellationToken cancellationToken)
     {
-        var query = _db.MaintenanceBills.AsNoTracking().AsQueryable();
+        var query = _db.MaintenanceBills.AsNoTracking()
+            .Where(b => b.BillName == billName);
 
         if (TryParseMonth(month, out var monthStart))
             query = query.Where(b => b.BillMonth == monthStart);
@@ -70,7 +106,6 @@ public class BillingController : Controller
             .Select(g => new
             {
                 Count = g.Count(),
-                // Totals use each bill's own charge (Amount) so arrears are never counted twice.
                 Billed = g.Sum(b => b.Amount),
                 Collected = g.Where(b => b.Status == BillStatuses.Paid).Sum(b => b.PaidAmount ?? b.Amount),
                 Outstanding = g.Where(b => b.Status == BillStatuses.Unpaid).Sum(b => b.Amount)
@@ -87,6 +122,7 @@ public class BillingController : Controller
                 Id = b.Id,
                 ReferenceNo = b.ReferenceNo,
                 BillMonth = b.BillMonth,
+                BillName = b.BillName,
                 ResidentId = b.ResidentId,
                 ResidentName = b.Resident.ResidentName,
                 Tower = b.Resident.Tower,
@@ -102,12 +138,15 @@ public class BillingController : Controller
             .ToListAsync(cancellationToken);
 
         var months = await _db.MaintenanceBills.AsNoTracking()
+            .Where(b => b.BillName == billName)
             .Select(b => b.BillMonth).Distinct().OrderByDescending(m => m).ToListAsync(cancellationToken);
         var towers = await _db.Residents.AsNoTracking()
             .Where(r => r.Tower != null && r.Tower != "")
             .Select(r => r.Tower!).Distinct().OrderBy(t => t).ToListAsync(cancellationToken);
 
-        return View(new BillListViewModel
+        ViewData["Title"] = $"{billName} Bills";
+        ViewData["BillingListAction"] = listAction;
+        return View("Index", new BillListViewModel
         {
             Bills = rows,
             Months = months,
@@ -116,6 +155,10 @@ public class BillingController : Controller
             StatusFilter = status,
             TowerFilter = tower,
             SearchQuery = q,
+            BillNameFilter = billName,
+            ListAction = listAction,
+            PageTitle = $"{billName} Bills",
+            PageSubtitle = $"Generated {billName.ToLowerInvariant()} bills from resident due bills.",
             BillCount = totals?.Count ?? 0,
             TotalBilled = totals?.Billed ?? 0,
             TotalCollected = totals?.Collected ?? 0,
@@ -188,8 +231,195 @@ public class BillingController : Controller
         if (model is null)
             return NotFound();
 
-        model.BackUrl = Url.Action(nameof(Index), "Billing", new { area = "Staff", month = model.Bill.BillMonth.ToString("yyyy-MM", CultureInfo.InvariantCulture) }) ?? "/";
+        model.BackUrl = Url.Action(ActionForBillName(model.Bill.BillName), "Billing", new { area = "Staff", month = model.Bill.BillMonth.ToString("yyyy-MM", CultureInfo.InvariantCulture) }) ?? "/";
+        model.ShowStaffActions = true;
+        model.CanCollect = User.HasPermission(StaffPermissions.BillingCollect);
+        model.CanManage = User.HasPermission(StaffPermissions.BillingManage);
+        model.MarkPaidUrl = Url.Action(nameof(MarkPaid), "Billing", new { area = "Staff", id = model.Bill.Id });
+        model.DeleteUrl = Url.Action(nameof(Delete), "Billing", new { area = "Staff", id = model.Bill.Id });
         return View(model);
+    }
+
+    [HttpGet]
+    [AuthorizePermission(StaffPermissions.BillingView)]
+    public async Task<IActionResult> PrintBills(string? month, string? tower, string? q, CancellationToken cancellationToken)
+    {
+        var profile = await _bills.GetOrCreateOperatorProfileAsync(cancellationToken);
+        var billMonth = TryParseMonth(month, out var parsedMonth) ? parsedMonth : profile.BillingMonth;
+
+        var query = _db.MaintenanceBills.AsNoTracking()
+            .Where(b => b.BillMonth == billMonth);
+
+        if (!string.IsNullOrWhiteSpace(tower))
+            query = query.Where(b => b.Resident.Tower == tower);
+
+        if (!string.IsNullOrWhiteSpace(q))
+        {
+            var term = q.Trim().ToLower();
+            query = query.Where(b =>
+                b.Resident.ResidentName.ToLower().Contains(term) ||
+                b.Resident.CustomerId.ToLower().Contains(term) ||
+                (b.Resident.ResidentNo != null && b.Resident.ResidentNo.ToLower().Contains(term)) ||
+                (b.Resident.UnitNo != null && b.Resident.UnitNo.ToLower().Contains(term)));
+        }
+
+        var customers = await query
+            .GroupBy(b => new
+            {
+                b.ResidentId,
+                b.Resident.CustomerId,
+                b.Resident.ResidentNo,
+                b.Resident.ResidentName,
+                b.Resident.UnitNo,
+                b.Resident.Tower
+            })
+            .Select(g => new PrintBillsCustomerRow
+            {
+                ResidentId = g.Key.ResidentId,
+                CustomerId = g.Key.CustomerId,
+                ResidentNo = g.Key.ResidentNo,
+                ResidentName = g.Key.ResidentName,
+                UnitNo = g.Key.UnitNo,
+                Tower = g.Key.Tower,
+                BillCount = g.Count(),
+                TotalWithinDue = g.Sum(b => b.TotalWithinDue),
+                TotalAfterDue = g.Sum(b => b.TotalAfterDue),
+                UnpaidCount = g.Count(b => b.Status == BillStatuses.Unpaid)
+            })
+            .OrderBy(c => c.Tower)
+            .ThenBy(c => c.UnitNo)
+            .ThenBy(c => c.ResidentName)
+            .Take(MaxRows)
+            .ToListAsync(cancellationToken);
+
+        var months = await _db.MaintenanceBills.AsNoTracking()
+            .Select(b => b.BillMonth).Distinct().OrderByDescending(m => m).ToListAsync(cancellationToken);
+        if (months.Count == 0 || !months.Contains(billMonth))
+            months = months.Prepend(billMonth).Distinct().OrderByDescending(m => m).ToList();
+
+        var towers = await _db.Residents.AsNoTracking()
+            .Where(r => r.Tower != null && r.Tower != "")
+            .Select(r => r.Tower!).Distinct().OrderBy(t => t).ToListAsync(cancellationToken);
+
+        ViewData["Title"] = "Print Bills";
+        ViewData["BillingTab"] = "print";
+        ViewData["BillingListAction"] = "Index";
+        return View(new PrintBillsViewModel
+        {
+            Customers = customers,
+            Months = months,
+            Month = billMonth.ToString("yyyy-MM", CultureInfo.InvariantCulture),
+            MonthLabel = billMonth.ToString("MMMM yyyy", CultureInfo.InvariantCulture),
+            SearchQuery = q,
+            TowerFilter = tower,
+            Towers = towers
+        });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [AuthorizePermission(StaffPermissions.BillingView)]
+    public async Task<IActionResult> PrintComposite(string? month, List<int>? selectedResidentIds, CancellationToken cancellationToken)
+    {
+        if (selectedResidentIds is null || selectedResidentIds.Count == 0)
+        {
+            TempData["Error"] = "Select at least one customer to print.";
+            return RedirectToAction(nameof(PrintBills), new { month });
+        }
+
+        var profile = await _bills.GetOrCreateOperatorProfileAsync(cancellationToken);
+        var billMonth = TryParseMonth(month, out var parsedMonth) ? parsedMonth : profile.BillingMonth;
+        var page = await BuildCompositePrintPageAsync(billMonth, selectedResidentIds, cancellationToken);
+        if (page.Bills.Count == 0)
+        {
+            TempData["Error"] = $"No bills found for the selected customers in {billMonth:MMMM yyyy}.";
+            return RedirectToAction(nameof(PrintBills), new { month = billMonth.ToString("yyyy-MM", CultureInfo.InvariantCulture) });
+        }
+
+        return View("CompositePrint", page);
+    }
+
+    [HttpGet]
+    [AuthorizePermission(StaffPermissions.BillingView)]
+    public async Task<IActionResult> PrintComposite(int residentId, string? month, CancellationToken cancellationToken)
+    {
+        var profile = await _bills.GetOrCreateOperatorProfileAsync(cancellationToken);
+        var billMonth = TryParseMonth(month, out var parsedMonth) ? parsedMonth : profile.BillingMonth;
+        var page = await BuildCompositePrintPageAsync(billMonth, [residentId], cancellationToken);
+        if (page.Bills.Count == 0)
+            return NotFound();
+
+        return View("CompositePrint", page);
+    }
+
+    private async Task<CompositeBillsPrintPageModel> BuildCompositePrintPageAsync(
+        DateOnly billMonth,
+        IReadOnlyList<int> residentIds,
+        CancellationToken cancellationToken)
+    {
+        var ids = residentIds.Where(id => id > 0).Distinct().ToList();
+        var today = _timeZone.Today;
+        var billOrder = DueBillNames.All
+            .Select((name, index) => (name, index))
+            .ToDictionary(x => x.name, x => x.index, StringComparer.OrdinalIgnoreCase);
+
+        var rows = await _db.MaintenanceBills.AsNoTracking()
+            .Include(b => b.Resident)
+            .Where(b => b.BillMonth == billMonth && ids.Contains(b.ResidentId))
+            .ToListAsync(cancellationToken);
+
+        var composites = rows
+            .GroupBy(b => b.ResidentId)
+            .Select(g =>
+            {
+                var first = g.First();
+                var resident = first.Resident;
+                var lines = g
+                    .OrderBy(b => billOrder.TryGetValue(b.BillName, out var ord) ? ord : 99)
+                    .ThenBy(b => b.BillName)
+                    .Select(b => new CompositeBillLine
+                    {
+                        BillId = b.Id,
+                        BillName = b.BillName,
+                        ReferenceNo = b.ReferenceNo,
+                        Amount = b.Amount,
+                        Arrears = b.Arrears,
+                        LateCharge = b.LateCharge,
+                        TotalWithinDue = b.TotalWithinDue,
+                        TotalAfterDue = b.TotalAfterDue,
+                        Status = b.DisplayStatus(today),
+                        DueDate = b.DueDate
+                    })
+                    .ToList();
+
+                return new CompositeBillPrintModel
+                {
+                    ResidentId = resident.Uid,
+                    ResidentName = resident.ResidentName,
+                    CustomerId = resident.CustomerId,
+                    ResidentNo = resident.ResidentNo,
+                    UnitNo = resident.UnitNo,
+                    Tower = resident.Tower,
+                    Block = resident.Block,
+                    Floor = resident.Floor,
+                    Street = resident.Street,
+                    BillMonth = billMonth,
+                    IssueDate = g.Min(b => b.IssueDate),
+                    DueDate = g.Max(b => b.DueDate),
+                    Lines = lines
+                };
+            })
+            .OrderBy(c => c.Tower)
+            .ThenBy(c => c.UnitNo)
+            .ThenBy(c => c.ResidentName)
+            .ToList();
+
+        return new CompositeBillsPrintPageModel
+        {
+            Bills = composites,
+            MonthLabel = billMonth.ToString("MMMM yyyy", CultureInfo.InvariantCulture),
+            BackUrl = Url.Action(nameof(PrintBills), "Billing", new { area = "Staff", month = billMonth.ToString("yyyy-MM", CultureInfo.InvariantCulture) }) ?? "/"
+        };
     }
 
     [HttpGet]
@@ -203,7 +433,7 @@ public class BillingController : Controller
         if (bill.IsPaid)
         {
             TempData["Success"] = $"Bill {bill.ReferenceNo} is already marked paid.";
-            return RedirectToAction(nameof(Index), new { month = bill.BillMonth.ToString("yyyy-MM", CultureInfo.InvariantCulture) });
+            return RedirectToBillList(bill);
         }
 
         var today = _timeZone.Today;
@@ -226,7 +456,7 @@ public class BillingController : Controller
         if (bill.IsPaid)
         {
             TempData["Success"] = $"Bill {bill.ReferenceNo} is already marked paid.";
-            return RedirectToAction(nameof(Index), new { month = bill.BillMonth.ToString("yyyy-MM", CultureInfo.InvariantCulture) });
+            return RedirectToBillList(bill);
         }
 
         if (!ModelState.IsValid)
@@ -243,9 +473,12 @@ public class BillingController : Controller
         var remarks = string.IsNullOrWhiteSpace(model.Remarks) ? null : model.Remarks.Trim();
 
         // A bill that carries arrears: when the full amount (including arrears) is received, the earlier
-        // unpaid bills are settled too. Each bill keeps only its own share of the payment.
+        // unpaid bills of the same type are settled too. Each bill keeps only its own share of the payment.
         var earlierUnpaid = await _db.MaintenanceBills
-            .Where(b => b.ResidentId == bill.ResidentId && b.BillMonth < bill.BillMonth && b.Status == BillStatuses.Unpaid)
+            .Where(b => b.ResidentId == bill.ResidentId
+                        && b.BillName == bill.BillName
+                        && b.BillMonth < bill.BillMonth
+                        && b.Status == BillStatuses.Unpaid)
             .ToListAsync(cancellationToken);
         var arrearsDue = earlierUnpaid.Sum(b => b.Amount);
         var settledArrears = 0m;
@@ -280,7 +513,7 @@ public class BillingController : Controller
         TempData["Success"] = settledArrears > 0
             ? $"Bill {bill.ReferenceNo} marked as paid. {earlierUnpaid.Count} earlier unpaid bill(s) were settled with it."
             : $"Bill {bill.ReferenceNo} marked as paid.";
-        return RedirectToAction(nameof(Index), new { month = bill.BillMonth.ToString("yyyy-MM", CultureInfo.InvariantCulture) });
+        return RedirectToBillList(bill);
     }
 
     [HttpPost]
@@ -293,11 +526,10 @@ public class BillingController : Controller
         if (bill is null)
             return NotFound();
 
-        var monthKey = bill.BillMonth.ToString("yyyy-MM", CultureInfo.InvariantCulture);
         if (bill.IsPaid)
         {
             TempData["Error"] = "Paid bills cannot be deleted.";
-            return RedirectToAction(nameof(Index), new { month = monthKey });
+            return RedirectToBillList(bill);
         }
 
         _db.MaintenanceBills.Remove(bill);
@@ -309,8 +541,22 @@ public class BillingController : Controller
             cancellationToken);
 
         TempData["Success"] = $"Bill {bill.ReferenceNo} deleted.";
-        return RedirectToAction(nameof(Index), new { month = monthKey });
+        return RedirectToBillList(bill);
     }
+
+    private RedirectToActionResult RedirectToBillList(MaintenanceBill bill) =>
+        RedirectToAction(ActionForBillName(bill.BillName), new { month = bill.BillMonth.ToString("yyyy-MM", CultureInfo.InvariantCulture) });
+
+    private static string ActionForBillName(string? billName) => billName switch
+    {
+        DueBillNames.Electricity => nameof(Electricity),
+        DueBillNames.CableNet => nameof(CableNet),
+        DueBillNames.Services => nameof(Services),
+        DueBillNames.Water => nameof(Water),
+        DueBillNames.Grocery => nameof(Grocery),
+        DueBillNames.Gas => nameof(Index),
+        _ => nameof(Index)
+    };
 
     private static MarkPaidViewModel ToMarkPaid(MaintenanceBill bill) => new()
     {
@@ -390,4 +636,5 @@ public class BillingController : Controller
             sb.AppendLine(string.Join(",", row.Select(Esc)));
         return Encoding.UTF8.GetBytes(sb.ToString());
     }
+
 }

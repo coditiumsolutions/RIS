@@ -1,0 +1,176 @@
+@using System.Globalization
+@model PrintBillsViewModel
+@{
+    ViewData["Title"] = "Print Bills";
+    ViewData["BillingTab"] = "print";
+    var inv = CultureInfo.InvariantCulture;
+    string Money(decimal value) => value % 1 == 0 ? value.ToString("N0", inv) : value.ToString("N2", inv);
+}
+
+<div class="page-header page-header-compact">
+    <div>
+        <h1 class="page-heading">Print Bills</h1>
+        <p class="page-subtitle">Select customers and print a composite bill for @Model.MonthLabel.</p>
+        <p class="page-meta" aria-label="Customer count">
+            <span>Customers <strong>@Model.Customers.Count</strong></span>
+        </p>
+    </div>
+</div>
+
+@if (TempData["Success"] is string successMsg)
+{
+    <div class="alert alert-success" role="status">@successMsg</div>
+}
+@if (TempData["Error"] is string errorMsg)
+{
+    <div class="alert alert-danger" role="alert">@errorMsg</div>
+}
+
+<partial name="_BillingNav" />
+
+<section class="card portal-card">
+    <div class="card-body">
+        <form method="get" asp-area="Staff" asp-controller="Billing" asp-action="PrintBills" class="row g-3 mb-3">
+            <div class="col-md-3">
+                <label for="month" class="form-label">Billing month</label>
+                <select class="form-select" id="month" name="month">
+                    @foreach (var m in Model.Months)
+                    {
+                        var key = m.ToString("yyyy-MM", inv);
+                        <option value="@key" selected="@(string.Equals(Model.Month, key, StringComparison.Ordinal))">@m.ToString("MMM yyyy", inv)</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label for="tower" class="form-label">Tower</label>
+                <select class="form-select" id="tower" name="tower">
+                    <option value="">All towers</option>
+                    @foreach (var t in Model.Towers)
+                    {
+                        <option value="@t" selected="@(string.Equals(Model.TowerFilter, t, StringComparison.Ordinal))">@t</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label for="q" class="form-label">Search</label>
+                <input type="search" class="form-control portal-search-input" id="q" name="q" value="@Model.SearchQuery"
+                       placeholder="Name, customer ID, resident no, unit..." enterkeyhint="search" />
+            </div>
+            <div class="col-md-2 d-flex align-items-end">
+                <button type="submit" class="btn btn-outline-portal w-100">Filter</button>
+            </div>
+        </form>
+
+        <form method="post" asp-area="Staff" asp-controller="Billing" asp-action="PrintComposite" target="_blank" id="print-bills-form">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="month" value="@Model.Month" />
+
+            <div class="d-flex flex-wrap gap-2 align-items-center justify-content-between mb-3 pb-3 border-bottom">
+                <div class="d-flex flex-wrap gap-2 align-items-center">
+                    <button type="submit" class="btn btn-portal btn-admin" @(Model.Customers.Any() ? null : "disabled")>
+                        <i class="bi bi-printer me-1" aria-hidden="true"></i> Print Bill
+                    </button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-select-all-customers="true" @(Model.Customers.Any() ? null : "disabled")>Select all</button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-select-all-customers="false" @(Model.Customers.Any() ? null : "disabled")>Clear</button>
+                </div>
+                <span class="text-secondary small" id="print-bills-selected-count">0 selected</span>
+            </div>
+
+            @if (Model.Customers.Any())
+            {
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th scope="col" class="text-center" style="width:3rem">
+                                    <input type="checkbox" class="form-check-input" id="print-bills-check-all" title="Select all" aria-label="Select all" />
+                                </th>
+                                <th scope="col">Customer ID</th>
+                                <th scope="col">Resident</th>
+                                <th scope="col">Unit</th>
+                                <th scope="col" class="text-end">Bills</th>
+                                <th scope="col" class="text-end">Total (within due)</th>
+                                <th scope="col" class="text-end">Unpaid</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var customer in Model.Customers)
+                            {
+                                <tr>
+                                    <td class="text-center">
+                                        <input type="checkbox" class="form-check-input print-bills-check"
+                                               name="selectedResidentIds" value="@customer.ResidentId"
+                                               aria-label="Select @customer.CustomerId" />
+                                    </td>
+                                    <td>
+                                        <a asp-area="Staff" asp-controller="Billing" asp-action="PrintComposite"
+                                           asp-route-residentId="@customer.ResidentId" asp-route-month="@Model.Month"
+                                           target="_blank" rel="noopener">@customer.CustomerId</a>
+                                        @if (!string.IsNullOrWhiteSpace(customer.ResidentNo))
+                                        {
+                                            <br /><small class="text-secondary">@customer.ResidentNo</small>
+                                        }
+                                    </td>
+                                    <td>@customer.ResidentName</td>
+                                    <td>
+                                        @(customer.UnitNo ?? "-")
+                                        @if (!string.IsNullOrWhiteSpace(customer.Tower))
+                                        {
+                                            <br /><small class="text-secondary">@TowerDisplay.Format(customer.Tower)</small>
+                                        }
+                                    </td>
+                                    <td class="text-end">@customer.BillCount</td>
+                                    <td class="text-end">@Money(customer.TotalWithinDue)</td>
+                                    <td class="text-end">@customer.UnpaidCount</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            else
+            {
+                <p class="text-secondary mb-0">No customers with bills for @Model.MonthLabel. Generate bills first, then return here to print.</p>
+            }
+        </form>
+    </div>
+</section>
+
+@section Scripts {
+<script>
+(() => {
+  const form = document.getElementById("print-bills-form");
+  if (!form) return;
+  const checks = () => Array.from(form.querySelectorAll(".print-bills-check"));
+  const countEl = document.getElementById("print-bills-selected-count");
+  const all = document.getElementById("print-bills-check-all");
+  const refresh = () => {
+    const list = checks();
+    const selected = list.filter((c) => c.checked).length;
+    if (countEl) countEl.textContent = selected + " selected";
+    if (all) {
+      all.checked = list.length > 0 && selected === list.length;
+      all.indeterminate = selected > 0 && selected < list.length;
+    }
+  };
+  form.addEventListener("change", refresh);
+  all?.addEventListener("change", () => {
+    checks().forEach((c) => { c.checked = all.checked; });
+    refresh();
+  });
+  document.querySelectorAll("[data-select-all-customers]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const on = btn.getAttribute("data-select-all-customers") === "true";
+      checks().forEach((c) => { c.checked = on; });
+      refresh();
+    });
+  });
+  form.addEventListener("submit", (event) => {
+    if (checks().some((c) => c.checked)) return;
+    event.preventDefault();
+    alert("Select at least one customer to print.");
+  });
+  refresh();
+})();
+</script>
+}

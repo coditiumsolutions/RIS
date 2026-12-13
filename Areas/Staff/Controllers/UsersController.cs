@@ -54,22 +54,202 @@ public class UsersController : Controller
             })
             .ToListAsync(cancellationToken);
 
-        var model = new UserListViewModel
+        return View(new UserListViewModel
         {
             Admins = admins,
             Receptionists = receptionists,
             TotalAdminCount = admins.Count,
             TotalReceptionistCount = receptionists.Count
+        });
+    }
+
+    // ---------- Administrators ----------
+
+    [HttpGet]
+    public IActionResult CreateAdmin() => View(new CreateAdminViewModel());
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> CreateAdmin(CreateAdminViewModel model, CancellationToken cancellationToken)
+    {
+        if (!ModelState.IsValid)
+            return View(model);
+
+        if (await UsernameTakenAsync(model.Username, excludeAdminId: null, excludeReceptionistId: null, cancellationToken))
+        {
+            ModelState.AddModelError(nameof(model.Username), "This username is already taken.");
+            return View(model);
+        }
+
+        var admin = new AdminUser
+        {
+            FullName = model.FullName.Trim(),
+            Username = model.Username.Trim(),
+            PasswordHash = _passwords.Hash(model.Password),
+            Email = NormalizeEmail(model.Email),
+            IsActive = true,
+            MustChangePassword = true,
+            SecurityStamp = NewStamp(),
+            CreatedAt = DateTime.UtcNow
         };
 
-        return View(model);
+        _db.AdminUsers.Add(admin);
+        await _db.SaveChangesAsync(cancellationToken);
+        await AuditAsync($"Created administrator: {admin.FullName} ({admin.Username})", cancellationToken);
+
+        TempData["Success"] = $"Administrator {admin.FullName} has been created.";
+        return RedirectToAction(nameof(Index));
     }
 
     [HttpGet]
-    public IActionResult CreateReceptionist()
+    public async Task<IActionResult> EditAdmin(int id, CancellationToken cancellationToken)
     {
-        return View(new CreateReceptionistViewModel());
+        var admin = await _db.AdminUsers.AsNoTracking().SingleOrDefaultAsync(a => a.Uid == id, cancellationToken);
+        if (admin is null)
+            return NotFound();
+
+        return View(new EditAdminViewModel
+        {
+            Uid = admin.Uid,
+            FullName = admin.FullName,
+            Username = admin.Username,
+            Email = admin.Email,
+            IsActive = admin.IsActive
+        });
     }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> EditAdmin(EditAdminViewModel model, CancellationToken cancellationToken)
+    {
+        if (!ModelState.IsValid)
+            return View(model);
+
+        var admin = await _db.AdminUsers.FindAsync([model.Uid], cancellationToken);
+        if (admin is null)
+            return NotFound();
+
+        if (await UsernameTakenAsync(model.Username, excludeAdminId: model.Uid, excludeReceptionistId: null, cancellationToken))
+        {
+            ModelState.AddModelError(nameof(model.Username), "This username is already taken.");
+            return View(model);
+        }
+
+        if (IsCurrentAdmin(admin.Uid) && !model.IsActive)
+        {
+            ModelState.AddModelError(nameof(model.IsActive), "You cannot deactivate your own account.");
+            return View(model);
+        }
+
+        var wasActive = admin.IsActive;
+        admin.FullName = model.FullName.Trim();
+        admin.Username = model.Username.Trim();
+        admin.Email = NormalizeEmail(model.Email);
+        admin.IsActive = model.IsActive;
+        if (wasActive && !model.IsActive)
+            admin.SecurityStamp = NewStamp();
+
+        await _db.SaveChangesAsync(cancellationToken);
+        await AuditAsync($"Updated administrator: {admin.FullName} (ID: {admin.Uid})", cancellationToken);
+
+        TempData["Success"] = $"Administrator {admin.FullName} has been updated.";
+        return RedirectToAction(nameof(Index));
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> ResetAdminPassword(int id, CancellationToken cancellationToken)
+    {
+        var admin = await _db.AdminUsers.AsNoTracking().SingleOrDefaultAsync(a => a.Uid == id, cancellationToken);
+        if (admin is null)
+            return NotFound();
+
+        return View("ResetPassword", new ResetUserPasswordViewModel
+        {
+            Uid = admin.Uid,
+            UserName = admin.FullName,
+            UserType = "Admin"
+        });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ResetAdminPassword(ResetUserPasswordViewModel model, CancellationToken cancellationToken)
+    {
+        if (!ModelState.IsValid)
+            return View("ResetPassword", model);
+
+        var admin = await _db.AdminUsers.FindAsync([model.Uid], cancellationToken);
+        if (admin is null)
+            return NotFound();
+
+        admin.PasswordHash = _passwords.Hash(model.NewPassword);
+        admin.MustChangePassword = model.MustChangePassword;
+        admin.SecurityStamp = NewStamp();
+        await _db.SaveChangesAsync(cancellationToken);
+        await AuditAsync($"Reset password for administrator: {admin.FullName} (ID: {admin.Uid})", cancellationToken);
+
+        TempData["Success"] = $"Password for {admin.FullName} has been reset.";
+        return RedirectToAction(nameof(Index));
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ToggleAdminStatus(int id, CancellationToken cancellationToken)
+    {
+        var admin = await _db.AdminUsers.FindAsync([id], cancellationToken);
+        if (admin is null)
+            return NotFound();
+
+        if (IsCurrentAdmin(admin.Uid) && admin.IsActive)
+        {
+            TempData["Error"] = "You cannot deactivate your own account.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        admin.IsActive = !admin.IsActive;
+        if (!admin.IsActive)
+            admin.SecurityStamp = NewStamp();
+
+        await _db.SaveChangesAsync(cancellationToken);
+        var action = admin.IsActive ? "activated" : "deactivated";
+        await AuditAsync($"Administrator {action}: {admin.FullName} (ID: {admin.Uid})", cancellationToken);
+        TempData["Success"] = $"Administrator {admin.FullName} has been {action}.";
+        return RedirectToAction(nameof(Index));
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteAdmin(int id, CancellationToken cancellationToken)
+    {
+        var admin = await _db.AdminUsers.FindAsync([id], cancellationToken);
+        if (admin is null)
+            return NotFound();
+
+        if (IsCurrentAdmin(admin.Uid))
+        {
+            TempData["Error"] = "You cannot delete your own account.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        var adminCount = await _db.AdminUsers.CountAsync(cancellationToken);
+        if (adminCount <= 1)
+        {
+            TempData["Error"] = "Cannot delete the last administrator account.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        var name = admin.FullName;
+        _db.AdminUsers.Remove(admin);
+        await _db.SaveChangesAsync(cancellationToken);
+        await AuditAsync($"Deleted administrator: {name} (ID: {id})", cancellationToken);
+        TempData["Success"] = $"Administrator {name} has been deleted.";
+        return RedirectToAction(nameof(Index));
+    }
+
+    // ---------- Receptionists ----------
+
+    [HttpGet]
+    public IActionResult CreateReceptionist() => View(new CreateReceptionistViewModel());
 
     [HttpPost]
     [ValidateAntiForgeryToken]
@@ -78,30 +258,27 @@ public class UsersController : Controller
         if (!ModelState.IsValid)
             return View(model);
 
-        var normalizedUsername = model.Username.Trim().ToLower();
-        var existingUser = await _db.Receptionists.AnyAsync(r => r.Username.ToLower() == normalizedUsername, cancellationToken);
-        if (existingUser)
+        if (await UsernameTakenAsync(model.Username, excludeAdminId: null, excludeReceptionistId: null, cancellationToken))
         {
             ModelState.AddModelError(nameof(model.Username), "This username is already taken.");
             return View(model);
         }
 
-        var userId = User.GetUserId();
         var receptionist = new Receptionist
         {
             FullName = model.FullName.Trim(),
             Username = model.Username.Trim(),
             PasswordHash = _passwords.Hash(model.Password),
-            Email = model.Email?.Trim(),
+            Email = NormalizeEmail(model.Email),
             IsActive = true,
             MustChangePassword = true,
-            SecurityStamp = Guid.NewGuid().ToString("D").ToLowerInvariant(),
+            SecurityStamp = NewStamp(),
             CreatedAt = DateTime.UtcNow
         };
 
         _db.Receptionists.Add(receptionist);
         await _db.SaveChangesAsync(cancellationToken);
-        await _audit.WriteAsync(User.GetStaffUserType() ?? "Admin", userId, $"Created receptionist: {receptionist.FullName} ({receptionist.Username})", cancellationToken);
+        await AuditAsync($"Created receptionist: {receptionist.FullName} ({receptionist.Username})", cancellationToken);
 
         TempData["Success"] = $"Receptionist {receptionist.FullName} has been created.";
         return RedirectToAction(nameof(Index));
@@ -110,23 +287,18 @@ public class UsersController : Controller
     [HttpGet]
     public async Task<IActionResult> EditReceptionist(int id, CancellationToken cancellationToken)
     {
-        var receptionist = await _db.Receptionists
-            .AsNoTracking()
-            .SingleOrDefaultAsync(r => r.Uid == id, cancellationToken);
-
+        var receptionist = await _db.Receptionists.AsNoTracking().SingleOrDefaultAsync(r => r.Uid == id, cancellationToken);
         if (receptionist is null)
             return NotFound();
 
-        var model = new EditReceptionistViewModel
+        return View(new EditReceptionistViewModel
         {
             Uid = receptionist.Uid,
             FullName = receptionist.FullName,
             Username = receptionist.Username,
             Email = receptionist.Email,
             IsActive = receptionist.IsActive
-        };
-
-        return View(model);
+        });
     }
 
     [HttpPost]
@@ -136,30 +308,26 @@ public class UsersController : Controller
         if (!ModelState.IsValid)
             return View(model);
 
-        var receptionist = await _db.Receptionists.FindAsync(new object[] { model.Uid }, cancellationToken);
+        var receptionist = await _db.Receptionists.FindAsync([model.Uid], cancellationToken);
         if (receptionist is null)
             return NotFound();
 
-        var normalizedUsername = model.Username.Trim().ToLower();
-        var existingUser = await _db.Receptionists.AnyAsync(r => r.Uid != model.Uid && r.Username.ToLower() == normalizedUsername, cancellationToken);
-        if (existingUser)
+        if (await UsernameTakenAsync(model.Username, excludeAdminId: null, excludeReceptionistId: model.Uid, cancellationToken))
         {
             ModelState.AddModelError(nameof(model.Username), "This username is already taken.");
             return View(model);
         }
 
-        var userId = User.GetUserId();
         var wasActive = receptionist.IsActive;
         receptionist.FullName = model.FullName.Trim();
         receptionist.Username = model.Username.Trim();
-        receptionist.Email = model.Email?.Trim();
+        receptionist.Email = NormalizeEmail(model.Email);
         receptionist.IsActive = model.IsActive;
-
         if (wasActive && !model.IsActive)
-            receptionist.SecurityStamp = Guid.NewGuid().ToString("D").ToLowerInvariant();
+            receptionist.SecurityStamp = NewStamp();
 
         await _db.SaveChangesAsync(cancellationToken);
-        await _audit.WriteAsync(User.GetStaffUserType() ?? "Admin", userId, $"Updated receptionist: {receptionist.FullName} (ID: {receptionist.Uid})", cancellationToken);
+        await AuditAsync($"Updated receptionist: {receptionist.FullName} (ID: {receptionist.Uid})", cancellationToken);
 
         TempData["Success"] = $"Receptionist {receptionist.FullName} has been updated.";
         return RedirectToAction(nameof(Index));
@@ -168,21 +336,16 @@ public class UsersController : Controller
     [HttpGet]
     public async Task<IActionResult> ResetReceptionistPassword(int id, CancellationToken cancellationToken)
     {
-        var receptionist = await _db.Receptionists
-            .AsNoTracking()
-            .SingleOrDefaultAsync(r => r.Uid == id, cancellationToken);
-
+        var receptionist = await _db.Receptionists.AsNoTracking().SingleOrDefaultAsync(r => r.Uid == id, cancellationToken);
         if (receptionist is null)
             return NotFound();
 
-        var model = new ResetUserPasswordViewModel
+        return View("ResetPassword", new ResetUserPasswordViewModel
         {
             Uid = receptionist.Uid,
             UserName = receptionist.FullName,
             UserType = "Receptionist"
-        };
-
-        return View("ResetPassword", model);
+        });
     }
 
     [HttpPost]
@@ -192,17 +355,15 @@ public class UsersController : Controller
         if (!ModelState.IsValid)
             return View("ResetPassword", model);
 
-        var receptionist = await _db.Receptionists.FindAsync(new object[] { model.Uid }, cancellationToken);
+        var receptionist = await _db.Receptionists.FindAsync([model.Uid], cancellationToken);
         if (receptionist is null)
             return NotFound();
 
-        var userId = User.GetUserId();
         receptionist.PasswordHash = _passwords.Hash(model.NewPassword);
         receptionist.MustChangePassword = model.MustChangePassword;
-        receptionist.SecurityStamp = Guid.NewGuid().ToString("D").ToLowerInvariant();
-
+        receptionist.SecurityStamp = NewStamp();
         await _db.SaveChangesAsync(cancellationToken);
-        await _audit.WriteAsync(User.GetStaffUserType() ?? "Admin", userId, $"Reset password for receptionist: {receptionist.FullName} (ID: {receptionist.Uid})", cancellationToken);
+        await AuditAsync($"Reset password for receptionist: {receptionist.FullName} (ID: {receptionist.Uid})", cancellationToken);
 
         TempData["Success"] = $"Password for {receptionist.FullName} has been reset.";
         return RedirectToAction(nameof(Index));
@@ -212,25 +373,66 @@ public class UsersController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> ToggleReceptionistStatus(int id, CancellationToken cancellationToken)
     {
-        var receptionist = await _db.Receptionists.FindAsync(new object[] { id }, cancellationToken);
+        var receptionist = await _db.Receptionists.FindAsync([id], cancellationToken);
         if (receptionist is null)
             return NotFound();
 
-        var userId = User.GetUserId();
-        var wasActive = receptionist.IsActive;
         receptionist.IsActive = !receptionist.IsActive;
-
-        if (wasActive)
-        {
-            receptionist.SecurityStamp = Guid.NewGuid().ToString("D").ToLowerInvariant();
-        }
+        if (!receptionist.IsActive)
+            receptionist.SecurityStamp = NewStamp();
 
         await _db.SaveChangesAsync(cancellationToken);
-
         var action = receptionist.IsActive ? "activated" : "deactivated";
-        await _audit.WriteAsync(User.GetStaffUserType() ?? "Admin", userId, $"Receptionist {action}: {receptionist.FullName} (ID: {receptionist.Uid})", cancellationToken);
-
+        await AuditAsync($"Receptionist {action}: {receptionist.FullName} (ID: {receptionist.Uid})", cancellationToken);
         TempData["Success"] = $"Receptionist {receptionist.FullName} has been {action}.";
         return RedirectToAction(nameof(Index));
     }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteReceptionist(int id, CancellationToken cancellationToken)
+    {
+        var receptionist = await _db.Receptionists.FindAsync([id], cancellationToken);
+        if (receptionist is null)
+            return NotFound();
+
+        var name = receptionist.FullName;
+        _db.Receptionists.Remove(receptionist);
+        await _db.SaveChangesAsync(cancellationToken);
+        await AuditAsync($"Deleted receptionist: {name} (ID: {id})", cancellationToken);
+        TempData["Success"] = $"Receptionist {name} has been deleted.";
+        return RedirectToAction(nameof(Index));
+    }
+
+    // ---------- Helpers ----------
+
+    private async Task<bool> UsernameTakenAsync(
+        string username,
+        int? excludeAdminId,
+        int? excludeReceptionistId,
+        CancellationToken cancellationToken)
+    {
+        var normalized = username.Trim().ToLowerInvariant();
+        var adminTaken = await _db.AdminUsers.AnyAsync(
+            a => a.Username.ToLower() == normalized && (!excludeAdminId.HasValue || a.Uid != excludeAdminId.Value),
+            cancellationToken);
+        if (adminTaken)
+            return true;
+
+        return await _db.Receptionists.AnyAsync(
+            r => r.Username.ToLower() == normalized && (!excludeReceptionistId.HasValue || r.Uid != excludeReceptionistId.Value),
+            cancellationToken);
+    }
+
+    private bool IsCurrentAdmin(int adminUid) =>
+        string.Equals(User.GetStaffUserType(), PortalRoles.Admin, StringComparison.OrdinalIgnoreCase)
+        && User.GetUserId() == adminUid;
+
+    private Task AuditAsync(string message, CancellationToken cancellationToken) =>
+        _audit.WriteAsync(User.GetStaffUserType() ?? "Admin", User.GetUserId(), message, cancellationToken);
+
+    private static string NewStamp() => Guid.NewGuid().ToString("D").ToLowerInvariant();
+
+    private static string? NormalizeEmail(string? email) =>
+        string.IsNullOrWhiteSpace(email) ? null : email.Trim();
 }

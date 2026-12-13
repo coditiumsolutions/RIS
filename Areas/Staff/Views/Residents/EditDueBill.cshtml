@@ -1,0 +1,106 @@
+@model ResidentDueBillFormModel
+@{
+    ViewData["Title"] = "Edit Due Bill";
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-heading">Edit Due Bill</h1>
+        <p class="page-subtitle">@Model.ResidentName · @Model.ResidentNo</p>
+    </div>
+    <a class="btn btn-outline-secondary" asp-area="Staff" asp-controller="Residents" asp-action="Edit" asp-route-id="@Model.ResidentId" asp-route-tab="billing">
+        Back to resident
+    </a>
+</div>
+
+<section class="card portal-card">
+    <div class="card-body">
+        <form asp-area="Staff" asp-controller="Residents" asp-action="EditDueBill" method="post" novalidate data-due-bill-form>
+            <input type="hidden" asp-for="Uid" />
+            <input type="hidden" asp-for="ResidentId" />
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+            <div class="resident-form-grid">
+                <div class="resident-form-row">
+                    <label asp-for="BillName"></label>
+                    <div class="resident-form-field">
+                        <select asp-for="BillName" class="form-select" asp-items="@(new SelectList(DueBillNames.All))"></select>
+                        <span asp-validation-for="BillName" class="text-danger small"></span>
+                    </div>
+                    <label asp-for="Status"></label>
+                    <div class="resident-form-field">
+                        <select asp-for="Status" class="form-select" asp-items="@(new SelectList(DueBillStatuses.All))"></select>
+                        <span asp-validation-for="Status" class="text-danger small"></span>
+                    </div>
+                </div>
+                <div class="resident-form-row">
+                    <label asp-for="BillAmount"></label>
+                    <div class="resident-form-field">
+                        <input asp-for="BillAmount" class="form-control" type="number" step="0.01" min="0" id="BillAmount" />
+                        <span asp-validation-for="BillAmount" class="text-danger small"></span>
+                    </div>
+                    <label asp-for="BillDiscount"></label>
+                    <div class="resident-form-field">
+                        <input asp-for="BillDiscount" class="form-control" type="number" step="0.01" min="0" id="BillDiscount" />
+                        <span asp-validation-for="BillDiscount" class="text-danger small"></span>
+                    </div>
+                </div>
+                <div class="resident-form-row">
+                    <label for="BillTotal">Total Bill</label>
+                    <div class="resident-form-field">
+                        <input asp-for="BillTotal" class="form-control" type="number" step="0.01" min="0" id="BillTotal" readonly tabindex="-1" />
+                        <div class="form-text">Auto: Bill Amount − Discount</div>
+                    </div>
+                    <label asp-for="ResidentNo"></label>
+                    <div class="resident-form-field">
+                        <input class="form-control" value="@Model.ResidentNo" readonly />
+                    </div>
+                </div>
+                <div class="resident-form-row">
+                    <label asp-for="CreatedOn"></label>
+                    <div class="resident-form-field">
+                        <input class="form-control" value="@(Model.CreatedOn?.ToString("dd MMM yyyy") ?? "—")" readonly />
+                    </div>
+                    <label asp-for="CreatedBy"></label>
+                    <div class="resident-form-field">
+                        <input class="form-control" value="@(Model.CreatedBy ?? "—")" readonly />
+                    </div>
+                </div>
+            </div>
+
+            <div class="mt-3">
+                <button type="submit" class="btn btn-portal btn-admin">
+                    <i class="bi bi-check-circle me-1" aria-hidden="true"></i> Save Due Bill
+                </button>
+                <a class="btn btn-outline-secondary ms-2" asp-area="Staff" asp-controller="Residents" asp-action="Edit" asp-route-id="@Model.ResidentId" asp-route-tab="billing">Cancel</a>
+            </div>
+        </form>
+    </div>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        (function () {
+            function syncDueBillTotal() {
+                var amount = document.getElementById('BillAmount');
+                var discount = document.getElementById('BillDiscount');
+                var total = document.getElementById('BillTotal');
+                if (!amount || !discount || !total) return;
+                var a = parseFloat(amount.value || '0');
+                var d = parseFloat(discount.value || '0');
+                if (!Number.isFinite(a)) a = 0;
+                if (!Number.isFinite(d)) d = 0;
+                if (d > a) d = a;
+                total.value = Math.max(0, a - d).toFixed(2);
+            }
+            ['BillAmount', 'BillDiscount'].forEach(function (id) {
+                var el = document.getElementById(id);
+                if (!el) return;
+                el.addEventListener('input', syncDueBillTotal);
+                el.addEventListener('change', syncDueBillTotal);
+            });
+            syncDueBillTotal();
+        })();
+    </script>
+}

@@ -1,18 +1,25 @@
 (() => {
-  const buttons = [
-    ...document.querySelectorAll(".js-fill-demo-credentials"),
-    ...document.querySelectorAll("#fill-demo-credentials")
-  ].filter((el, index, list) => list.indexOf(el) === index);
-
+  const buttons = [...document.querySelectorAll(".js-fill-demo-credentials")];
   if (buttons.length === 0) {
     return;
   }
 
+  const findField = (root, id, name) =>
+    root.querySelector(`#${id}`) ||
+    root.querySelector(`input[name='${name}']`) ||
+    document.getElementById(id) ||
+    document.querySelector(`input[name='${name}']`);
+
   const fill = (button) => {
     const username = button.getAttribute("data-demo-username") ?? "";
     const password = button.getAttribute("data-demo-password") ?? "";
-    const userInput = document.getElementById("Username");
-    const passInput = document.getElementById("Password");
+    const root = button.closest(".login-card") || button.closest("form") || document;
+    const userInput = findField(root, "Username", "Username");
+    const passInput = findField(root, "Password", "Password");
+
+    if (!userInput && !passInput) {
+      return;
+    }
 
     if (userInput) {
       userInput.value = username;
@@ -30,6 +37,9 @@
   };
 
   for (const button of buttons) {
-    button.addEventListener("click", () => fill(button));
+    button.addEventListener("click", (event) => {
+      event.preventDefault();
+      fill(button);
+    });
   }
 })();

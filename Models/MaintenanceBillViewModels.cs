@@ -45,6 +45,17 @@ public class MaintenanceBillPrintModel
 
     /// <summary>Link target for the toolbar "Back" button.</summary>
     public string BackUrl { get; set; } = "/";
+
+    /// <summary>Staff-only: show Mark Paid / Delete on the opened bill (not on the list grid).</summary>
+    public bool ShowStaffActions { get; set; }
+
+    public bool CanCollect { get; set; }
+
+    public bool CanManage { get; set; }
+
+    public string? MarkPaidUrl { get; set; }
+
+    public string? DeleteUrl { get; set; }
 }
 
 public class GenerateBillsViewModel : IValidatableObject
@@ -82,6 +93,8 @@ public class BillListItem
     public string ReferenceNo { get; set; } = string.Empty;
 
     public DateOnly BillMonth { get; set; }
+
+    public string BillName { get; set; } = DueBillNames.Maintenance;
 
     public int ResidentId { get; set; }
 
@@ -121,6 +134,16 @@ public class BillListViewModel
     public string? TowerFilter { get; set; }
 
     public string? SearchQuery { get; set; }
+
+    /// <summary>Due-bill type filter, e.g. Electricity / Maintenance.</summary>
+    public string BillNameFilter { get; set; } = DueBillNames.Maintenance;
+
+    /// <summary>Controller action that owns this list (Electricity, Index, …).</summary>
+    public string ListAction { get; set; } = "Index";
+
+    public string PageTitle { get; set; } = "Maintenance Bills";
+
+    public string PageSubtitle { get; set; } = "Generated maintenance bills for residents.";
 
     public int BillCount { get; set; }
 
@@ -246,4 +269,115 @@ public class BillingReportsViewModel
     public decimal OutstandingTotal { get; set; }
 
     public IReadOnlyList<MonthComparisonRow> Comparison { get; set; } = [];
+}
+
+public class PrintBillsCustomerRow
+{
+    public int ResidentId { get; set; }
+
+    public string CustomerId { get; set; } = string.Empty;
+
+    public string? ResidentNo { get; set; }
+
+    public string ResidentName { get; set; } = string.Empty;
+
+    public string? UnitNo { get; set; }
+
+    public string? Tower { get; set; }
+
+    public int BillCount { get; set; }
+
+    public decimal TotalWithinDue { get; set; }
+
+    public decimal TotalAfterDue { get; set; }
+
+    public int UnpaidCount { get; set; }
+}
+
+public class PrintBillsViewModel
+{
+    public IReadOnlyList<PrintBillsCustomerRow> Customers { get; set; } = [];
+
+    public IReadOnlyList<DateOnly> Months { get; set; } = [];
+
+    public string Month { get; set; } = string.Empty;
+
+    public string MonthLabel { get; set; } = string.Empty;
+
+    public string? SearchQuery { get; set; }
+
+    public string? TowerFilter { get; set; }
+
+    public IReadOnlyList<string> Towers { get; set; } = [];
+}
+
+public class CompositeBillLine
+{
+    public int BillId { get; set; }
+
+    public string BillName { get; set; } = string.Empty;
+
+    public string ReferenceNo { get; set; } = string.Empty;
+
+    public decimal Amount { get; set; }
+
+    public decimal Arrears { get; set; }
+
+    public decimal LateCharge { get; set; }
+
+    public decimal TotalWithinDue { get; set; }
+
+    public decimal TotalAfterDue { get; set; }
+
+    public string Status { get; set; } = BillStatuses.Unpaid;
+
+    public DateOnly DueDate { get; set; }
+}
+
+public class CompositeBillPrintModel
+{
+    public int ResidentId { get; set; }
+
+    public string ResidentName { get; set; } = string.Empty;
+
+    public string CustomerId { get; set; } = string.Empty;
+
+    public string? ResidentNo { get; set; }
+
+    public string? UnitNo { get; set; }
+
+    public string? Tower { get; set; }
+
+    public string? Block { get; set; }
+
+    public string? Floor { get; set; }
+
+    public string? Street { get; set; }
+
+    public DateOnly BillMonth { get; set; }
+
+    public DateOnly IssueDate { get; set; }
+
+    public DateOnly DueDate { get; set; }
+
+    public IReadOnlyList<CompositeBillLine> Lines { get; set; } = [];
+
+    public decimal TotalAmount => Lines.Sum(l => l.Amount);
+
+    public decimal TotalArrears => Lines.Sum(l => l.Arrears);
+
+    public decimal TotalWithinDue => Lines.Sum(l => l.TotalWithinDue);
+
+    public decimal TotalAfterDue => Lines.Sum(l => l.TotalAfterDue);
+
+    public decimal TotalLateCharge => Lines.Sum(l => l.LateCharge);
+}
+
+public class CompositeBillsPrintPageModel
+{
+    public IReadOnlyList<CompositeBillPrintModel> Bills { get; set; } = [];
+
+    public string MonthLabel { get; set; } = string.Empty;
+
+    public string BackUrl { get; set; } = "/";
 }

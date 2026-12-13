@@ -29,7 +29,26 @@ public class ComplaintQueryService
             .AsQueryable();
 
         if (!string.IsNullOrWhiteSpace(filter.StatusFilter))
-            query = query.Where(c => c.Status == filter.StatusFilter);
+        {
+            var status = filter.StatusFilter.Trim();
+            if (string.Equals(status, "Open", StringComparison.OrdinalIgnoreCase))
+            {
+                var openOnly = new[]
+                {
+                    ComplaintStatus.Initiated, ComplaintStatus.Approved,
+                    ComplaintStatus.Assigned, ComplaintStatus.WorkInProgress
+                };
+                query = query.Where(c => openOnly.Contains(c.Status));
+            }
+            else if (string.Equals(status, "Pending", StringComparison.OrdinalIgnoreCase))
+            {
+                query = query.Where(c => c.Status == ComplaintStatus.Initiated);
+            }
+            else
+            {
+                query = query.Where(c => c.Status == status);
+            }
+        }
         if (!string.IsNullOrWhiteSpace(filter.PriorityFilter))
             query = query.Where(c => c.Priority == filter.PriorityFilter);
         if (filter.CategoryFilter is > 0)

@@ -1,6 +1,9 @@
+@using ResidentPortal.Security
 @model ComplaintListViewModel
 @{
     var area = ViewContext.RouteData.Values["area"]?.ToString();
+    var canManage = string.Equals(area, "Staff", StringComparison.OrdinalIgnoreCase)
+        && User.HasPermission(StaffPermissions.ComplaintsManage);
     string Badge(string status) => status switch
     {
         "Initiated" => "text-bg-warning",
@@ -14,12 +17,18 @@
     };
 }
 
-<div class="page-header">
+<div class="page-header page-header-compact">
     <div>
         <h1 class="page-heading">Complaints</h1>
         <p class="page-subtitle">Search, triage, and update resident complaints.</p>
     </div>
     <div class="d-flex gap-2 flex-wrap">
+        @if (canManage)
+        {
+            <a class="btn btn-portal btn-admin" asp-area="@area" asp-controller="Complaints" asp-action="Create">
+                <i class="bi bi-plus-lg me-1" aria-hidden="true"></i> Add Complaints
+            </a>
+        }
         <a class="btn btn-outline-secondary" asp-area="@area" asp-controller="Complaints" asp-action="Reports">Reports</a>
     </div>
 </div>
@@ -44,8 +53,35 @@
         <form method="get" class="row g-2 align-items-end">
             <div class="col-md-2">
                 <label class="form-label" for="StatusFilter">Status</label>
-                <select class="form-select" id="StatusFilter" name="StatusFilter" asp-items="@(new SelectList(ComplaintStatus.All, Model.StatusFilter))">
+                <select class="form-select" id="StatusFilter" name="StatusFilter">
                     <option value="">All</option>
+                    @if (string.Equals(Model.StatusFilter, "Open", StringComparison.OrdinalIgnoreCase))
+                    {
+                        <option value="Open" selected>Open</option>
+                    }
+                    else
+                    {
+                        <option value="Open">Open</option>
+                    }
+                    @if (string.Equals(Model.StatusFilter, "Pending", StringComparison.OrdinalIgnoreCase))
+                    {
+                        <option value="Pending" selected>Pending</option>
+                    }
+                    else
+                    {
+                        <option value="Pending">Pending</option>
+                    }
+                    @foreach (var status in ComplaintStatus.All)
+                    {
+                        if (string.Equals(Model.StatusFilter, status, StringComparison.OrdinalIgnoreCase))
+                        {
+                            <option value="@status" selected>@ComplaintStatus.Display(status)</option>
+                        }
+                        else
+                        {
+                            <option value="@status">@ComplaintStatus.Display(status)</option>
+                        }
+                    }
                 </select>
             </div>
             <div class="col-md-2">
@@ -89,6 +125,14 @@
 
 <section class="card portal-card">
     <div class="card-body">
+        @if (canManage)
+        {
+            <div class="d-flex flex-wrap gap-2 align-items-center justify-content-between mb-3 pb-3 border-bottom">
+                <a class="btn btn-portal btn-admin" asp-area="@area" asp-controller="Complaints" asp-action="Create">
+                    <i class="bi bi-plus-lg me-1" aria-hidden="true"></i> Add Complaints
+                </a>
+            </div>
+        }
         @if (Model.Items.Any())
         {
             <div class="table-responsive">

@@ -13,6 +13,8 @@ public class ApplicationDbContext : DbContext
     public DbSet<Resident> Residents => Set<Resident>();
 
     public DbSet<ResidentFamilyMember> ResidentFamilyMembers => Set<ResidentFamilyMember>();
+    public DbSet<ResidentDueBill> ResidentDueBills => Set<ResidentDueBill>();
+    public DbSet<OperatorBillingProfile> OperatorBillingProfiles => Set<OperatorBillingProfile>();
     public DbSet<MaintenanceBill> MaintenanceBills => Set<MaintenanceBill>();
 
     public DbSet<AdminUser> AdminUsers => Set<AdminUser>();
@@ -49,7 +51,9 @@ public class ApplicationDbContext : DbContext
             entity.Property(e => e.ResidentName).HasMaxLength(150).IsRequired();
             entity.Property(e => e.Username).HasMaxLength(100).IsRequired();
             entity.Property(e => e.CustomerId).HasColumnName("CustomerID").HasMaxLength(50).IsRequired();
+            entity.Property(e => e.ResidentNo).HasMaxLength(50);
             entity.Property(e => e.PasswordHash).HasMaxLength(500).IsRequired();
+            entity.HasIndex(e => e.ResidentNo).IsUnique().HasFilter("[ResidentNo] IS NOT NULL").HasDatabaseName("IX_Residents_ResidentNo");
             entity.Property(e => e.Email).HasMaxLength(256);
             entity.Property(e => e.Mobile).HasMaxLength(30);
             entity.Property(e => e.Mobile2).HasMaxLength(30);
@@ -65,6 +69,8 @@ public class ApplicationDbContext : DbContext
             entity.Property(e => e.OwnerContact).HasMaxLength(256);
             entity.Property(e => e.LeaseEndDate).HasColumnType("date");
             entity.Property(e => e.Status).HasColumnName("Status").HasMaxLength(30).HasDefaultValue("Active");
+            entity.Property(e => e.FixedBillingAmount).HasColumnType("decimal(12,2)");
+            entity.Property(e => e.BillingStatus).HasMaxLength(20).IsRequired().HasDefaultValue(ResidentBillingStatuses.Active);
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.MustChangePassword).HasDefaultValue(false);
             entity.Property(e => e.SecurityStamp).HasMaxLength(36);
@@ -75,6 +81,7 @@ public class ApplicationDbContext : DbContext
             entity.HasIndex(e => e.CustomerId).IsUnique().HasDatabaseName("IX_Residents_CustomerID");
             entity.HasMany(e => e.VisitorRequests).WithOne(v => v.Resident).HasForeignKey(v => v.ResidentId);
             entity.HasMany(e => e.FamilyMembers).WithOne(m => m.Resident).HasForeignKey(m => m.ResidentId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasMany(e => e.DueBills).WithOne(b => b.Resident).HasForeignKey(b => b.ResidentId).OnDelete(DeleteBehavior.Cascade);
             entity.HasMany<Complaint>().WithOne(c => c.Resident).HasForeignKey(c => c.ResidentId);
         });
 
@@ -96,12 +103,34 @@ public class ApplicationDbContext : DbContext
             entity.HasIndex(e => e.ResidentId).HasDatabaseName("IX_ResidentFamilyMembers_ResidentId");
         });
 
+        modelBuilder.Entity<ResidentDueBill>(entity =>
+        {
+            entity.ToTable("ResidentDueBills", "dbo");
+            entity.HasKey(e => e.Uid);
+            entity.Property(e => e.Uid).HasColumnName("uid").UseIdentityColumn();
+            entity.Property(e => e.BillName).HasMaxLength(50).IsRequired();
+            entity.Property(e => e.BillAmount).HasColumnType("decimal(12,2)");
+            entity.Property(e => e.BillDiscount).HasColumnType("decimal(12,2)");
+            entity.Property(e => e.BillTotal).HasColumnType("decimal(12,2)");
+            entity.Property(e => e.Status).HasMaxLength(20).IsRequired().HasDefaultValue(DueBillStatuses.Active);
+            entity.Property(e => e.CreatedOn).HasColumnType("datetime2").HasDefaultValueSql("SYSUTCDATETIME()");
+            entity.Property(e => e.CreatedBy).HasMaxLength(150);
+            entity.Property(e => e.UpdatedOn).HasColumnType("datetime2");
+            entity.Property(e => e.UpdatedBy).HasMaxLength(150);
+            entity.HasIndex(e => new { e.ResidentId, e.BillName }).IsUnique().HasDatabaseName("UX_ResidentDueBills_Resident_BillName");
+            entity.HasIndex(e => e.ResidentId).HasDatabaseName("IX_ResidentDueBills_ResidentId");
+        });
+
         modelBuilder.Entity<MaintenanceBill>(entity =>
         {
-            entity.ToTable("MaintenanceBills", "dbo");
+            entity.ToTable("Bills", "dbo");
             entity.HasKey(e => e.Id);
             entity.Property(e => e.Id).UseIdentityColumn();
+            entity.Property(e => e.ResidentNo).HasMaxLength(50);
             entity.Property(e => e.BillMonth).HasColumnType("date");
+            entity.Property(e => e.BillingYear).IsRequired();
+            entity.Property(e => e.BillingMonthNumber).IsRequired();
+            entity.Property(e => e.BillName).HasMaxLength(50).IsRequired().HasDefaultValue(DueBillNames.Maintenance);
             entity.Property(e => e.ReferenceNo).HasMaxLength(80).IsRequired();
             entity.Property(e => e.IssueDate).HasColumnType("date");
             entity.Property(e => e.DueDate).HasColumnType("date");
@@ -116,10 +145,27 @@ public class ApplicationDbContext : DbContext
             entity.Property(e => e.PaidRemarks).HasMaxLength(300);
             entity.Property(e => e.CreatedAt).HasColumnType("datetime2").HasDefaultValueSql("SYSUTCDATETIME()");
             entity.Property(e => e.CreatedBy).HasMaxLength(150);
-            entity.HasIndex(e => new { e.ResidentId, e.BillMonth }).IsUnique().HasDatabaseName("UX_MaintenanceBills_Resident_Month");
-            entity.HasIndex(e => e.ReferenceNo).IsUnique().HasDatabaseName("UX_MaintenanceBills_ReferenceNo");
-            entity.HasIndex(e => new { e.BillMonth, e.Status }).HasDatabaseName("IX_MaintenanceBills_BillMonth");
+            entity.HasIndex(e => new { e.ResidentId, e.BillMonth, e.BillName }).IsUnique().HasDatabaseName("UX_Bills_Resident_Month_BillName");
+            entity.HasIndex(e => e.ReferenceNo).IsUnique().HasDatabaseName("UX_Bills_ReferenceNo");
+            entity.HasIndex(e => new { e.BillMonth, e.Status }).HasDatabaseName("IX_Bills_BillMonth");
+            entity.HasIndex(e => e.DueBillId).HasDatabaseName("IX_Bills_DueBillId");
+            entity.HasIndex(e => e.ResidentNo).HasDatabaseName("IX_Bills_ResidentNo");
+            entity.HasIndex(e => new { e.BillingYear, e.BillingMonthNumber, e.Status }).HasDatabaseName("IX_Bills_Year_Month");
             entity.HasOne(e => e.Resident).WithMany().HasForeignKey(e => e.ResidentId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<ResidentDueBill>().WithMany().HasForeignKey(e => e.DueBillId).OnDelete(DeleteBehavior.SetNull);
+        });
+
+        modelBuilder.Entity<OperatorBillingProfile>(entity =>
+        {
+            entity.ToTable("OperatorBillingProfile", "dbo");
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Id).ValueGeneratedNever();
+            entity.Property(e => e.BillingMonth).HasColumnType("date");
+            entity.Property(e => e.IssueDate).HasColumnType("date");
+            entity.Property(e => e.DueDate).HasColumnType("date");
+            entity.Property(e => e.LateChargePercent).HasColumnType("decimal(5,2)");
+            entity.Property(e => e.UpdatedAt).HasColumnType("datetime2").HasDefaultValueSql("SYSUTCDATETIME()");
+            entity.Property(e => e.UpdatedBy).HasMaxLength(150);
         });
 
         modelBuilder.Entity<AdminUser>(entity =>

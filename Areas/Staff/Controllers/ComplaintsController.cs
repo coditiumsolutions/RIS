@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using ResidentPortal.Data;
 using ResidentPortal.Models;
@@ -28,6 +29,49 @@ public class ComplaintsController : Controller
     [AuthorizePermission(StaffPermissions.ComplaintsView)]
     public async Task<IActionResult> Index(ComplaintListViewModel filter, CancellationToken cancellationToken) =>
         View(await _queries.SearchAsync(filter, cancellationToken));
+
+    [HttpGet]
+    [AuthorizePermission(StaffPermissions.ComplaintsManage)]
+    public async Task<IActionResult> Create(CancellationToken cancellationToken)
+    {
+        var model = new StaffCreateComplaintViewModel
+        {
+            Priority = ComplaintPriority.Normal
+        };
+        await PopulateCreateAsync(model, cancellationToken);
+        return View(model);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [AuthorizePermission(StaffPermissions.ComplaintsManage)]
+    public async Task<IActionResult> Create(StaffCreateComplaintViewModel model, IFormFile? photo, CancellationToken cancellationToken)
+    {
+        await PopulateCreateAsync(model, cancellationToken);
+        if (!ModelState.IsValid)
+            return View(model);
+
+        var residentId = model.ResidentId.GetValueOrDefault();
+        var residentExists = residentId > 0 && await _db.Residents.AnyAsync(
+            r => r.Uid == residentId && r.IsActive, cancellationToken);
+        if (!residentExists)
+        {
+            ModelState.AddModelError(nameof(model.ResidentId), "Select an active resident.");
+            return View(model);
+        }
+
+        var actor = await BuildActorAsync(cancellationToken);
+        var (ok, error, complaint) = await _workflow.CreateResidentComplaintAsync(
+            residentId, model, photo, actor, cancellationToken);
+        if (!ok || complaint is null)
+        {
+            ModelState.AddModelError(string.Empty, error ?? "Could not create the complaint.");
+            return View(model);
+        }
+
+        TempData["Success"] = "Complaint created.";
+        return RedirectToAction(nameof(Details), new { id = complaint.Uid });
+    }
 
     [HttpGet]
     [AuthorizePermission(StaffPermissions.ComplaintsView)]
@@ -121,6 +165,26 @@ public class ComplaintsController : Controller
         }
         return await StaffAction(model.ComplaintId,
             actor => _workflow.AddNoteAsync(model.ComplaintId, model.Note, actor, ct), ct);
+    }
+
+    private async Task PopulateCreateAsync(StaffCreateComplaintViewModel model, CancellationToken cancellationToken)
+    {
+        model.Categories = await _db.ComplaintCategories.AsNoTracking()
+            .Where(c => c.IsActive)
+            .OrderBy(c => c.SortOrder).ThenBy(c => c.Name)
+            .ToListAsync(cancellationToken);
+
+        model.Residents = await _db.Residents.AsNoTracking()
+            .Where(r => r.IsActive)
+            .OrderBy(r => r.ResidentName)
+            .Select(r => new SelectListItem
+            {
+                Value = r.Uid.ToString(),
+                Text = r.CustomerId + " — " + r.ResidentName
+                    + (r.UnitNo != null && r.UnitNo != "" ? " (" + r.UnitNo + ")" : ""),
+                Selected = model.ResidentId == r.Uid
+            })
+            .ToListAsync(cancellationToken);
     }
 
     private async Task<IActionResult> StaffAction(int id, Func<ComplaintActor, Task<(bool Ok, string? Error)>> action, CancellationToken ct)

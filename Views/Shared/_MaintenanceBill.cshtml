@@ -95,17 +95,6 @@
         </div>
     </section>
 
-    <section class="mb-instructions">
-        <h2>Instructions</h2>
-        <ol>
-            @foreach (var line in MaintenanceBillBranding.Instructions)
-            {
-                <li>@line</li>
-            }
-        </ol>
-        <p class="mb-pay-at">@MaintenanceBillBranding.PayAtLine</p>
-    </section>
-
     <div class="mb-cut" aria-hidden="true"><span>✂ cut here</span></div>
 
     <section class="mb-bank-copy" aria-label="Bank copy">
@@ -123,6 +112,17 @@
             <div class="mb-bank-pay"><span>Payment within due date</span><strong>@Money(bill.TotalWithinDue)</strong></div>
             <div class="mb-bank-pay"><span>Payment after due date</span><strong>@Money(bill.TotalAfterDue)</strong></div>
         </div>
+    </section>
+
+    <section class="mb-instructions mb-instructions-bottom">
+        <h2>Payment instructions</h2>
+        <ol>
+            @foreach (var line in MaintenanceBillBranding.Instructions)
+            {
+                <li>@line</li>
+            }
+        </ol>
+        <p class="mb-pay-at">@MaintenanceBillBranding.PayAtLine</p>
     </section>
 
     <footer class="mb-footer">@MaintenanceBillBranding.Footer</footer>

@@ -284,11 +284,12 @@ builder.Services.AddHsts(options =>
     options.Preload = false;
 });
 
-// Configure HTTPS redirection: 308 Permanent (QA-022)
+// Configure HTTPS redirection: 308 Permanent (QA-022).
+// Development uses the https launch profile port; production uses 443.
 builder.Services.AddHttpsRedirection(options =>
 {
     options.RedirectStatusCode = StatusCodes.Status308PermanentRedirect;
-    options.HttpsPort = 443;
+    options.HttpsPort = builder.Environment.IsDevelopment() ? 7151 : 443;
 });
 
 var app = builder.Build();

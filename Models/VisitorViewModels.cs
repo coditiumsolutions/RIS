@@ -95,6 +95,7 @@ public class ReceptionistVisitorListViewModel
     public string? SearchQuery { get; set; }
     public DateOnly? DateFilter { get; set; }
     public string? StatusFilter { get; set; }
+    public string? ViewFilter { get; set; }
     public int TotalCount { get; set; }
     public bool HasMore { get; set; }
     public int PageSize { get; set; } = 25;

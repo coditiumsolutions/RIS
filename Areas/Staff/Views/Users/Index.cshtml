@@ -1,21 +1,33 @@
+@using System.Globalization
 @model UserListViewModel
 @{
     ViewData["Title"] = "User Management";
+    var currentUserId = User.GetUserId();
+    var isAdmin = string.Equals(User.GetStaffUserType(), PortalRoles.Admin, StringComparison.OrdinalIgnoreCase);
 }
 
-<div class="page-header">
+<div class="page-header page-header-compact">
     <div>
         <h1 class="page-heading">User Management</h1>
-        <p class="page-subtitle">Manage administrator and receptionist accounts.</p>
+        <p class="page-subtitle">Create, edit, deactivate, and delete administrator and receptionist accounts.</p>
     </div>
-    <a class="btn btn-portal btn-admin" asp-area="Staff" asp-controller="Users" asp-action="CreateReceptionist">
-        <i class="bi bi-person-plus me-1" aria-hidden="true"></i> Add Receptionist
-    </a>
+    <div class="d-flex flex-wrap gap-2">
+        <a class="btn btn-portal btn-admin" asp-area="Staff" asp-controller="Users" asp-action="CreateAdmin">
+            <i class="bi bi-shield-plus me-1" aria-hidden="true"></i> Add Administrator
+        </a>
+        <a class="btn btn-outline-portal" asp-area="Staff" asp-controller="Users" asp-action="CreateReceptionist">
+            <i class="bi bi-person-plus me-1" aria-hidden="true"></i> Add Receptionist
+        </a>
+    </div>
 </div>
 
 @if (TempData["Success"] is string successMsg)
 {
     <div class="alert alert-success" role="status">@successMsg</div>
+}
+@if (TempData["Error"] is string errorMsg)
+{
+    <div class="alert alert-danger" role="alert">@errorMsg</div>
 }
 
 <div class="row g-4">
@@ -31,18 +43,26 @@
                                 <tr>
                                     <th scope="col">Name</th>
                                     <th scope="col">Username</th>
-                                    <th scope="col">Email</th>
+                                    <th scope="col" class="col-optional-tablet">Email</th>
                                     <th scope="col">Status</th>
-                                    <th scope="col">Created</th>
+                                    <th scope="col" class="col-optional-tablet">Created</th>
+                                    <th scope="col" class="table-actions">Actions</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 @foreach (var admin in Model.Admins)
                                 {
+                                    var isSelf = isAdmin && currentUserId == admin.Uid;
                                     <tr class="@(!admin.IsActive ? "table-secondary" : "")">
-                                        <td>@admin.FullName</td>
+                                        <td>
+                                            @admin.FullName
+                                            @if (isSelf)
+                                            {
+                                                <span class="badge text-bg-info ms-1">You</span>
+                                            }
+                                        </td>
                                         <td>@admin.Username</td>
-                                        <td>@(admin.Email ?? "-")</td>
+                                        <td class="col-optional-tablet">@(admin.Email ?? "-")</td>
                                         <td>
                                             @if (admin.IsActive)
                                             {
@@ -53,16 +73,49 @@
                                                 <span class="badge text-bg-secondary">Inactive</span>
                                             }
                                         </td>
-                                        <td>@admin.CreatedAt.ToString("dd MMM yyyy", CultureInfo.InvariantCulture)</td>
+                                        <td class="col-optional-tablet">@admin.CreatedAt.ToString("dd MMM yyyy", CultureInfo.InvariantCulture)</td>
+                                        <td class="table-actions">
+                                            <div class="table-actions-inner">
+                                                <a asp-area="Staff" asp-controller="Users" asp-action="EditAdmin" asp-route-id="@admin.Uid"
+                                                   class="btn btn-sm btn-outline-primary table-action-btn" title="Edit" aria-label="Edit">
+                                                    <i class="bi bi-pencil" aria-hidden="true"></i>
+                                                    <span class="table-action-label">Edit</span>
+                                                </a>
+                                                <a asp-area="Staff" asp-controller="Users" asp-action="ResetAdminPassword" asp-route-id="@admin.Uid"
+                                                   class="btn btn-sm btn-outline-secondary table-action-btn" title="Reset Password" aria-label="Reset Password">
+                                                    <i class="bi bi-key" aria-hidden="true"></i>
+                                                    <span class="table-action-label">Reset</span>
+                                                </a>
+                                                @if (!isSelf)
+                                                {
+                                                    <form asp-area="Staff" asp-controller="Users" asp-action="ToggleAdminStatus" asp-route-id="@admin.Uid" method="post" class="d-inline">
+                                                        @Html.AntiForgeryToken()
+                                                        <button type="submit"
+                                                                class="btn btn-sm table-action-btn @(admin.IsActive ? "btn-outline-warning" : "btn-outline-success")"
+                                                                title="@(admin.IsActive ? "Deactivate" : "Activate")"
+                                                                onclick="return confirm('@(admin.IsActive ? $"Deactivate {admin.FullName}?" : $"Activate {admin.FullName}?")');">
+                                                            <i class="bi @(admin.IsActive ? "bi-person-x" : "bi-person-check")" aria-hidden="true"></i>
+                                                            <span class="table-action-label">@(admin.IsActive ? "Off" : "On")</span>
+                                                        </button>
+                                                    </form>
+                                                    <form asp-area="Staff" asp-controller="Users" asp-action="DeleteAdmin" asp-route-id="@admin.Uid" method="post" class="d-inline">
+                                                        @Html.AntiForgeryToken()
+                                                        <button type="submit"
+                                                                class="btn btn-sm btn-outline-danger table-action-btn"
+                                                                title="Delete"
+                                                                onclick="return confirm('Delete administrator @admin.FullName permanently?');">
+                                                            <i class="bi bi-trash" aria-hidden="true"></i>
+                                                            <span class="table-action-label">Delete</span>
+                                                        </button>
+                                                    </form>
+                                                }
+                                            </div>
+                                        </td>
                                     </tr>
                                 }
                             </tbody>
                         </table>
                     </div>
-                    <p class="text-secondary small mt-2 mb-0">
-                        <i class="bi bi-info-circle me-1" aria-hidden="true"></i>
-                        Administrator accounts are managed separately. Receptionist accounts can be created, edited, activated, deactivated, and reset from this page.
-                    </p>
                 }
                 else
                 {
@@ -118,20 +171,26 @@
                                                 <a asp-area="Staff" asp-controller="Users" asp-action="ResetReceptionistPassword" asp-route-id="@receptionist.Uid"
                                                    class="btn btn-sm btn-outline-secondary table-action-btn" title="Reset Password" aria-label="Reset Password">
                                                     <i class="bi bi-key" aria-hidden="true"></i>
-                                                    <span class="table-action-label">Reset Password</span>
+                                                    <span class="table-action-label">Reset</span>
                                                 </a>
                                                 <form asp-area="Staff" asp-controller="Users" asp-action="ToggleReceptionistStatus" asp-route-id="@receptionist.Uid" method="post" class="d-inline">
+                                                    @Html.AntiForgeryToken()
                                                     <button type="submit"
-                                                            class="btn btn-sm table-action-btn @(receptionist.IsActive ? "btn-outline-danger" : "btn-outline-success")"
+                                                            class="btn btn-sm table-action-btn @(receptionist.IsActive ? "btn-outline-warning" : "btn-outline-success")"
                                                             title="@(receptionist.IsActive ? "Deactivate" : "Activate")"
-                                                            aria-label="@(receptionist.IsActive ? "Deactivate" : "Activate")"
-                                                            data-confirm-title="@(receptionist.IsActive ? "Deactivate receptionist?" : "Activate receptionist?")"
-                                                            data-confirm-text="@(receptionist.IsActive ? $"Deactivate {receptionist.FullName}? They will no longer be able to sign in." : $"Activate {receptionist.FullName}?")"
-                                                            data-confirm-ok="@(receptionist.IsActive ? "Deactivate" : "Activate")"
-                                                            data-confirm-cancel="Cancel"
-                                                            data-confirm-icon="warning">
+                                                            onclick="return confirm('@(receptionist.IsActive ? $"Deactivate {receptionist.FullName}?" : $"Activate {receptionist.FullName}?")');">
                                                         <i class="bi @(receptionist.IsActive ? "bi-person-x" : "bi-person-check")" aria-hidden="true"></i>
-                                                        <span class="table-action-label">@(receptionist.IsActive ? "Deactivate" : "Activate")</span>
+                                                        <span class="table-action-label">@(receptionist.IsActive ? "Off" : "On")</span>
+                                                    </button>
+                                                </form>
+                                                <form asp-area="Staff" asp-controller="Users" asp-action="DeleteReceptionist" asp-route-id="@receptionist.Uid" method="post" class="d-inline">
+                                                    @Html.AntiForgeryToken()
+                                                    <button type="submit"
+                                                            class="btn btn-sm btn-outline-danger table-action-btn"
+                                                            title="Delete"
+                                                            onclick="return confirm('Delete receptionist @receptionist.FullName permanently?');">
+                                                        <i class="bi bi-trash" aria-hidden="true"></i>
+                                                        <span class="table-action-label">Delete</span>
                                                     </button>
                                                 </form>
                                             </div>

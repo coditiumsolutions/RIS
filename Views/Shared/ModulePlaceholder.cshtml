@@ -17,8 +17,12 @@
     <p class="text-secondary mb-3">@Model.Description</p>
     <span class="sample-pill mb-3"><i class="bi bi-hourglass-split" aria-hidden="true"></i> Coming soon</span>
     <div>
-        <a class="btn btn-portal btn-resident" asp-area="" asp-controller="Home" asp-action="Index">
-            <i class="bi bi-arrow-left me-1" aria-hidden="true"></i> Back to home
+        <a class="btn btn-portal btn-resident"
+           asp-area="@Model.BackArea"
+           asp-controller="@Model.BackController"
+           asp-action="@Model.BackAction">
+            <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>
+            @(string.IsNullOrWhiteSpace(Model.BackText) ? "Back to home" : Model.BackText)
         </a>
     </div>
 </div>

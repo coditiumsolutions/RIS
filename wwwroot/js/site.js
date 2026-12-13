@@ -68,6 +68,45 @@
     });
   });
 
+  const moduleNav = document.querySelector("[data-module-nav]");
+  const moduleSidebar = document.querySelector("[data-module-sidebar]");
+  if (moduleNav && moduleSidebar) {
+    const showModulePanel = (moduleName) => {
+      if (!moduleName) {
+        return;
+      }
+
+      moduleSidebar.querySelectorAll("[data-nav-panel]").forEach((panel) => {
+        const match = panel.getAttribute("data-nav-panel") === moduleName;
+        panel.hidden = !match;
+        panel.classList.toggle("is-active", match);
+      });
+
+      moduleNav.querySelectorAll("[data-nav-module]").forEach((link) => {
+        link.classList.toggle("active", link.getAttribute("data-nav-module") === moduleName);
+      });
+
+      body.setAttribute("data-nav-module", moduleName);
+      if (isDesktop()) {
+        body.classList.remove("sidebar-open");
+      } else {
+        body.classList.add("sidebar-open");
+      }
+    };
+
+    moduleNav.querySelectorAll("[data-nav-module]").forEach((link) => {
+      link.addEventListener("click", (event) => {
+        const moduleName = link.getAttribute("data-nav-module");
+        if (!moduleName || !moduleSidebar.querySelector(`[data-nav-panel="${moduleName}"]`)) {
+          return;
+        }
+
+        event.preventDefault();
+        showModulePanel(moduleName);
+      });
+    });
+  }
+
   window.addEventListener("resize", () => {
     if (isDesktop()) {
       closeMobileSidebar();
@@ -298,6 +337,22 @@
       return;
     }
     window.open(url, "_blank", "noopener");
+  });
+
+  document.querySelectorAll("tr.table-row-link[data-href]").forEach((row) => {
+    const go = () => {
+      const href = row.getAttribute("data-href");
+      if (href) {
+        window.location.href = href;
+      }
+    };
+    row.addEventListener("click", go);
+    row.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        go();
+      }
+    });
   });
 })();
 

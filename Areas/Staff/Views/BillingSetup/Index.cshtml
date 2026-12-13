@@ -1,0 +1,89 @@
+@using System.Globalization
+@using Microsoft.AspNetCore.Mvc.Rendering
+@model BillingSetupViewModel
+@{
+    ViewData["Title"] = "Billing Setup";
+    var inv = CultureInfo.InvariantCulture;
+    var monthNames = CultureInfo.InvariantCulture.DateTimeFormat.MonthNames;
+    var monthOptions = Enumerable.Range(1, 12)
+        .Select(m => new SelectListItem(monthNames[m - 1], m.ToString(inv), m == Model.BillingMonth))
+        .ToList();
+}
+
+<div class="page-header page-header-compact">
+    <div>
+        <h1 class="page-heading">Billing Setup</h1>
+        <p class="page-subtitle">Set the billing period, generation date, and due date used when generating bills.</p>
+    </div>
+</div>
+
+@if (TempData["Success"] is string successMsg)
+{
+    <div class="alert alert-success" role="status">@successMsg</div>
+}
+
+<div class="row">
+    <div class="col-lg-7">
+        <section class="card portal-card">
+            <div class="card-body">
+                <form asp-area="Staff" asp-controller="BillingSetup" asp-action="Index" method="post" novalidate>
+                    @Html.AntiForgeryToken()
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label asp-for="BillingMonth" class="form-label"></label>
+                            <select asp-for="BillingMonth" class="form-select" asp-items="monthOptions" required></select>
+                            <span asp-validation-for="BillingMonth" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="BillingYear" class="form-label"></label>
+                            <input asp-for="BillingYear" class="form-control" type="number" min="2000" max="2100" required />
+                            <span asp-validation-for="BillingYear" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="GenerationDate" class="form-label"></label>
+                            <input asp-for="GenerationDate" class="form-control" type="date"
+                                   value="@Model.GenerationDate?.ToString("yyyy-MM-dd", inv)" required />
+                            <div class="form-text">Date recorded on generated bills (issue / generation date).</div>
+                            <span asp-validation-for="GenerationDate" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="DueDate" class="form-label"></label>
+                            <input asp-for="DueDate" class="form-control" type="date"
+                                   value="@Model.DueDate?.ToString("yyyy-MM-dd", inv)" required />
+                            <div class="form-text">Payment due date applied to generated bills.</div>
+                            <span asp-validation-for="DueDate" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="LateChargePercent" class="form-label"></label>
+                            <input asp-for="LateChargePercent" class="form-control" type="number" min="0" max="100" step="0.01" />
+                            <span asp-validation-for="LateChargePercent" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    @if (Model.UpdatedAt.HasValue)
+                    {
+                        <p class="text-secondary small mt-3 mb-0">
+                            Last updated @(Model.UpdatedAt.Value.ToString("dd MMM yyyy HH:mm", inv)) UTC
+                            @(string.IsNullOrWhiteSpace(Model.UpdatedBy) ? "" : $" by {Model.UpdatedBy}").
+                        </p>
+                    }
+
+                    <div class="mt-4">
+                        <button type="submit" class="btn btn-portal btn-admin">
+                            <i class="bi bi-check-circle me-1" aria-hidden="true"></i> Save Billing Setup
+                        </button>
+                        <a class="btn btn-outline-secondary ms-2" asp-area="Staff" asp-controller="Residents" asp-action="GenerateBills">
+                            Go to Generate Bills
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </section>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

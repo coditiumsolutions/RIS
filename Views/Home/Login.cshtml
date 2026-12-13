@@ -1,6 +1,6 @@
 @model LoginViewModel
 @{
-    ViewData["Title"] = "Resident Login";
+    ViewData["Title"] = "Residents Portal Login";
     Layout = "_LoginLayout";
 }
 
@@ -10,17 +10,18 @@
             <div class="login-hero-brand">
                 <div class="brand-mark" aria-hidden="true"><i class="bi bi-buildings"></i></div>
                 <div>
-                    <strong>Resident Portal Management System</strong>
-                    <span>Community access</span>
+                    <strong>Residents Portal</strong>
+                    <span>Community access for residents</span>
                 </div>
             </div>
+            <p class="login-portal-badge">You are signing in to the Residents Portal</p>
             <h2>Welcome to your residential community portal</h2>
             <p>Sign in securely to review your profile, visitor activity, and community services from one place.</p>
             <nav class="login-portal-links" aria-label="Other portals">
-                <p class="login-portal-links-label">Staff portal</p>
+                <p class="login-portal-links-label">Need the admin side?</p>
                 <a class="login-portal-link" href="/Staff">
                     <i class="bi bi-shield-lock" aria-hidden="true"></i>
-                    <span>Staff Portal</span>
+                    <span>Admin Portal</span>
                 </a>
             </nav>
         </div>
@@ -33,8 +34,8 @@
 
     <section class="login-panel">
         <div class="login-card">
-            <p class="login-kicker">Resident Portal</p>
-            <h1>Sign in</h1>
+            <p class="login-kicker">Residents Portal</p>
+            <h1>Resident sign in</h1>
             <p class="login-lead">Enter your resident username and password to continue.</p>
             @if (Context.Request.Query.ContainsKey("sessionExpired"))
             {
@@ -50,7 +51,7 @@
                     Too many login attempts. Please try again later.
                 </div>
             }
-            <form asp-controller="Home" asp-action="Login" method="post">
+            <form asp-controller="Home" asp-action="Login" method="post" id="resident-login-form">
                 <div asp-validation-summary="ModelOnly" role="alert"></div>
                 <div class="mb-3">
                     <label asp-for="Username" class="form-label"></label>
@@ -81,4 +82,5 @@
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/demo-login.js" asp-append-version="true"></script>
 }

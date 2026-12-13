@@ -11,6 +11,9 @@ public class Resident
     /// <summary>External Property Management System customer key (staff-entered).</summary>
     public string CustomerId { get; set; } = string.Empty;
 
+    /// <summary>Public resident number used on due bills (e.g. BAK1235).</summary>
+    public string? ResidentNo { get; set; }
+
     public string PasswordHash { get; set; } = string.Empty;
 
     public string? Email { get; set; }
@@ -43,6 +46,12 @@ public class Resident
 
     public string Status { get; set; } = "Active";
 
+    /// <summary>Fixed monthly maintenance amount used when generating bills for this resident.</summary>
+    public decimal? FixedBillingAmount { get; set; }
+
+    /// <summary>Whether this resident is included in normal billing cycles.</summary>
+    public string BillingStatus { get; set; } = ResidentBillingStatuses.Active;
+
     public bool IsActive { get; set; }
 
     public bool MustChangePassword { get; set; }
@@ -58,4 +67,6 @@ public class Resident
     public ICollection<VisitorRequest> VisitorRequests { get; set; } = new List<VisitorRequest>();
 
     public ICollection<ResidentFamilyMember> FamilyMembers { get; set; } = new List<ResidentFamilyMember>();
+
+    public ICollection<ResidentDueBill> DueBills { get; set; } = new List<ResidentDueBill>();
 }

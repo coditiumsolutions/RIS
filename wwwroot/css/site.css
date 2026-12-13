@@ -221,6 +221,25 @@ a:hover {
   opacity: 0.82;
 }
 
+.login-portal-badge {
+  display: inline-block;
+  margin: 1rem 0 0;
+  padding: 0.35rem 0.75rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.admin-login-page .login-portal-badge {
+  background: rgba(255, 201, 0, 0.16);
+  border-color: rgba(255, 201, 0, 0.45);
+  color: #ffc900;
+}
+
 .login-hero h2 {
   margin: 2rem 0 0.75rem;
   font-size: clamp(1.6rem, 2.4vw, 2rem);
@@ -536,6 +555,30 @@ a:hover {
   letter-spacing: 0.04em;
   text-transform: uppercase;
   line-height: 1.2;
+}
+
+.app-brand-copy.app-brand-copy-inline {
+  display: flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.app-brand-copy.app-brand-copy-inline strong,
+.app-brand-copy.app-brand-copy-inline span {
+  display: inline;
+  font-size: 0.98rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  opacity: 1;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.app-brand-copy.app-brand-copy-inline span {
+  font-weight: 600;
+  opacity: 0.92;
 }
 
 .app-user-menu .dropdown-toggle {
@@ -947,6 +990,36 @@ a:hover {
   box-shadow: inset 3px 0 0 var(--rp-accent);
 }
 
+.portal-admin .app-sidebar-nav a.nav-link-pinned,
+.portal-admin .app-sidebar-nav a.nav-link-pinned:hover,
+.portal-admin .app-sidebar-nav a.nav-link-pinned.active {
+  color: #ffc900;
+}
+
+.portal-admin .app-sidebar-nav a.nav-link-pinned i {
+  color: #ffc900;
+}
+
+.portal-admin .app-sidebar-nav a.nav-link-pinned.active {
+  background: rgba(255, 201, 0, 0.14);
+  box-shadow: inset 3px 0 0 #ffc900;
+}
+
+.portal-admin .app-sidebar-nav button.nav-link-logout,
+.portal-admin .app-sidebar-nav button.nav-link-logout:hover {
+  color: #ff8f8f;
+}
+
+.portal-admin .app-sidebar-nav button.nav-link-logout i {
+  color: #ff8f8f;
+}
+
+.portal-admin .app-sidebar-nav .nav-module-divider {
+  height: 1px;
+  margin: 0.55rem 0.85rem;
+  background: rgba(255, 255, 255, 0.14);
+}
+
 .portal-reception .app-sidebar-nav a.active,
 .portal-resident .app-sidebar-nav a.active {
   background: rgba(255, 255, 255, 0.1);
@@ -996,6 +1069,16 @@ a:hover {
 
 .portal-resident .nav-group-items > a:last-child {
   border-bottom: 0;
+}
+
+.portal-admin .nav-group-items > a {
+  font-size: 0.92rem;
+  padding-left: 0.95rem;
+}
+
+.portal-admin .app-sidebar-nav .nav-group-toggle.active {
+  background: rgba(255, 201, 0, 0.14);
+  box-shadow: inset 3px 0 0 #ffc900;
 }
 
 .app-sidebar-label {
@@ -1074,6 +1157,46 @@ a:hover {
   align-items: flex-start;
   gap: 0.85rem;
   margin-bottom: 1.35rem;
+}
+
+.page-header-compact {
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.page-header-compact .page-subtitle {
+  margin-top: 0.15rem;
+}
+
+.billing-tabs {
+  margin-bottom: 0.75rem;
+  border-bottom-width: 1px;
+}
+
+.billing-tabs .nav-link {
+  padding: 0.4rem 0.85rem;
+  font-size: 0.92rem;
+  font-weight: 650;
+}
+
+.page-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem 0.5rem;
+  margin: 0.35rem 0 0;
+  color: var(--rp-muted);
+  font-size: 0.9rem;
+}
+
+.page-meta strong {
+  color: var(--rp-primary);
+  font-weight: 750;
+}
+
+.page-meta-sep {
+  opacity: 0.55;
 }
 
 .portal-card {
@@ -2058,6 +2181,19 @@ a:hover {
   box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
 }
 
+tr.table-row-link {
+  cursor: pointer;
+}
+
+tr.table-row-link:hover > td {
+  background: rgba(4, 97, 105, 0.06);
+}
+
+tr.table-row-link:focus-visible {
+  outline: 2px solid rgba(4, 97, 105, 0.45);
+  outline-offset: -2px;
+}
+
 /* Sticky / compact table actions for tablet + phone */
 .table-actions {
   vertical-align: middle;
@@ -2461,4 +2597,103 @@ a:hover {
   flex: 0 0 auto;
   min-height: 2.5rem;
   min-width: 4.5rem;
+}
+
+.resident-edit-tabs .nav-link {
+  font-weight: 600;
+}
+
+.resident-form-grid {
+  display: flex;
+  flex-direction: column;
+}
+
+.resident-form-row {
+  display: grid;
+  grid-template-columns: minmax(7rem, 0.9fr) minmax(0, 1.4fr) minmax(7rem, 0.9fr) minmax(0, 1.4fr);
+  gap: 0.65rem 1rem;
+  align-items: start;
+  padding: 0.7rem 0;
+  border-bottom: 1px solid #000;
+}
+
+.resident-form-row > label,
+.resident-form-row .resident-form-spacer {
+  margin: 0;
+  padding-top: 0.45rem;
+  font-weight: 600;
+  color: var(--rp-text);
+}
+
+.resident-form-field .form-control,
+.resident-form-field .form-select {
+  border-radius: 0.4rem;
+}
+
+.resident-form-value {
+  display: none;
+  padding-top: 0.45rem;
+  color: #003366;
+  font-weight: 600;
+  line-height: 1.35;
+  word-break: break-word;
+}
+
+.resident-form-editor {
+  display: none;
+}
+
+.resident-edit-form.is-readonly .resident-form-value {
+  display: block;
+}
+
+.resident-edit-form.is-editing .resident-form-editor {
+  display: block;
+}
+
+.resident-edit-form.is-editing .resident-form-field .form-control,
+.resident-edit-form.is-editing .resident-form-field .form-select {
+  background: #fff;
+  border: 1px solid #ced4da;
+  color: var(--rp-text);
+  font-weight: 400;
+  box-shadow: none;
+}
+
+.table-actions-menu .table-action-main {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.table-actions-menu .dropdown-menu {
+  min-width: 11rem;
+}
+
+.table-actions-menu .dropdown-item {
+  display: flex;
+  align-items: center;
+}
+
+.resident-form-tenant {
+  display: flex;
+  flex-direction: column;
+}
+
+@media (max-width: 991.98px) {
+  .resident-form-row {
+    grid-template-columns: minmax(6.5rem, 0.85fr) minmax(0, 1.5fr);
+  }
+
+  .resident-form-row > label:nth-child(3),
+  .resident-form-row > .resident-form-field:nth-child(4),
+  .resident-form-row > .resident-form-spacer {
+    grid-column: auto;
+  }
+}
+
+@media (max-width: 575.98px) {
+  .resident-form-row {
+    grid-template-columns: 1fr;
+  }
 }

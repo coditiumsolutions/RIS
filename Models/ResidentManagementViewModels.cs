@@ -44,6 +44,11 @@ public class CreateResidentViewModel
     [Display(Name = "Customer ID")]
     public string CustomerId { get; set; } = string.Empty;
 
+    [StringLength(50, ErrorMessage = "Resident No cannot exceed 50 characters.")]
+    [RegularExpression(@"^[A-Za-z0-9_-]*$", ErrorMessage = "Resident No can only contain letters, numbers, hyphens, and underscores.")]
+    [Display(Name = "Resident No")]
+    public string? ResidentNo { get; set; }
+
     [Required(ErrorMessage = "Username is required.")]
     [StringLength(100, ErrorMessage = "Username cannot exceed 100 characters.")]
     [RegularExpression(@"^[a-zA-Z0-9._-]+$", ErrorMessage = "Username can only contain letters, numbers, dots, underscores, and hyphens.")]
@@ -144,6 +149,11 @@ public class EditResidentViewModel
     [Display(Name = "Customer ID")]
     public string CustomerId { get; set; } = string.Empty;
 
+    [StringLength(50, ErrorMessage = "Resident No cannot exceed 50 characters.")]
+    [RegularExpression(@"^[A-Za-z0-9_-]*$", ErrorMessage = "Resident No can only contain letters, numbers, hyphens, and underscores.")]
+    [Display(Name = "Resident No")]
+    public string? ResidentNo { get; set; }
+
     [Required(ErrorMessage = "Username is required.")]
     [StringLength(100, ErrorMessage = "Username cannot exceed 100 characters.")]
     [Display(Name = "Username")]
@@ -218,9 +228,91 @@ public class EditResidentViewModel
     [Display(Name = "Account Active")]
     public bool IsActive { get; set; }
 
+    [Range(0, 10_000_000, ErrorMessage = "Fixed billing amount must be zero or greater.")]
+    [Display(Name = "Fixed Billing Amount")]
+    public decimal? FixedBillingAmount { get; set; }
+
+    [Required(ErrorMessage = "Billing status is required.")]
+    [AllowedValues(
+        ResidentBillingStatuses.Active,
+        ResidentBillingStatuses.Suspended,
+        ResidentBillingStatuses.Exempt,
+        ErrorMessage = "Billing status must be Active, Suspended, or Exempt.")]
+    [Display(Name = "Bill Status")]
+    public string BillingStatus { get; set; } = ResidentBillingStatuses.Active;
+
     public int FamilyMemberCount { get; set; }
 
     public IReadOnlyList<ResidentFamilyMemberListItem> FamilyMembers { get; set; } = [];
+
+    public IReadOnlyList<ResidentBillSummaryItem> RecentBills { get; set; } = [];
+
+    public IReadOnlyList<ResidentDueBillListItem> DueBills { get; set; } = [];
+
+    /// <summary>Active edit tab: details, family, or billing.</summary>
+    public string ActiveTab { get; set; } = "details";
+}
+
+public class ResidentDueBillListItem
+{
+    public int Uid { get; set; }
+    public string BillName { get; set; } = string.Empty;
+    public decimal BillAmount { get; set; }
+    public decimal BillDiscount { get; set; }
+    public decimal BillTotal { get; set; }
+    public string Status { get; set; } = DueBillStatuses.Active;
+    public DateTime CreatedOn { get; set; }
+    public string? CreatedBy { get; set; }
+
+    public static ResidentDueBillListItem FromEntity(ResidentDueBill bill) => new()
+    {
+        Uid = bill.Uid,
+        BillName = bill.BillName,
+        BillAmount = bill.BillAmount,
+        BillDiscount = bill.BillDiscount,
+        BillTotal = bill.BillTotal,
+        Status = bill.Status,
+        CreatedOn = bill.CreatedOn,
+        CreatedBy = bill.CreatedBy
+    };
+}
+
+public class ResidentDueBillFormModel
+{
+    public int Uid { get; set; }
+
+    public int ResidentId { get; set; }
+
+    public string ResidentName { get; set; } = string.Empty;
+
+    public string? ResidentNo { get; set; }
+
+    [Required(ErrorMessage = "Bill name is required.")]
+    [Display(Name = "Bill Name")]
+    public string BillName { get; set; } = string.Empty;
+
+    [Required(ErrorMessage = "Bill amount is required.")]
+    [Range(0, 10_000_000, ErrorMessage = "Bill amount must be zero or greater.")]
+    [Display(Name = "Bill Amount")]
+    public decimal? BillAmount { get; set; }
+
+    [Range(0, 10_000_000, ErrorMessage = "Discount must be zero or greater.")]
+    [Display(Name = "Bill Discount")]
+    public decimal? BillDiscount { get; set; }
+
+    [Display(Name = "Total Bill")]
+    public decimal BillTotal { get; set; }
+
+    [Required(ErrorMessage = "Status is required.")]
+    [AllowedValues(DueBillStatuses.Active, DueBillStatuses.Inactive, ErrorMessage = "Status must be Active or Inactive.")]
+    [Display(Name = "Status")]
+    public string Status { get; set; } = DueBillStatuses.Active;
+
+    [Display(Name = "Created On")]
+    public DateTime? CreatedOn { get; set; }
+
+    [Display(Name = "Created By")]
+    public string? CreatedBy { get; set; }
 }
 
 public class ResetResidentPasswordViewModel
@@ -267,6 +359,68 @@ public static class ResidentResidencyTypes
     public const string Tenant = "Tenant";
 
     public static readonly IReadOnlyList<string> All = new[] { Owner, Tenant };
+}
+
+public static class ResidentBillingStatuses
+{
+    public const string Active = "Active";
+    public const string Suspended = "Suspended";
+    public const string Exempt = "Exempt";
+
+    public static readonly IReadOnlyList<string> All = new[] { Active, Suspended, Exempt };
+}
+
+public class ResidentBillSummaryItem
+{
+    public int Id { get; set; }
+    public string? ResidentNo { get; set; }
+    public DateOnly BillMonth { get; set; }
+    public int BillingYear { get; set; }
+    public int BillingMonthNumber { get; set; }
+    public string BillName { get; set; } = DueBillNames.Maintenance;
+    public string ReferenceNo { get; set; } = string.Empty;
+    public decimal Amount { get; set; }
+    public string Status { get; set; } = string.Empty;
+    public DateOnly DueDate { get; set; }
+    public DateOnly? PaidAt { get; set; }
+    public DateOnly IssueDate { get; set; }
+}
+
+public class GenerateResidentBillsViewModel
+{
+    public string BillingMonth { get; set; } = string.Empty;
+
+    public DateOnly? IssueDate { get; set; }
+
+    public DateOnly? DueDate { get; set; }
+
+    public decimal? LateChargePercent { get; set; }
+
+    public string? SearchQuery { get; set; }
+
+    public IReadOnlyList<GenerateResidentBillRow> Residents { get; set; } = [];
+
+    /// <summary>Must be a mutable list for form model binding of checkbox values.</summary>
+    public List<int> SelectedResidentIds { get; set; } = [];
+
+    public int? LastGeneratedCount { get; set; }
+}
+
+public class GenerateResidentBillRow
+{
+    public int ResidentId { get; set; }
+    public string ResidentName { get; set; } = string.Empty;
+    public string CustomerId { get; set; } = string.Empty;
+    public string? UnitNo { get; set; }
+    public string? Tower { get; set; }
+    public string BillingStatus { get; set; } = ResidentBillingStatuses.Active;
+    public int ActiveDueBillCount { get; set; }
+    public decimal ActiveDueBillTotal { get; set; }
+    public string DueBillSummary { get; set; } = string.Empty;
+    public int AlreadyGeneratedCount { get; set; }
+    public bool CanGenerate => ActiveDueBillCount > 0
+        && !string.Equals(BillingStatus, ResidentBillingStatuses.Exempt, StringComparison.OrdinalIgnoreCase)
+        && AlreadyGeneratedCount < ActiveDueBillCount;
 }
 
 public class ResidentFamilyMemberListItem

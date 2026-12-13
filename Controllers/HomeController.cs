@@ -44,7 +44,7 @@ public class HomeController : Controller
         }
 
         ViewData["ReturnUrl"] = returnUrl;
-        ViewData["Title"] = "Resident Login";
+        ViewData["Title"] = "Residents Portal Login";
         return View("Login", new LoginViewModel());
     }
 
@@ -60,7 +60,7 @@ public class HomeController : Controller
             return RedirectToAction(nameof(Index), new { area = "" });
 
         ViewData["ReturnUrl"] = returnUrl;
-        ViewData["Title"] = "Resident Login";
+        ViewData["Title"] = "Residents Portal Login";
         return View(new LoginViewModel());
     }
 

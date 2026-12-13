@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -19,19 +20,22 @@ public class ResidentsController : Controller
     private readonly AuditLogger _audit;
     private readonly ResidentLookupService _lookup;
     private readonly BusinessTimeZone _timeZone;
+    private readonly MaintenanceBillService _bills;
 
     public ResidentsController(
         ApplicationDbContext db,
         PasswordService passwords,
         AuditLogger audit,
         ResidentLookupService lookup,
-        BusinessTimeZone timeZone)
+        BusinessTimeZone timeZone,
+        MaintenanceBillService bills)
     {
         _db = db;
         _passwords = passwords;
         _audit = audit;
         _lookup = lookup;
         _timeZone = timeZone;
+        _bills = bills;
     }
 
     /// <summary>
@@ -123,6 +127,95 @@ public class ResidentsController : Controller
 
     [HttpGet]
     [AuthorizePermission(StaffPermissions.ResidentsManage)]
+    public async Task<IActionResult> GenerateBills(string? q, CancellationToken cancellationToken)
+    {
+        var model = await BuildGenerateBillsViewModelAsync(q, null, cancellationToken);
+        return View(model);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [AuthorizePermission(StaffPermissions.ResidentsManage)]
+    public async Task<IActionResult> SaveBillingProfile(GenerateResidentBillsViewModel model, CancellationToken cancellationToken)
+    {
+        if (!TryParseBillingMonth(model.BillingMonth, out var month))
+            ModelState.AddModelError(nameof(model.BillingMonth), "Choose a valid billing month.");
+        if (!model.IssueDate.HasValue)
+            ModelState.AddModelError(nameof(model.IssueDate), "Issue date is required.");
+        if (!model.DueDate.HasValue)
+            ModelState.AddModelError(nameof(model.DueDate), "Due date is required.");
+        if (model.IssueDate.HasValue && model.DueDate.HasValue && model.DueDate.Value < model.IssueDate.Value)
+            ModelState.AddModelError(nameof(model.DueDate), "Due date cannot be before the issue date.");
+        if (model.LateChargePercent is < 0 or > 100)
+            ModelState.AddModelError(nameof(model.LateChargePercent), "Late charge must be between 0 and 100.");
+
+        if (!ModelState.IsValid)
+        {
+            var invalid = await BuildGenerateBillsViewModelAsync(model.SearchQuery, model, cancellationToken);
+            return View("GenerateBills", invalid);
+        }
+
+        await _bills.SaveOperatorProfileAsync(
+            month,
+            model.IssueDate!.Value,
+            model.DueDate!.Value,
+            model.LateChargePercent ?? MaintenanceBillCalculator.DefaultLateChargePercent,
+            User.Identity?.Name,
+            cancellationToken);
+
+        TempData["Success"] = $"Operator billing profile saved for {month:MMMM yyyy} (due {model.DueDate:dd MMM yyyy}).";
+        return RedirectToAction(nameof(GenerateBills), new { q = model.SearchQuery });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [AuthorizePermission(StaffPermissions.ResidentsManage)]
+    public async Task<IActionResult> GenerateBills(GenerateResidentBillsViewModel model, CancellationToken cancellationToken)
+    {
+        var selected = (model.SelectedResidentIds ?? []).Distinct().ToList();
+        if (selected.Count == 0)
+            ModelState.AddModelError(string.Empty, "Select at least one resident.");
+
+        // Always use Billing Setup (OperatorBillingProfile) — never free-form dates from this form.
+        var profile = await _bills.GetOrCreateOperatorProfileAsync(cancellationToken);
+
+        if (!ModelState.IsValid)
+        {
+            var invalid = await BuildGenerateBillsViewModelAsync(model.SearchQuery, model, cancellationToken);
+            return View(invalid);
+        }
+
+        var result = await _bills.GenerateFromDueBillsAsync(
+            new DueBillGenerationRequest(
+                selected,
+                profile.BillingMonth,
+                profile.IssueDate,
+                profile.DueDate,
+                profile.LateChargePercent,
+                User.Identity?.Name),
+            cancellationToken);
+
+        await _audit.WriteAsync(
+            User.GetStaffUserType() ?? "Admin",
+            User.GetUserId(),
+            $"Generated Bills rows for {profile.BillingMonth:MMM yyyy}: {result.Created} created, {result.SkippedExisting} already existed, {result.SkippedNoDueBills} residents without due bills",
+            cancellationToken);
+
+        TempData["GeneratedCount"] = result.Created;
+        TempData["Success"] = result.Created == 0
+            ? $"Number of Bills Generated: 0. Nothing new for {profile.BillingMonth:MMMM yyyy}. "
+              + $"{result.SkippedExisting} already existed; {result.SkippedNoDueBills} residents had no active due bills."
+            : $"Number of Bills Generated: {result.Created}. "
+              + $"Saved into Bills for {profile.BillingMonth:MMMM yyyy} "
+              + $"(generation {profile.IssueDate:dd MMM yyyy}, due {profile.DueDate:dd MMM yyyy}). "
+              + (result.SkippedExisting > 0 ? $"Skipped {result.SkippedExisting} already generated. " : "")
+              + $"Total PKR {result.TotalBilled:N2}.";
+
+        return RedirectToAction(nameof(GenerateBills), new { q = model.SearchQuery });
+    }
+
+    [HttpGet]
+    [AuthorizePermission(StaffPermissions.ResidentsManage)]
     public IActionResult Create()
     {
         return View(new CreateResidentViewModel());
@@ -153,12 +246,24 @@ public class ResidentsController : Controller
             return View(model);
         }
 
+        string residentNo;
+        try
+        {
+            residentNo = await ResolveResidentNoAsync(model.ResidentNo, excludeResidentId: null, cancellationToken);
+        }
+        catch (InvalidOperationException)
+        {
+            ModelState.AddModelError(nameof(model.ResidentNo), "This Resident No is already assigned to another resident.");
+            return View(model);
+        }
+
         var userId = User.GetUserId();
         var resident = new Resident
         {
             ResidentName = model.ResidentName.Trim(),
             Username = model.Username.Trim(),
             CustomerId = customerId,
+            ResidentNo = residentNo,
             PasswordHash = _passwords.Hash(model.Password),
             Email = model.Email?.Trim(),
             Mobile = model.Mobile?.Trim(),
@@ -189,7 +294,7 @@ public class ResidentsController : Controller
 
     [HttpGet]
     [AuthorizePermission(StaffPermissions.ResidentsManage)]
-    public async Task<IActionResult> Edit(int id, CancellationToken cancellationToken)
+    public async Task<IActionResult> Edit(int id, string? tab, CancellationToken cancellationToken)
     {
         var resident = await _db.Residents
             .AsNoTracking()
@@ -199,7 +304,11 @@ public class ResidentsController : Controller
         if (resident is null)
             return NotFound();
 
-        return View(ToEditModel(resident));
+        var model = ToEditModel(resident);
+        model.ActiveTab = NormalizeEditTab(tab);
+        await PopulateRecentBillsAsync(model, cancellationToken);
+        await PopulateDueBillsAsync(model, cancellationToken);
+        return View(model);
     }
 
     [HttpPost]
@@ -207,9 +316,12 @@ public class ResidentsController : Controller
     [AuthorizePermission(StaffPermissions.ResidentsManage)]
     public async Task<IActionResult> Edit(EditResidentViewModel model, CancellationToken cancellationToken)
     {
+        model.ActiveTab = NormalizeEditTab(model.ActiveTab);
         if (!ModelState.IsValid)
         {
             await PopulateFamilyMembersAsync(model, cancellationToken);
+            await PopulateRecentBillsAsync(model, cancellationToken);
+            await PopulateDueBillsAsync(model, cancellationToken);
             return View(model);
         }
 
@@ -223,6 +335,8 @@ public class ResidentsController : Controller
         {
             ModelState.AddModelError(nameof(model.Username), "This username is already taken.");
             await PopulateFamilyMembersAsync(model, cancellationToken);
+            await PopulateRecentBillsAsync(model, cancellationToken);
+            await PopulateDueBillsAsync(model, cancellationToken);
             return View(model);
         }
 
@@ -233,6 +347,22 @@ public class ResidentsController : Controller
         {
             ModelState.AddModelError(nameof(model.CustomerId), "This Customer ID is already assigned to another resident.");
             await PopulateFamilyMembersAsync(model, cancellationToken);
+            await PopulateRecentBillsAsync(model, cancellationToken);
+            await PopulateDueBillsAsync(model, cancellationToken);
+            return View(model);
+        }
+
+        string residentNo;
+        try
+        {
+            residentNo = await ResolveResidentNoAsync(model.ResidentNo, model.Uid, cancellationToken);
+        }
+        catch (InvalidOperationException)
+        {
+            ModelState.AddModelError(nameof(model.ResidentNo), "This Resident No is already assigned to another resident.");
+            await PopulateFamilyMembersAsync(model, cancellationToken);
+            await PopulateRecentBillsAsync(model, cancellationToken);
+            await PopulateDueBillsAsync(model, cancellationToken);
             return View(model);
         }
 
@@ -241,6 +371,7 @@ public class ResidentsController : Controller
         resident.ResidentName = model.ResidentName.Trim();
         resident.Username = model.Username.Trim();
         resident.CustomerId = customerId;
+        resident.ResidentNo = residentNo;
         resident.Email = model.Email?.Trim();
         resident.Mobile = model.Mobile?.Trim();
         resident.Mobile2 = model.Mobile2?.Trim();
@@ -255,6 +386,10 @@ public class ResidentsController : Controller
         ApplyTenantFields(resident, model.ResidencyType, model.OwnerName, model.OwnerContact, model.LeaseEndDate);
         resident.Status = model.Status;
         resident.IsActive = model.IsActive;
+        resident.FixedBillingAmount = model.FixedBillingAmount;
+        resident.BillingStatus = string.IsNullOrWhiteSpace(model.BillingStatus)
+            ? ResidentBillingStatuses.Active
+            : model.BillingStatus.Trim();
 
         if (wasActive && !model.IsActive)
             resident.SecurityStamp = Guid.NewGuid().ToString("D").ToLowerInvariant();
@@ -263,7 +398,7 @@ public class ResidentsController : Controller
         await _audit.WriteAsync(User.GetStaffUserType() ?? "Admin", userId, $"Updated resident: {resident.ResidentName} (ID: {resident.Uid})", cancellationToken);
 
         TempData["Success"] = $"Resident {resident.ResidentName} has been updated.";
-        return RedirectToAction(nameof(Index));
+        return RedirectToAction(nameof(Edit), new { id = resident.Uid, tab = model.ActiveTab });
     }
 
     [HttpGet]
@@ -321,7 +456,7 @@ public class ResidentsController : Controller
                 .SelectMany(v => v.Errors)
                 .Select(e => e.ErrorMessage)
                 .Where(m => !string.IsNullOrWhiteSpace(m)));
-            return RedirectToAction(nameof(Edit), new { id = model.ResidentId });
+            return RedirectToAction(nameof(Edit), new { id = model.ResidentId, tab = "family" });
         }
 
         var resident = await _db.Residents.SingleOrDefaultAsync(r => r.Uid == model.ResidentId, cancellationToken);
@@ -344,7 +479,7 @@ public class ResidentsController : Controller
             cancellationToken);
 
         TempData["Success"] = $"Family member {member.FullName} has been added.";
-        return RedirectToAction(nameof(Edit), new { id = resident.Uid });
+        return RedirectToAction(nameof(Edit), new { id = resident.Uid, tab = "family" });
     }
 
     [HttpGet]
@@ -385,7 +520,7 @@ public class ResidentsController : Controller
             cancellationToken);
 
         TempData["Success"] = $"Family member {member.FullName} has been updated.";
-        return RedirectToAction(nameof(Edit), new { id = member.ResidentId });
+        return RedirectToAction(nameof(Edit), new { id = member.ResidentId, tab = "family" });
     }
 
     [HttpPost]
@@ -410,7 +545,156 @@ public class ResidentsController : Controller
             cancellationToken);
 
         TempData["Success"] = $"Family member {name} has been removed.";
-        return RedirectToAction(nameof(Edit), new { id = residentId });
+        return RedirectToAction(nameof(Edit), new { id = residentId, tab = "family" });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [AuthorizePermission(StaffPermissions.ResidentsManage)]
+    public async Task<IActionResult> AddDueBill(ResidentDueBillFormModel model, CancellationToken cancellationToken)
+    {
+        NormalizeDueBillTotals(model);
+        if (!ValidateDueBill(model))
+        {
+            var reason = string.Join(" ", ModelState.Values
+                .SelectMany(v => v.Errors)
+                .Select(e => e.ErrorMessage)
+                .Where(m => !string.IsNullOrWhiteSpace(m)));
+            TempData["DueBillError"] = string.IsNullOrWhiteSpace(reason)
+                ? "Record was not saved. Please check the bill details and try again."
+                : $"Record was not saved. {reason}";
+            return RedirectToAction(nameof(Edit), new { id = model.ResidentId, tab = "billing" });
+        }
+
+        var resident = await _db.Residents.SingleOrDefaultAsync(r => r.Uid == model.ResidentId, cancellationToken);
+        if (resident is null)
+        {
+            TempData["DueBillError"] = "Record was not saved. Resident was not found.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        var duplicate = await _db.ResidentDueBills.AnyAsync(
+            b => b.ResidentId == model.ResidentId && b.BillName == model.BillName, cancellationToken);
+        if (duplicate)
+        {
+            TempData["DueBillError"] = $"Record was not saved. A bill named {model.BillName} already exists for this resident.";
+            return RedirectToAction(nameof(Edit), new { id = model.ResidentId, tab = "billing" });
+        }
+
+        try
+        {
+            var actor = CurrentStaffDisplayName();
+            var bill = new ResidentDueBill
+            {
+                ResidentId = resident.Uid,
+                BillName = model.BillName.Trim(),
+                BillAmount = model.BillAmount ?? 0m,
+                BillDiscount = model.BillDiscount ?? 0m,
+                BillTotal = CalculateDueBillTotal(model.BillAmount, model.BillDiscount),
+                Status = model.Status,
+                CreatedOn = DateTime.UtcNow,
+                CreatedBy = actor
+            };
+
+            _db.ResidentDueBills.Add(bill);
+            await _db.SaveChangesAsync(cancellationToken);
+            await _audit.WriteAsync(
+                User.GetStaffUserType() ?? "Admin",
+                User.GetUserId(),
+                $"Added due bill {bill.BillName} ({bill.BillTotal:N2}) for resident {resident.ResidentName} (ID: {resident.Uid})",
+                cancellationToken);
+
+            TempData["Success"] = $"Record Saved. {bill.BillName} total {bill.BillTotal:N2} has been added.";
+            return RedirectToAction(nameof(Edit), new { id = resident.Uid, tab = "billing" });
+        }
+        catch (Exception)
+        {
+            TempData["DueBillError"] = "Record was not saved. A database error occurred while saving the bill.";
+            return RedirectToAction(nameof(Edit), new { id = model.ResidentId, tab = "billing" });
+        }
+    }
+
+    [HttpGet]
+    [AuthorizePermission(StaffPermissions.ResidentsManage)]
+    public async Task<IActionResult> EditDueBill(int id, CancellationToken cancellationToken)
+    {
+        var bill = await _db.ResidentDueBills
+            .AsNoTracking()
+            .Include(b => b.Resident)
+            .SingleOrDefaultAsync(b => b.Uid == id, cancellationToken);
+        if (bill is null)
+            return NotFound();
+
+        return View(ToDueBillForm(bill));
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [AuthorizePermission(StaffPermissions.ResidentsManage)]
+    public async Task<IActionResult> EditDueBill(ResidentDueBillFormModel model, CancellationToken cancellationToken)
+    {
+        NormalizeDueBillTotals(model);
+        if (!ValidateDueBill(model))
+            return View(model);
+
+        var bill = await _db.ResidentDueBills
+            .Include(b => b.Resident)
+            .SingleOrDefaultAsync(b => b.Uid == model.Uid, cancellationToken);
+        if (bill is null)
+            return NotFound();
+
+        var duplicate = await _db.ResidentDueBills.AnyAsync(
+            b => b.ResidentId == bill.ResidentId && b.Uid != bill.Uid && b.BillName == model.BillName, cancellationToken);
+        if (duplicate)
+        {
+            ModelState.AddModelError(nameof(model.BillName), $"A due bill for {model.BillName} already exists for this resident.");
+            model.ResidentName = bill.Resident.ResidentName;
+            model.ResidentNo = bill.Resident.ResidentNo;
+            return View(model);
+        }
+
+        bill.BillName = model.BillName.Trim();
+        bill.BillAmount = model.BillAmount ?? 0m;
+        bill.BillDiscount = model.BillDiscount ?? 0m;
+        bill.BillTotal = CalculateDueBillTotal(model.BillAmount, model.BillDiscount);
+        bill.Status = model.Status;
+        bill.UpdatedOn = DateTime.UtcNow;
+        bill.UpdatedBy = CurrentStaffDisplayName();
+
+        await _db.SaveChangesAsync(cancellationToken);
+        await _audit.WriteAsync(
+            User.GetStaffUserType() ?? "Admin",
+            User.GetUserId(),
+            $"Updated due bill {bill.BillName} (ID: {bill.Uid}) for resident {bill.Resident.ResidentName}",
+            cancellationToken);
+
+        TempData["Success"] = $"Due bill {bill.BillName} has been updated.";
+        return RedirectToAction(nameof(Edit), new { id = bill.ResidentId, tab = "billing" });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [AuthorizePermission(StaffPermissions.ResidentsManage)]
+    public async Task<IActionResult> DeleteDueBill(int id, int residentId, CancellationToken cancellationToken)
+    {
+        var bill = await _db.ResidentDueBills
+            .Include(b => b.Resident)
+            .SingleOrDefaultAsync(b => b.Uid == id && b.ResidentId == residentId, cancellationToken);
+        if (bill is null)
+            return NotFound();
+
+        var name = bill.BillName;
+        var residentName = bill.Resident.ResidentName;
+        _db.ResidentDueBills.Remove(bill);
+        await _db.SaveChangesAsync(cancellationToken);
+        await _audit.WriteAsync(
+            User.GetStaffUserType() ?? "Admin",
+            User.GetUserId(),
+            $"Removed due bill {name} (ID: {id}) from resident {residentName} (ID: {residentId})",
+            cancellationToken);
+
+        TempData["Success"] = $"Due bill {name} has been removed.";
+        return RedirectToAction(nameof(Edit), new { id = residentId, tab = "billing" });
     }
 
     [HttpGet]
@@ -539,6 +823,235 @@ public class ResidentsController : Controller
         model.FamilyMemberCount = model.FamilyMembers.Count;
     }
 
+    private async Task PopulateRecentBillsAsync(EditResidentViewModel model, CancellationToken cancellationToken)
+    {
+        model.RecentBills = await _db.MaintenanceBills
+            .AsNoTracking()
+            .Where(b => b.ResidentId == model.Uid)
+            .OrderByDescending(b => b.BillMonth)
+            .ThenBy(b => b.BillName)
+            .Select(b => new ResidentBillSummaryItem
+            {
+                Id = b.Id,
+                ResidentNo = b.ResidentNo,
+                BillMonth = b.BillMonth,
+                BillingYear = b.BillingYear,
+                BillingMonthNumber = b.BillingMonthNumber,
+                BillName = b.BillName,
+                ReferenceNo = b.ReferenceNo,
+                Amount = b.Amount,
+                Status = b.Status,
+                DueDate = b.DueDate,
+                PaidAt = b.PaidAt,
+                IssueDate = b.IssueDate
+            })
+            .ToListAsync(cancellationToken);
+    }
+
+    private async Task<GenerateResidentBillsViewModel> BuildGenerateBillsViewModelAsync(
+        string? searchQuery,
+        GenerateResidentBillsViewModel? posted,
+        CancellationToken cancellationToken)
+    {
+        var profile = await _bills.GetOrCreateOperatorProfileAsync(cancellationToken);
+        var month = posted is not null && TryParseBillingMonth(posted.BillingMonth, out var postedMonth)
+            ? postedMonth
+            : profile.BillingMonth;
+
+        var query = _db.Residents.AsNoTracking().Where(r => r.IsActive);
+        if (!string.IsNullOrWhiteSpace(searchQuery))
+        {
+            var term = searchQuery.Trim().ToLower();
+            query = query.Where(r =>
+                r.ResidentName.ToLower().Contains(term) ||
+                r.CustomerId.ToLower().Contains(term) ||
+                r.Username.ToLower().Contains(term) ||
+                (r.UnitNo != null && r.UnitNo.ToLower().Contains(term)) ||
+                (r.Mobile != null && r.Mobile.Contains(term)));
+        }
+
+        var residents = await query
+            .OrderBy(r => r.ResidentName)
+            .Select(r => new
+            {
+                r.Uid,
+                r.ResidentName,
+                r.CustomerId,
+                r.UnitNo,
+                r.Tower,
+                r.BillingStatus
+            })
+            .ToListAsync(cancellationToken);
+
+        var residentIds = residents.Select(r => r.Uid).ToList();
+
+        var dueBills = await _db.ResidentDueBills.AsNoTracking()
+            .Where(b => residentIds.Contains(b.ResidentId) && b.Status == DueBillStatuses.Active)
+            .Select(b => new { b.ResidentId, b.BillName, b.BillTotal })
+            .ToListAsync(cancellationToken);
+
+        var generated = await _db.MaintenanceBills.AsNoTracking()
+            .Where(b => b.BillMonth == month && residentIds.Contains(b.ResidentId))
+            .Select(b => new { b.ResidentId, b.BillName })
+            .ToListAsync(cancellationToken);
+
+        var dueByResident = dueBills.GroupBy(b => b.ResidentId).ToDictionary(g => g.Key, g => g.ToList());
+        var generatedByResident = generated.GroupBy(b => b.ResidentId)
+            .ToDictionary(g => g.Key, g => g.Select(x => x.BillName).ToHashSet(StringComparer.OrdinalIgnoreCase));
+
+        var rows = residents.Select(r =>
+        {
+            dueByResident.TryGetValue(r.Uid, out var templates);
+            templates ??= [];
+            generatedByResident.TryGetValue(r.Uid, out var already);
+            already ??= new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var alreadyCount = templates.Count(t => already.Contains(t.BillName));
+
+            return new GenerateResidentBillRow
+            {
+                ResidentId = r.Uid,
+                ResidentName = r.ResidentName,
+                CustomerId = r.CustomerId,
+                UnitNo = r.UnitNo,
+                Tower = r.Tower,
+                BillingStatus = r.BillingStatus,
+                ActiveDueBillCount = templates.Count,
+                ActiveDueBillTotal = templates.Sum(t => t.BillTotal),
+                DueBillSummary = templates.Count == 0
+                    ? "—"
+                    : string.Join(", ", templates.Select(t => $"{t.BillName} ({t.BillTotal:N0})")),
+                AlreadyGeneratedCount = alreadyCount
+            };
+        }).ToList();
+
+        return new GenerateResidentBillsViewModel
+        {
+            BillingMonth = month.ToString("yyyy-MM", CultureInfo.InvariantCulture),
+            IssueDate = posted?.IssueDate ?? profile.IssueDate,
+            DueDate = posted?.DueDate ?? profile.DueDate,
+            LateChargePercent = posted?.LateChargePercent ?? profile.LateChargePercent,
+            SearchQuery = searchQuery,
+            Residents = rows,
+            SelectedResidentIds = posted?.SelectedResidentIds?.ToList() ?? []
+        };
+    }
+
+    private static bool TryParseBillingMonth(string? value, out DateOnly month) =>
+        MaintenanceBillCalculator.TryParseMonth(value, out month);
+
+    private async Task PopulateDueBillsAsync(EditResidentViewModel model, CancellationToken cancellationToken)
+    {
+        var bills = await _db.ResidentDueBills
+            .AsNoTracking()
+            .Where(b => b.ResidentId == model.Uid)
+            .OrderBy(b => b.BillName)
+            .ToListAsync(cancellationToken);
+        model.DueBills = bills.Select(ResidentDueBillListItem.FromEntity).ToList();
+    }
+
+    private static string NormalizeEditTab(string? tab) =>
+        string.Equals(tab, "family", StringComparison.OrdinalIgnoreCase) ? "family"
+        : string.Equals(tab, "billing", StringComparison.OrdinalIgnoreCase) ? "billing"
+        : string.Equals(tab, "services", StringComparison.OrdinalIgnoreCase) ? "services"
+        : "details";
+
+    private async Task<string> ResolveResidentNoAsync(string? residentNo, int? excludeResidentId, CancellationToken cancellationToken)
+    {
+        if (!string.IsNullOrWhiteSpace(residentNo))
+        {
+            var value = residentNo.Trim().ToUpperInvariant();
+            if (!await EnsureResidentNoAvailableAsync(value, excludeResidentId, cancellationToken))
+                throw new InvalidOperationException("Resident No is already assigned.");
+            return value;
+        }
+
+        return await AllocateNextResidentNoAsync(excludeResidentId, cancellationToken);
+    }
+
+    private async Task<string> AllocateNextResidentNoAsync(int? excludeResidentId, CancellationToken cancellationToken)
+    {
+        var query = _db.Residents.AsNoTracking().Where(r => r.ResidentNo != null);
+        if (excludeResidentId is int id)
+            query = query.Where(r => r.Uid != id);
+
+        var numbers = await query.Select(r => r.ResidentNo!).ToListAsync(cancellationToken);
+        var maxSeq = numbers
+            .Select(ResidentNoFormatter.TryParseSequence)
+            .Where(v => v.HasValue)
+            .Select(v => v!.Value)
+            .DefaultIfEmpty(0)
+            .Max();
+
+        var next = maxSeq + 1;
+        while (numbers.Any(n => string.Equals(n, ResidentNoFormatter.Format(next), StringComparison.OrdinalIgnoreCase)))
+            next++;
+
+        return ResidentNoFormatter.Format(next);
+    }
+
+    private async Task<bool> EnsureResidentNoAvailableAsync(string residentNo, int? excludeResidentId, CancellationToken cancellationToken)
+    {
+        var query = _db.Residents.AsNoTracking()
+            .Where(r => r.ResidentNo != null && r.ResidentNo.ToLower() == residentNo.ToLower());
+        if (excludeResidentId is int id)
+            query = query.Where(r => r.Uid != id);
+        return !await query.AnyAsync(cancellationToken);
+    }
+
+    private static decimal CalculateDueBillTotal(decimal? amount, decimal? discount)
+    {
+        var billAmount = amount ?? 0m;
+        var billDiscount = discount ?? 0m;
+        var total = billAmount - billDiscount;
+        return total < 0 ? 0 : total;
+    }
+
+    private static void NormalizeDueBillTotals(ResidentDueBillFormModel model)
+    {
+        model.BillDiscount ??= 0m;
+        model.BillTotal = CalculateDueBillTotal(model.BillAmount, model.BillDiscount);
+    }
+
+    private bool ValidateDueBill(ResidentDueBillFormModel model)
+    {
+        if (string.IsNullOrWhiteSpace(model.BillName) || !DueBillNames.All.Contains(model.BillName))
+            ModelState.AddModelError(nameof(model.BillName), "Select a valid bill name.");
+
+        if (model.BillAmount is null)
+            ModelState.AddModelError(nameof(model.BillAmount), "Bill amount is required.");
+        else if (model.BillAmount < 0)
+            ModelState.AddModelError(nameof(model.BillAmount), "Bill amount must be zero or greater.");
+
+        if ((model.BillDiscount ?? 0m) < 0)
+            ModelState.AddModelError(nameof(model.BillDiscount), "Discount must be zero or greater.");
+
+        if ((model.BillDiscount ?? 0m) > (model.BillAmount ?? 0m))
+            ModelState.AddModelError(nameof(model.BillDiscount), "Discount cannot exceed bill amount.");
+
+        if (string.IsNullOrWhiteSpace(model.Status) || !DueBillStatuses.All.Contains(model.Status))
+            ModelState.AddModelError(nameof(model.Status), "Select Active or Inactive status.");
+
+        return ModelState.IsValid;
+    }
+
+    private string CurrentStaffDisplayName() =>
+        User.Identity?.Name?.Trim() is { Length: > 0 } name ? name : "Staff";
+
+    private static ResidentDueBillFormModel ToDueBillForm(ResidentDueBill bill) => new()
+    {
+        Uid = bill.Uid,
+        ResidentId = bill.ResidentId,
+        ResidentName = bill.Resident.ResidentName,
+        ResidentNo = bill.Resident.ResidentNo,
+        BillName = bill.BillName,
+        BillAmount = bill.BillAmount,
+        BillDiscount = bill.BillDiscount,
+        BillTotal = bill.BillTotal,
+        Status = bill.Status,
+        CreatedOn = bill.CreatedOn,
+        CreatedBy = bill.CreatedBy
+    };
+
     private static EditResidentViewModel ToEditModel(Resident resident)
     {
         var family = (resident.FamilyMembers ?? [])
@@ -552,6 +1065,7 @@ public class ResidentsController : Controller
             ResidentName = resident.ResidentName,
             Username = resident.Username,
             CustomerId = resident.CustomerId,
+            ResidentNo = resident.ResidentNo,
             Email = resident.Email,
             Mobile = resident.Mobile,
             Mobile2 = resident.Mobile2,
@@ -568,6 +1082,10 @@ public class ResidentsController : Controller
             LeaseEndDate = resident.LeaseEndDate,
             Status = resident.Status,
             IsActive = resident.IsActive,
+            FixedBillingAmount = resident.FixedBillingAmount,
+            BillingStatus = string.IsNullOrWhiteSpace(resident.BillingStatus)
+                ? ResidentBillingStatuses.Active
+                : resident.BillingStatus,
             FamilyMemberCount = family.Count,
             FamilyMembers = family
         };

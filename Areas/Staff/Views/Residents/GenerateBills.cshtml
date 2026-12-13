@@ -1,0 +1,204 @@
+@using System.Globalization
+@model GenerateResidentBillsViewModel
+@{
+    ViewData["Title"] = "Generate Bills";
+    var selected = new HashSet<int>(Model.SelectedResidentIds ?? []);
+    var inv = CultureInfo.InvariantCulture;
+    var periodLabel = MaintenanceBillCalculator.TryParseMonth(Model.BillingMonth, out var billingPeriod)
+        ? billingPeriod.ToString("MMMM yyyy", inv)
+        : Model.BillingMonth;
+    var eligibleCount = Model.Residents.Count(r => r.CanGenerate);
+    int? generatedCount = TempData["GeneratedCount"] is null
+        ? null
+        : Convert.ToInt32(TempData["GeneratedCount"], CultureInfo.InvariantCulture);
+}
+
+<div class="page-header page-header-compact">
+    <div>
+        <h1 class="page-heading">Generate Bills</h1>
+        <p class="page-subtitle">Select residents and generate payment bills from their attached due bills.</p>
+    </div>
+    <a class="btn btn-outline-portal" asp-area="Staff" asp-controller="Residents" asp-action="Index">Back to Residents</a>
+</div>
+
+@if (generatedCount.HasValue)
+{
+    <div class="alert @(generatedCount.Value > 0 ? "alert-success" : "alert-warning")" role="status">
+        <strong>Number of Bills Generated: @generatedCount.Value</strong>
+        @if (TempData["Success"] is string successDetail)
+        {
+            <div class="mt-1">@successDetail</div>
+        }
+    </div>
+}
+else if (TempData["Success"] is string successMsg)
+{
+    <div class="alert alert-success" role="status">@successMsg</div>
+}
+
+<section class="card portal-card mb-3">
+    <div class="card-body py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div>
+            <h2 class="h6 mb-1">Billing setup in use</h2>
+            <p class="page-meta mb-0" aria-label="Billing setup">
+                <span>Period <strong>@periodLabel</strong></span>
+                <span class="page-meta-sep" aria-hidden="true">·</span>
+                <span>Generation <strong>@Model.IssueDate?.ToString("dd MMM yyyy", inv)</strong></span>
+                <span class="page-meta-sep" aria-hidden="true">·</span>
+                <span>Due <strong>@Model.DueDate?.ToString("dd MMM yyyy", inv)</strong></span>
+            </p>
+        </div>
+        <a class="btn btn-outline-secondary btn-sm" asp-area="Staff" asp-controller="BillingSetup" asp-action="Index">
+            <i class="bi bi-calendar2-check me-1" aria-hidden="true"></i> Edit Billing Setup
+        </a>
+    </div>
+</section>
+
+<form method="get" class="row g-2 mb-3" asp-area="Staff" asp-controller="Residents" asp-action="GenerateBills">
+    <div class="col-md-8">
+        <input type="search" name="q" value="@Model.SearchQuery" class="form-control"
+               placeholder="Search name, customer ID, unit, or mobile..." />
+    </div>
+    <div class="col-md-4 d-flex gap-2">
+        <button type="submit" class="btn btn-portal btn-admin">Search</button>
+        <a class="btn btn-outline-secondary" asp-area="Staff" asp-controller="Residents" asp-action="GenerateBills">Clear</a>
+    </div>
+</form>
+
+<form asp-area="Staff" asp-controller="Residents" asp-action="GenerateBills" method="post" id="generate-due-bills-form">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="SearchQuery" value="@Model.SearchQuery" />
+
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+    <section class="card portal-card">
+        <div class="card-body">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <p class="mb-0 text-secondary small">
+                    Uses Billing Setup for month, year, generation date and due date.
+                    Tick residents below (@eligibleCount eligible), then generate into the <strong>Bills</strong> table.
+                </p>
+                <button type="submit" class="btn btn-portal btn-admin" id="generate-selected-btn" @(eligibleCount == 0 ? "disabled" : null)>
+                    <i class="bi bi-receipt-cutoff me-1" aria-hidden="true"></i> Generate selected
+                </button>
+            </div>
+
+            @if (Model.Residents.Any())
+            {
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th scope="col" style="width:2.5rem">
+                                    <input type="checkbox" class="form-check-input" id="select-all-residents"
+                                           title="Select all eligible" aria-label="Select all eligible"
+                                           @(eligibleCount > 0 ? "checked" : null)
+                                           @(eligibleCount == 0 ? "disabled" : null) />
+                                </th>
+                                <th scope="col">Resident</th>
+                                <th scope="col" class="col-optional-tablet">Customer ID</th>
+                                <th scope="col">Unit</th>
+                                <th scope="col">Active due bills</th>
+                                <th scope="col" class="text-end">Total</th>
+                                <th scope="col" class="text-end">Already generated</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var row in Model.Residents)
+                            {
+                                var isChecked = row.CanGenerate && (selected.Count == 0 || selected.Contains(row.ResidentId));
+                                <tr class="@(!row.CanGenerate ? "table-secondary" : null)">
+                                    <td>
+                                        @if (row.CanGenerate)
+                                        {
+                                            <input type="checkbox"
+                                                   class="form-check-input js-resident-check"
+                                                   name="SelectedResidentIds"
+                                                   value="@row.ResidentId"
+                                                   @(isChecked ? "checked=\"checked\"" : null) />
+                                        }
+                                        else
+                                        {
+                                            <input type="checkbox" class="form-check-input" disabled
+                                                   title="@(row.ActiveDueBillCount == 0 ? "No active due bills" : "All due bills already generated for this period")" />
+                                        }
+                                    </td>
+                                    <td>
+                                        <a asp-area="Staff" asp-controller="Residents" asp-action="Edit" asp-route-id="@row.ResidentId" asp-route-tab="billing">
+                                            @row.ResidentName
+                                        </a>
+                                        @if (string.Equals(row.BillingStatus, ResidentBillingStatuses.Exempt, StringComparison.OrdinalIgnoreCase))
+                                        {
+                                            <span class="badge text-bg-secondary ms-1">Exempt</span>
+                                        }
+                                    </td>
+                                    <td class="col-optional-tablet">@row.CustomerId</td>
+                                    <td>
+                                        @(row.UnitNo ?? "—")
+                                        @if (!string.IsNullOrWhiteSpace(row.Tower))
+                                        {
+                                            <br /><small class="text-secondary">@TowerDisplay.Format(row.Tower)</small>
+                                        }
+                                    </td>
+                                    <td>
+                                        <strong>@row.ActiveDueBillCount</strong>
+                                        <div class="small text-secondary">@row.DueBillSummary</div>
+                                    </td>
+                                    <td class="text-end">@row.ActiveDueBillTotal.ToString("N2")</td>
+                                    <td class="text-end">@row.AlreadyGeneratedCount / @row.ActiveDueBillCount</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                @if (eligibleCount == 0)
+                {
+                    <p class="text-warning small mt-3 mb-0">
+                        No residents are eligible right now. Add active due bills on the resident’s Services Availing tab,
+                        or change Billing Setup to a period that has not been generated yet.
+                    </p>
+                }
+            }
+            else
+            {
+                <p class="text-secondary mb-0">No active residents found.</p>
+            }
+        </div>
+    </section>
+</form>
+
+@section Scripts {
+    <script>
+        (function () {
+            var all = document.getElementById('select-all-residents');
+            var checks = Array.prototype.slice.call(document.querySelectorAll('.js-resident-check'));
+            function syncSelectAll() {
+                if (!all || checks.length === 0) return;
+                all.checked = checks.every(function (c) { return c.checked; });
+                all.indeterminate = !all.checked && checks.some(function (c) { return c.checked; });
+            }
+            if (all) {
+                all.addEventListener('change', function () {
+                    checks.forEach(function (c) { c.checked = all.checked; });
+                });
+            }
+            checks.forEach(function (c) {
+                c.addEventListener('change', syncSelectAll);
+            });
+            syncSelectAll();
+
+            var form = document.getElementById('generate-due-bills-form');
+            if (form) {
+                form.addEventListener('submit', function (e) {
+                    var any = checks.some(function (c) { return c.checked; });
+                    if (!any) {
+                        e.preventDefault();
+                        alert(checks.length === 0
+                            ? 'No eligible residents to generate. Add due bills or change Billing Setup period.'
+                            : 'Select at least one resident.');
+                    }
+                });
+            }
+        })();
+    </script>
+}

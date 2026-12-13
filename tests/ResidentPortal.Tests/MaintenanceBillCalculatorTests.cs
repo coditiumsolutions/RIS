@@ -45,10 +45,10 @@ public class MaintenanceBillCalculatorTests
     }
 
     [Fact]
-    public void ReferenceNo_uses_customer_id_and_month()
+    public void ReferenceNo_uses_customer_id_month_and_bill_name()
     {
-        Assert.Equal("RIS-DEMO-RES-002-202611", MaintenanceBillCalculator.ReferenceNo("DEMO-RES-002", new DateOnly(2026, 11, 1)));
-        Assert.Equal("RIS-AB12-202601", MaintenanceBillCalculator.ReferenceNo("AB 12!", new DateOnly(2026, 1, 1)));
+        Assert.Equal("RIS-DEMO-RES-002-202611-Maintenance", MaintenanceBillCalculator.ReferenceNo("DEMO-RES-002", new DateOnly(2026, 11, 1)));
+        Assert.Equal("RIS-AB12-202601-Electricity", MaintenanceBillCalculator.ReferenceNo("AB 12!", new DateOnly(2026, 1, 1), "Electricity"));
     }
 
     [Fact]

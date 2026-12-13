@@ -2,17 +2,37 @@
 @inject Microsoft.Extensions.Configuration.IConfiguration Configuration
 @{
     var enabled = Configuration.GetValue("DemoLogin:Enabled", true);
-    var username = enabled ? Configuration[$"DemoLogin:{Model}:Username"] : null;
-    var password = enabled ? Configuration[$"DemoLogin:{Model}:Password"] : null;
+    // Use a complete credential pair (username + password from the same source).
+    string? username = null;
+    string? password = null;
+    if (enabled)
+    {
+        var seedUser = Configuration[$"Seed:{Model}Username"];
+        var seedPass = Configuration[$"Seed:{Model}Password"];
+        var demoUser = Configuration[$"DemoLogin:{Model}:Username"];
+        var demoPass = Configuration[$"DemoLogin:{Model}:Password"];
+
+        if (!string.IsNullOrWhiteSpace(demoUser) && !string.IsNullOrWhiteSpace(demoPass))
+        {
+            username = demoUser;
+            password = demoPass;
+        }
+        else if (!string.IsNullOrWhiteSpace(seedUser) && !string.IsNullOrWhiteSpace(seedPass))
+        {
+            username = seedUser;
+            password = seedPass;
+        }
+    }
 }
 @if (enabled && !string.IsNullOrWhiteSpace(username) && !string.IsNullOrWhiteSpace(password))
 {
     <button type="button"
             class="btn btn-outline-secondary btn-sm w-100 mt-3 js-fill-demo-credentials"
-            id="fill-demo-credentials"
             data-demo-username="@username"
             data-demo-password="@password">
-        Fill test credentials
+        Fill @Model test credentials
     </button>
-    <script src="~/js/demo-login.js" asp-append-version="true"></script>
+    <p class="text-secondary small mt-2 mb-0 text-center">
+        Fills the demo username and password for local testing. It does not sign you in automatically.
+    </p>
 }

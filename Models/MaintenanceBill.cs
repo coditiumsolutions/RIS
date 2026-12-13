@@ -6,17 +6,35 @@ public static class BillStatuses
     public const string Paid = "Paid";
 }
 
-/// <summary>One monthly maintenance bill for one resident. BillMonth is always the first day of the month.</summary>
+/// <summary>
+/// One payment bill row in dbo.Bills for a resident and bill type (Maintenance, Electricity, …).
+/// BillMonth is always the first day of the billing month; BillingYear / BillingMonthNumber mirror it.
+/// </summary>
 public class MaintenanceBill
 {
     public int Id { get; set; }
 
     public int ResidentId { get; set; }
 
+    /// <summary>Resident number snapshot at generation time.</summary>
+    public string? ResidentNo { get; set; }
+
     public DateOnly BillMonth { get; set; }
+
+    public int BillingYear { get; set; }
+
+    /// <summary>Calendar month 1–12 for the billing period.</summary>
+    public int BillingMonthNumber { get; set; }
+
+    /// <summary>Bill type label, usually matching <see cref="ResidentDueBill.BillName"/>.</summary>
+    public string BillName { get; set; } = DueBillNames.Maintenance;
+
+    /// <summary>Source due-bill template when generated from resident due bills.</summary>
+    public int? DueBillId { get; set; }
 
     public string ReferenceNo { get; set; } = string.Empty;
 
+    /// <summary>Generation / issue date from Billing Setup.</summary>
     public DateOnly IssueDate { get; set; }
 
     public DateOnly DueDate { get; set; }
@@ -31,10 +49,12 @@ public class MaintenanceBill
 
     public decimal TotalAfterDue { get; set; }
 
+    /// <summary>Payment status: Unpaid or Paid.</summary>
     public string Status { get; set; } = BillStatuses.Unpaid;
 
     public decimal? PaidAmount { get; set; }
 
+    /// <summary>Payment date when marked paid.</summary>
     public DateOnly? PaidAt { get; set; }
 
     public string? PaidRemarks { get; set; }
@@ -54,4 +74,12 @@ public class MaintenanceBill
 
     /// <summary>Display status: Paid, Overdue (unpaid past due date) or Unpaid.</summary>
     public string DisplayStatus(DateOnly today) => IsPaid ? BillStatuses.Paid : IsOverdue(today) ? "Overdue" : BillStatuses.Unpaid;
+
+    public void ApplyBillingPeriod(DateOnly billMonth)
+    {
+        var month = new DateOnly(billMonth.Year, billMonth.Month, 1);
+        BillMonth = month;
+        BillingYear = month.Year;
+        BillingMonthNumber = month.Month;
+    }
 }

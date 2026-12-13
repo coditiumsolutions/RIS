@@ -1,6 +1,11 @@
 @model EditResidentViewModel
 @{
     ViewData["Title"] = "Edit Resident";
+    var activeTab = string.IsNullOrWhiteSpace(Model.ActiveTab) ? "details" : Model.ActiveTab;
+    var openEdit = !ViewData.ModelState.IsValid;
+    var flashSuccess = TempData["Success"] as string;
+    var flashDueBillError = TempData["DueBillError"] as string;
+    string Text(string? value) => string.IsNullOrWhiteSpace(value) ? "—" : value!;
 }
 
 <div class="page-header">
@@ -8,293 +13,727 @@
         <h1 class="page-heading">Edit Resident</h1>
         <p class="page-subtitle">@Model.ResidentName</p>
     </div>
-    <a class="btn btn-portal btn-admin" asp-area="Staff" asp-controller="Residents" asp-action="PrintCards" asp-route-id="@Model.Uid"
-       target="_blank" rel="noopener">
-        <i class="bi bi-printer me-1" aria-hidden="true"></i> Print Card
-    </a>
+    <div class="d-flex flex-wrap gap-2">
+        <button type="button" class="btn btn-outline-secondary" id="resident-edit-toggle" data-edit-toggle>
+            <i class="bi bi-pencil me-1" aria-hidden="true"></i>
+            <span data-edit-toggle-label>@(openEdit ? "Read mode" : "Edit")</span>
+        </button>
+        <a class="btn btn-portal btn-admin" asp-area="Staff" asp-controller="Residents" asp-action="PrintCards" asp-route-id="@Model.Uid"
+           target="_blank" rel="noopener">
+            <i class="bi bi-printer me-1" aria-hidden="true"></i> Print Card
+        </a>
+    </div>
 </div>
 
-<div class="row">
-    <div class="col-lg-8">
-        <section class="card portal-card">
-            <div class="card-body">
-                <form asp-area="Staff" asp-controller="Residents" asp-action="Edit" method="post" novalidate>
-                    <input type="hidden" asp-for="Uid" />
-                    <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+@if (!string.IsNullOrWhiteSpace(flashSuccess) && activeTab != "billing")
+{
+    <div class="alert alert-success" role="status">@flashSuccess</div>
+}
+@if (!string.IsNullOrWhiteSpace(flashDueBillError) && activeTab != "billing")
+{
+    <div class="alert alert-danger" role="alert">@flashDueBillError</div>
+}
 
-                    <h2 class="h6 text-secondary mb-3">Account Information</h2>
-                    <div class="row g-3">
-                        <div class="col-md-6">
-                            <label asp-for="ResidentName" class="form-label"></label>
-                            <input asp-for="ResidentName" class="form-control" />
-                            <span asp-validation-for="ResidentName" class="text-danger small"></span>
+<ul class="nav nav-tabs resident-edit-tabs mb-3" role="tablist">
+    <li class="nav-item" role="presentation">
+        <button class="nav-link @(activeTab == "details" ? "active" : null)" id="tab-details-btn" data-bs-toggle="tab"
+                data-bs-target="#tab-details" type="button" role="tab" aria-controls="tab-details"
+                aria-selected="@(activeTab == "details" ? "true" : "false")">Resident Details</button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link @(activeTab == "family" ? "active" : null)" id="tab-family-btn" data-bs-toggle="tab"
+                data-bs-target="#tab-family" type="button" role="tab" aria-controls="tab-family"
+                aria-selected="@(activeTab == "family" ? "true" : "false")">Family Details</button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link @(activeTab == "billing" ? "active" : null)" id="tab-billing-btn" data-bs-toggle="tab"
+                data-bs-target="#tab-billing" type="button" role="tab" aria-controls="tab-billing"
+                aria-selected="@(activeTab == "billing" ? "true" : "false")">Services Availing</button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link @(activeTab == "services" ? "active" : null)" id="tab-services-btn" data-bs-toggle="tab"
+                data-bs-target="#tab-services" type="button" role="tab" aria-controls="tab-services"
+                aria-selected="@(activeTab == "services" ? "true" : "false")">Services Bills</button>
+    </li>
+</ul>
+
+<input type="hidden" id="ActiveTab" value="@activeTab" />
+
+<div class="tab-content">
+    <div class="tab-pane fade @(activeTab == "details" ? "show active" : null)" id="tab-details" role="tabpanel" aria-labelledby="tab-details-btn">
+        <form asp-area="Staff" asp-controller="Residents" asp-action="Edit" method="post" novalidate
+              id="resident-edit-form"
+              class="resident-edit-form@(openEdit ? " is-editing" : " is-readonly")"
+              data-resident-edit-form
+              data-initial-mode="@(openEdit ? "edit" : "read")">
+            <input type="hidden" asp-for="Uid" />
+            <input type="hidden" name="ActiveTab" value="@activeTab" data-active-tab-field />
+            <input type="hidden" asp-for="FixedBillingAmount" />
+            <input type="hidden" asp-for="BillingStatus" />
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+            <section class="card portal-card">
+                <div class="card-body">
+                    <div class="resident-form-grid">
+                        <div class="resident-form-row">
+                            <label asp-for="ResidentName"></label>
+                            <div class="resident-form-field">
+                                <span class="resident-form-value">@Text(Model.ResidentName)</span>
+                                <div class="resident-form-editor">
+                                    <input asp-for="ResidentName" class="form-control" />
+                                    <span asp-validation-for="ResidentName" class="text-danger small"></span>
+                                </div>
+                            </div>
+                            <label asp-for="Username"></label>
+                            <div class="resident-form-field">
+                                <span class="resident-form-value">@Text(Model.Username)</span>
+                                <div class="resident-form-editor">
+                                    <input asp-for="Username" class="form-control" />
+                                    <span asp-validation-for="Username" class="text-danger small"></span>
+                                </div>
+                            </div>
                         </div>
-                        <div class="col-md-6">
-                            <label asp-for="Username" class="form-label"></label>
-                            <input asp-for="Username" class="form-control" />
-                            <span asp-validation-for="Username" class="text-danger small"></span>
+
+                        <div class="resident-form-row">
+                            <label asp-for="CustomerId"></label>
+                            <div class="resident-form-field">
+                                <span class="resident-form-value">@Text(Model.CustomerId)</span>
+                                <div class="resident-form-editor">
+                                    <input asp-for="CustomerId" class="form-control" autocomplete="off" maxlength="50" />
+                                    <span asp-validation-for="CustomerId" class="text-danger small"></span>
+                                </div>
+                            </div>
+                            <label asp-for="ResidentNo"></label>
+                            <div class="resident-form-field">
+                                <span class="resident-form-value">@Text(Model.ResidentNo)</span>
+                                <div class="resident-form-editor">
+                                    <input asp-for="ResidentNo" class="form-control" autocomplete="off" maxlength="50" placeholder="e.g. RES0001" />
+                                    <span asp-validation-for="ResidentNo" class="text-danger small"></span>
+                                </div>
+                            </div>
                         </div>
-                        <div class="col-md-6">
-                            <label asp-for="CustomerId" class="form-label"></label>
-                            <input asp-for="CustomerId" class="form-control" autocomplete="off" maxlength="50" />
-                            <div class="form-text">Required. Letters, numbers, hyphens, and underscores only.</div>
-                            <span asp-validation-for="CustomerId" class="text-danger small"></span>
+
+                        <div class="resident-form-row">
+                            <label asp-for="Email"></label>
+                            <div class="resident-form-field">
+                                <span class="resident-form-value">@Text(Model.Email)</span>
+                                <div class="resident-form-editor">
+                                    <input asp-for="Email" class="form-control" type="email" />
+                                    <span asp-validation-for="Email" class="text-danger small"></span>
+                                </div>
+                            </div>
+                            <span class="resident-form-spacer" aria-hidden="true"></span>
+                            <div class="resident-form-field"></div>
                         </div>
-                        <div class="col-md-6">
-                            <label asp-for="Email" class="form-label"></label>
-                            <input asp-for="Email" class="form-control" type="email" />
-                            <span asp-validation-for="Email" class="text-danger small"></span>
+
+                        <div class="resident-form-row">
+                            <label asp-for="Mobile"></label>
+                            <div class="resident-form-field">
+                                <span class="resident-form-value">@Text(Model.Mobile)</span>
+                                <div class="resident-form-editor">
+                                    <input asp-for="Mobile" class="form-control" type="tel" placeholder="03XXXXXXXXX" />
+                                    <span asp-validation-for="Mobile" class="text-danger small"></span>
+                                </div>
+                            </div>
+                            <label asp-for="Mobile2"></label>
+                            <div class="resident-form-field">
+                                <span class="resident-form-value">@Text(Model.Mobile2)</span>
+                                <div class="resident-form-editor">
+                                    <input asp-for="Mobile2" class="form-control" type="tel" />
+                                    <span asp-validation-for="Mobile2" class="text-danger small"></span>
+                                </div>
+                            </div>
                         </div>
-                        <div class="col-md-6">
-                            <div class="form-check mt-4">
-                                <input asp-for="IsActive" class="form-check-input" type="checkbox" />
-                                <label asp-for="IsActive" class="form-check-label"></label>
+
+                        <div class="resident-form-row">
+                            <label asp-for="UnitNo"></label>
+                            <div class="resident-form-field">
+                                <span class="resident-form-value">@Text(Model.UnitNo)</span>
+                                <div class="resident-form-editor">
+                                    <input asp-for="UnitNo" class="form-control" />
+                                    <span asp-validation-for="UnitNo" class="text-danger small"></span>
+                                </div>
+                            </div>
+                            <label asp-for="Tower"></label>
+                            <div class="resident-form-field">
+                                <span class="resident-form-value">@Text(Model.Tower)</span>
+                                <div class="resident-form-editor">
+                                    <input asp-for="Tower" class="form-control" />
+                                    <span asp-validation-for="Tower" class="text-danger small"></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="resident-form-row">
+                            <label asp-for="Block"></label>
+                            <div class="resident-form-field">
+                                <span class="resident-form-value">@Text(Model.Block)</span>
+                                <div class="resident-form-editor">
+                                    <input asp-for="Block" class="form-control" />
+                                    <span asp-validation-for="Block" class="text-danger small"></span>
+                                </div>
+                            </div>
+                            <label asp-for="Floor"></label>
+                            <div class="resident-form-field">
+                                <span class="resident-form-value">@Text(Model.Floor)</span>
+                                <div class="resident-form-editor">
+                                    <input asp-for="Floor" class="form-control" />
+                                    <span asp-validation-for="Floor" class="text-danger small"></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="resident-form-row">
+                            <label asp-for="Street"></label>
+                            <div class="resident-form-field">
+                                <span class="resident-form-value">@Text(Model.Street)</span>
+                                <div class="resident-form-editor">
+                                    <input asp-for="Street" class="form-control" />
+                                    <span asp-validation-for="Street" class="text-danger small"></span>
+                                </div>
+                            </div>
+                            <label asp-for="MoveInDate"></label>
+                            <div class="resident-form-field">
+                                <span class="resident-form-value">@(Model.MoveInDate?.ToString("dd MMM yyyy") ?? "—")</span>
+                                <div class="resident-form-editor">
+                                    <input asp-for="MoveInDate" class="form-control" type="date" />
+                                    <span asp-validation-for="MoveInDate" class="text-danger small"></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="resident-form-row">
+                            <label asp-for="Occupancy"></label>
+                            <div class="resident-form-field">
+                                <span class="resident-form-value">@Text(Model.Occupancy)</span>
+                                <div class="resident-form-editor">
+                                    <select asp-for="Occupancy" class="form-select" asp-items="@(new SelectList(ResidentOccupancies.All))"></select>
+                                    <span asp-validation-for="Occupancy" class="text-danger small"></span>
+                                </div>
+                            </div>
+                            <label asp-for="ResidencyType"></label>
+                            <div class="resident-form-field">
+                                <span class="resident-form-value">@Text(Model.ResidencyType)</span>
+                                <div class="resident-form-editor">
+                                    <select asp-for="ResidencyType" class="form-select" asp-items="@(new SelectList(ResidentResidencyTypes.All))"></select>
+                                    <span asp-validation-for="ResidencyType" class="text-danger small"></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="resident-form-row">
+                            <label asp-for="Status"></label>
+                            <div class="resident-form-field">
+                                <span class="resident-form-value">@Text(Model.Status)</span>
+                                <div class="resident-form-editor">
+                                    <select asp-for="Status" class="form-select" asp-items="@(new SelectList(ResidentStatuses.All))"></select>
+                                    <span asp-validation-for="Status" class="text-danger small"></span>
+                                </div>
+                            </div>
+                            <label asp-for="IsActive"></label>
+                            <div class="resident-form-field">
+                                <span class="resident-form-value">@(Model.IsActive ? "Yes" : "No")</span>
+                                <div class="resident-form-editor">
+                                    <div class="form-check mt-1">
+                                        <input asp-for="IsActive" class="form-check-input" type="checkbox" />
+                                        <label asp-for="IsActive" class="form-check-label"></label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div id="tenant-fields" class="resident-form-tenant" hidden>
+                            <div class="resident-form-row">
+                                <label asp-for="OwnerName"></label>
+                                <div class="resident-form-field">
+                                    <span class="resident-form-value">@Text(Model.OwnerName)</span>
+                                    <div class="resident-form-editor">
+                                        <input asp-for="OwnerName" class="form-control" />
+                                        <span asp-validation-for="OwnerName" class="text-danger small"></span>
+                                    </div>
+                                </div>
+                                <label asp-for="OwnerContact"></label>
+                                <div class="resident-form-field">
+                                    <span class="resident-form-value">@Text(Model.OwnerContact)</span>
+                                    <div class="resident-form-editor">
+                                        <input asp-for="OwnerContact" class="form-control" placeholder="Phone or email" />
+                                        <span asp-validation-for="OwnerContact" class="text-danger small"></span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="resident-form-row">
+                                <label asp-for="LeaseEndDate"></label>
+                                <div class="resident-form-field">
+                                    <span class="resident-form-value">@(Model.LeaseEndDate?.ToString("dd MMM yyyy") ?? "—")</span>
+                                    <div class="resident-form-editor">
+                                        <input asp-for="LeaseEndDate" class="form-control" type="date" />
+                                        <span asp-validation-for="LeaseEndDate" class="text-danger small"></span>
+                                    </div>
+                                </div>
+                                <span class="resident-form-spacer" aria-hidden="true"></span>
+                                <div class="resident-form-field">
+                                    <p class="form-text mb-0 resident-form-editor">Tenant-only owner and lease fields.</p>
+                                </div>
                             </div>
                         </div>
                     </div>
+                </div>
+            </section>
 
-                    <h2 class="h6 text-secondary mb-3 mt-4">Contact Information</h2>
-                    <div class="row g-3">
-                        <div class="col-md-6">
-                            <label asp-for="Mobile" class="form-label"></label>
-                            <input asp-for="Mobile" class="form-control" type="tel" placeholder="03XXXXXXXXX" />
-                            <div class="form-text">Required. Pakistani mobile format: 03XXXXXXXXX.</div>
-                            <span asp-validation-for="Mobile" class="text-danger small"></span>
-                        </div>
-                        <div class="col-md-6">
-                            <label asp-for="Mobile2" class="form-label"></label>
-                            <input asp-for="Mobile2" class="form-control" type="tel" />
-                            <span asp-validation-for="Mobile2" class="text-danger small"></span>
-                        </div>
-                    </div>
-
-                    <h2 class="h6 text-secondary mb-3 mt-4">Residence Details</h2>
-                    <div class="row g-3">
-                        <div class="col-md-4">
-                            <label asp-for="UnitNo" class="form-label"></label>
-                            <input asp-for="UnitNo" class="form-control" />
-                            <span asp-validation-for="UnitNo" class="text-danger small"></span>
-                        </div>
-                        <div class="col-md-4">
-                            <label asp-for="Tower" class="form-label"></label>
-                            <input asp-for="Tower" class="form-control" />
-                            <span asp-validation-for="Tower" class="text-danger small"></span>
-                        </div>
-                        <div class="col-md-4">
-                            <label asp-for="Block" class="form-label"></label>
-                            <input asp-for="Block" class="form-control" />
-                            <span asp-validation-for="Block" class="text-danger small"></span>
-                        </div>
-                        <div class="col-md-4">
-                            <label asp-for="Floor" class="form-label"></label>
-                            <input asp-for="Floor" class="form-control" />
-                            <span asp-validation-for="Floor" class="text-danger small"></span>
-                        </div>
-                        <div class="col-md-8">
-                            <label asp-for="Street" class="form-label"></label>
-                            <input asp-for="Street" class="form-control" />
-                            <span asp-validation-for="Street" class="text-danger small"></span>
-                        </div>
-                        <div class="col-md-4">
-                            <label asp-for="Occupancy" class="form-label"></label>
-                            <select asp-for="Occupancy" class="form-select" asp-items="@(new SelectList(ResidentOccupancies.All))">
-                            </select>
-                            <span asp-validation-for="Occupancy" class="text-danger small"></span>
-                        </div>
-                        <div class="col-md-4">
-                            <label asp-for="ResidencyType" class="form-label"></label>
-                            <select asp-for="ResidencyType" class="form-select" asp-items="@(new SelectList(ResidentResidencyTypes.All))">
-                            </select>
-                            <span asp-validation-for="ResidencyType" class="text-danger small"></span>
-                        </div>
-                        <div class="col-md-4">
-                            <label asp-for="Status" class="form-label"></label>
-                            <select asp-for="Status" class="form-select" asp-items="@(new SelectList(ResidentStatuses.All))">
-                            </select>
-                            <span asp-validation-for="Status" class="text-danger small"></span>
-                        </div>
-                        <div class="col-md-4">
-                            <label asp-for="MoveInDate" class="form-label"></label>
-                            <input asp-for="MoveInDate" class="form-control" type="date" />
-                            <span asp-validation-for="MoveInDate" class="text-danger small"></span>
-                        </div>
-                    </div>
-
-                    <div id="tenant-fields" class="row g-3 mt-1" hidden>
-                        <div class="col-12">
-                            <p class="form-text mb-0">For tenants, optionally record the unit owner and lease end date.</p>
-                        </div>
-                        <div class="col-md-4">
-                            <label asp-for="OwnerName" class="form-label"></label>
-                            <input asp-for="OwnerName" class="form-control" />
-                            <span asp-validation-for="OwnerName" class="text-danger small"></span>
-                        </div>
-                        <div class="col-md-4">
-                            <label asp-for="OwnerContact" class="form-label"></label>
-                            <input asp-for="OwnerContact" class="form-control" placeholder="Phone or email" />
-                            <span asp-validation-for="OwnerContact" class="text-danger small"></span>
-                        </div>
-                        <div class="col-md-4">
-                            <label asp-for="LeaseEndDate" class="form-label"></label>
-                            <input asp-for="LeaseEndDate" class="form-control" type="date" />
-                            <span asp-validation-for="LeaseEndDate" class="text-danger small"></span>
-                        </div>
-                    </div>
-
-                    <div class="mt-4">
-                        <button type="submit" class="btn btn-portal btn-admin">
-                            <i class="bi bi-check-circle me-1" aria-hidden="true"></i> Save Changes
-                        </button>
-                        <a asp-area="Staff" asp-controller="Residents" asp-action="ResetPassword" asp-route-id="@Model.Uid" class="btn btn-outline-secondary ms-2">Reset Password</a>
-                        <a asp-area="Staff" asp-controller="Residents" asp-action="Index" class="btn btn-outline-secondary ms-2">Cancel</a>
-                    </div>
-                </form>
+            <div class="resident-edit-actions mt-3" data-edit-actions hidden>
+                <button type="submit" class="btn btn-portal btn-admin">
+                    <i class="bi bi-check-circle me-1" aria-hidden="true"></i> Save Changes
+                </button>
+                <a asp-area="Staff" asp-controller="Residents" asp-action="ResetPassword" asp-route-id="@Model.Uid" class="btn btn-outline-secondary ms-2">Reset Password</a>
+                <a asp-area="Staff" asp-controller="Residents" asp-action="Index" class="btn btn-outline-secondary ms-2">Cancel</a>
             </div>
-        </section>
+        </form>
+    </div>
 
-        <section class="card portal-card mt-4" id="family-members">
+    <div class="tab-pane fade @(activeTab == "billing" ? "show active" : null)" id="tab-billing" role="tabpanel" aria-labelledby="tab-billing-btn">
+<section class="card portal-card" id="due-bills">
+    <div class="card-body">
+        <div class="mb-3">
+            <h2 class="h6 text-secondary mb-1">Monthly Due Bills</h2>
+            <p class="form-text mb-0">
+                Resident No: <strong>@Text(Model.ResidentNo)</strong>.
+                Total Bill is calculated as Bill Amount minus Discount. Saved bills for this resident appear in the grid below.
+            </p>
+        </div>
+
+        @if (!string.IsNullOrWhiteSpace(flashSuccess) && activeTab == "billing")
+        {
+            <div class="alert alert-success" role="status" data-due-bill-flash="success" data-due-bill-message="@flashSuccess">@flashSuccess</div>
+        }
+        @if (!string.IsNullOrWhiteSpace(flashDueBillError) && activeTab == "billing")
+        {
+            <div class="alert alert-danger" role="alert" data-due-bill-flash="error" data-due-bill-message="@flashDueBillError">@flashDueBillError</div>
+        }
+
+        <div class="card border" id="add-due-bill-card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <strong>Add Bill</strong>
+            </div>
             <div class="card-body">
-                <h2 class="h6 text-secondary mb-3">Family Members (@Model.FamilyMemberCount)</h2>
-                <p class="form-text">Optional. Add household members and print a card for each person from this page.</p>
-
-                @if (TempData["FamilyError"] is string familyError)
-                {
-                    <div class="alert alert-danger" role="alert">@familyError</div>
-                }
-
-                @if (Model.FamilyMembers.Any())
-                {
-                    <div class="table-responsive mb-4">
-                        <table class="table align-middle">
-                            <thead>
-                                <tr>
-                                    <th scope="col">Name</th>
-                                    <th scope="col">Relationship</th>
-                                    <th scope="col" class="col-optional-tablet">Gender</th>
-                                    <th scope="col" class="col-optional-tablet">Date of Birth</th>
-                                    <th scope="col" class="col-optional-tablet">CNIC / B-Form</th>
-                                    <th scope="col" class="col-optional-tablet">Phone</th>
-                                    <th scope="col" class="col-optional-tablet">Card</th>
-                                    <th scope="col" class="table-actions">Actions</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @foreach (var member in Model.FamilyMembers)
-                                {
-                                    <tr>
-                                        <td>@member.FullName</td>
-                                        <td>@member.Relationship</td>
-                                        <td class="col-optional-tablet">@(string.IsNullOrWhiteSpace(member.Gender) ? "—" : member.Gender)</td>
-                                        <td class="col-optional-tablet">@(member.DateOfBirth?.ToString("dd MMM yyyy") ?? "—")</td>
-                                        <td class="col-optional-tablet">@(string.IsNullOrWhiteSpace(member.CNIC) ? "—" : member.CNIC)</td>
-                                        <td class="col-optional-tablet">@(string.IsNullOrWhiteSpace(member.Phone) ? "—" : member.Phone)</td>
-                                        <td class="col-optional-tablet">
-                                            @if (!string.IsNullOrWhiteSpace(member.CardNumber))
-                                            {
-                                                @member.CardNumber
-                                                if (member.CardIssuedAt is DateOnly issued)
-                                                {
-                                                    <br /><small class="text-secondary">@issued.ToString("dd MMM yyyy")</small>
-                                                }
-                                            }
-                                            else
-                                            {
-                                                <span class="text-secondary">Not issued</span>
-                                            }
-                                        </td>
-                                        <td class="table-actions">
-                                            <div class="table-actions-inner">
-                                                <a asp-area="Staff" asp-controller="Residents" asp-action="EditFamilyMember" asp-route-id="@member.Uid"
-                                                   class="btn btn-sm btn-outline-primary table-action-btn" title="Edit" aria-label="Edit">
-                                                    <i class="bi bi-pencil" aria-hidden="true"></i>
-                                                    <span class="table-action-label">Edit</span>
-                                                </a>
-                                                <a asp-area="Staff" asp-controller="Residents" asp-action="PrintCards" asp-route-id="@Model.Uid" asp-route-memberId="@member.Uid"
-                                                   class="btn btn-sm btn-outline-secondary table-action-btn" title="Print Card" aria-label="Print Card"
-                                                   target="_blank" rel="noopener">
-                                                    <i class="bi bi-printer" aria-hidden="true"></i>
-                                                    <span class="table-action-label">Print Card</span>
-                                                </a>
-                                                <form asp-area="Staff" asp-controller="Residents" asp-action="DeleteFamilyMember" method="post" class="d-inline"
-                                                      onsubmit="return confirm('Remove @member.FullName from this household?');">
-                                                    <input type="hidden" name="id" value="@member.Uid" />
-                                                    <input type="hidden" name="residentId" value="@Model.Uid" />
-                                                    <button type="submit" class="btn btn-sm btn-outline-danger table-action-btn" title="Remove" aria-label="Remove">
-                                                        <i class="bi bi-trash" aria-hidden="true"></i>
-                                                        <span class="table-action-label">Remove</span>
-                                                    </button>
-                                                </form>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                }
-                            </tbody>
-                        </table>
-                    </div>
-                }
-                else
-                {
-                    <p class="text-secondary">No family members added yet.</p>
-                }
-
-                <h3 class="h6 text-secondary mb-3">Add family member</h3>
-                <form asp-area="Staff" asp-controller="Residents" asp-action="AddFamilyMember" method="post" novalidate>
+                <form asp-area="Staff" asp-controller="Residents" asp-action="AddDueBill" method="post" novalidate id="add-due-bill-form" data-due-bill-form>
                     <input type="hidden" name="ResidentId" value="@Model.Uid" />
-                    <div class="row g-3">
-                        <div class="col-md-6">
-                            <label class="form-label" for="FullName">Full Name</label>
-                            <input class="form-control" id="FullName" name="FullName" maxlength="150" required />
+                    <div class="resident-form-grid">
+                        <div class="resident-form-row">
+                            <label for="BillName">Bill Name</label>
+                            <div class="resident-form-field">
+                                <select class="form-select" id="BillName" name="BillName" required>
+                                    <option value="">Select bill</option>
+                                    @foreach (var name in DueBillNames.All)
+                                    {
+                                        <option value="@name">@name</option>
+                                    }
+                                </select>
+                            </div>
+                            <label for="DueBillStatus">Status</label>
+                            <div class="resident-form-field">
+                                <select class="form-select" id="DueBillStatus" name="Status">
+                                    @foreach (var status in DueBillStatuses.All)
+                                    {
+                                        if (status == DueBillStatuses.Active)
+                                        {
+                                            <option value="@status" selected>@status</option>
+                                        }
+                                        else
+                                        {
+                                            <option value="@status">@status</option>
+                                        }
+                                    }
+                                </select>
+                            </div>
                         </div>
-                        <div class="col-md-3">
-                            <label class="form-label" for="Relationship">Relationship</label>
-                            <select class="form-select" id="Relationship" name="Relationship" required>
-                                <option value="">Select</option>
-                                @foreach (var value in FamilyRelationships.All)
-                                {
-                                    <option value="@value">@value</option>
-                                }
-                            </select>
+                        <div class="resident-form-row">
+                            <label for="BillAmount">Bill Amount</label>
+                            <div class="resident-form-field">
+                                <input class="form-control" id="BillAmount" name="BillAmount" type="number" step="0.01" min="0" value="0" required
+                                       data-due-bill-amount inputmode="decimal" />
+                            </div>
+                            <label for="BillDiscount">Bill Discount</label>
+                            <div class="resident-form-field">
+                                <input class="form-control" id="BillDiscount" name="BillDiscount" type="number" step="0.01" min="0" value="0"
+                                       data-due-bill-discount inputmode="decimal" />
+                            </div>
                         </div>
-                        <div class="col-md-3">
-                            <label class="form-label" for="Gender">Gender (Optional)</label>
-                            <select class="form-select" id="Gender" name="Gender">
-                                <option value="">—</option>
-                                @foreach (var value in FamilyGenders.All)
-                                {
-                                    <option value="@value">@value</option>
-                                }
-                            </select>
-                        </div>
-                        <div class="col-md-4">
-                            <label class="form-label" for="DateOfBirth">Date of Birth</label>
-                            <input class="form-control" id="DateOfBirth" name="DateOfBirth" type="date" />
-                        </div>
-                        <div class="col-md-4">
-                            <label class="form-label" for="CNIC">CNIC / B-Form (Optional)</label>
-                            <input class="form-control" id="CNIC" name="CNIC" maxlength="30" placeholder="#####-#######-#" />
-                        </div>
-                        <div class="col-md-4">
-                            <label class="form-label" for="Phone">Phone (Optional)</label>
-                            <input class="form-control" id="Phone" name="Phone" type="tel" maxlength="30" placeholder="03XXXXXXXXX" />
-                        </div>
-                        <div class="col-md-4">
-                            <label class="form-label" for="CardNumber">Card Number</label>
-                            <input class="form-control" id="CardNumber" name="CardNumber" maxlength="50" />
-                            <div class="form-text">Leave blank until a card is issued.</div>
-                        </div>
-                        <div class="col-md-4">
-                            <label class="form-label" for="CardIssuedAt">Card Issued</label>
-                            <input class="form-control" id="CardIssuedAt" name="CardIssuedAt" type="date" />
+                        <div class="resident-form-row">
+                            <label for="BillTotal">Total Bill</label>
+                            <div class="resident-form-field">
+                                <input class="form-control bg-light fw-semibold" id="BillTotal" name="BillTotal" type="text" value="0.00"
+                                       readonly tabindex="-1" data-due-bill-total aria-live="polite" />
+                                <div class="form-text mb-0">Calculated automatically (Bill Amount − Discount). Not editable.</div>
+                            </div>
+                            <label>Resident No</label>
+                            <div class="resident-form-field">
+                                <input class="form-control" value="@Model.ResidentNo" readonly />
+                            </div>
                         </div>
                     </div>
                     <div class="mt-3">
                         <button type="submit" class="btn btn-portal btn-admin">
-                            <i class="bi bi-person-plus me-1" aria-hidden="true"></i> Add Family Member
+                            <i class="bi bi-plus-circle me-1" aria-hidden="true"></i> Save Bill
                         </button>
                     </div>
                 </form>
+                <script>
+                    (function () {
+                        var form = document.getElementById('add-due-bill-form');
+                        if (!form) return;
+
+                        function num(el) {
+                            var n = parseFloat((el && el.value) || '0');
+                            return Number.isFinite(n) ? n : 0;
+                        }
+
+                        function syncTotal() {
+                            var amountEl = form.querySelector('[data-due-bill-amount]');
+                            var discountEl = form.querySelector('[data-due-bill-discount]');
+                            var totalEl = form.querySelector('[data-due-bill-total]');
+                            if (!amountEl || !discountEl || !totalEl) return;
+                            var amount = num(amountEl);
+                            var discount = num(discountEl);
+                            if (discount > amount) {
+                                discount = amount;
+                                discountEl.value = discount.toFixed(2);
+                            }
+                            totalEl.value = Math.max(0, amount - discount).toFixed(2);
+                        }
+
+                        form.addEventListener('input', function (e) {
+                            var t = e.target;
+                            if (t && (t.hasAttribute('data-due-bill-amount') || t.hasAttribute('data-due-bill-discount'))) {
+                                syncTotal();
+                            }
+                        });
+                        form.addEventListener('change', function (e) {
+                            var t = e.target;
+                            if (t && (t.hasAttribute('data-due-bill-amount') || t.hasAttribute('data-due-bill-discount'))) {
+                                syncTotal();
+                            }
+                        });
+                        form.addEventListener('keyup', function (e) {
+                            var t = e.target;
+                            if (t && (t.hasAttribute('data-due-bill-amount') || t.hasAttribute('data-due-bill-discount'))) {
+                                syncTotal();
+                            }
+                        });
+                        form.addEventListener('submit', syncTotal);
+                        syncTotal();
+                    })();
+                </script>
             </div>
-        </section>
+        </div>
+
+        <h2 class="h6 text-secondary mt-4 mb-2">Bills for this resident</h2>
+        <p class="form-text mb-3">All due bills saved for Resident No <strong>@Text(Model.ResidentNo)</strong>.</p>
+        <div class="table-responsive mb-4">
+            <table class="table align-middle">
+                <thead>
+                    <tr>
+                        <th>Bill Name</th>
+                        <th>Amount</th>
+                        <th>Discount</th>
+                        <th>Total Bill</th>
+                        <th>Status</th>
+                        <th>Created On</th>
+                        <th>Created By</th>
+                        <th class="table-actions">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.DueBills.Any())
+                    {
+                        @foreach (var bill in Model.DueBills)
+                        {
+                            <tr>
+                                <td>@bill.BillName</td>
+                                <td>@bill.BillAmount.ToString("N2")</td>
+                                <td>@bill.BillDiscount.ToString("N2")</td>
+                                <td>@bill.BillTotal.ToString("N2")</td>
+                                <td>
+                                    @if (bill.Status == DueBillStatuses.Active)
+                                    {
+                                        <span class="badge text-bg-success">@bill.Status</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge text-bg-secondary">@bill.Status</span>
+                                    }
+                                </td>
+                                <td>@bill.CreatedOn.ToString("dd MMM yyyy")</td>
+                                <td>@(string.IsNullOrWhiteSpace(bill.CreatedBy) ? "—" : bill.CreatedBy)</td>
+                                <td class="table-actions">
+                                    <div class="dropdown table-actions-menu">
+                                        <button class="btn btn-sm btn-outline-primary table-action-main dropdown-toggle"
+                                                type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                            <i class="bi bi-three-dots-vertical" aria-hidden="true"></i>
+                                            <span class="table-action-label">Actions</span>
+                                        </button>
+                                        <ul class="dropdown-menu dropdown-menu-end">
+                                            <li>
+                                                <a class="dropdown-item" asp-area="Staff" asp-controller="Residents" asp-action="EditDueBill" asp-route-id="@bill.Uid">
+                                                    <i class="bi bi-pencil me-2" aria-hidden="true"></i>Edit
+                                                </a>
+                                            </li>
+                                            <li>
+                                                <form asp-area="Staff" asp-controller="Residents" asp-action="DeleteDueBill" method="post"
+                                                      onsubmit="return confirm('Remove due bill @bill.BillName?');">
+                                                    <input type="hidden" name="id" value="@bill.Uid" />
+                                                    <input type="hidden" name="residentId" value="@Model.Uid" />
+                                                    <button type="submit" class="dropdown-item text-danger">
+                                                        <i class="bi bi-trash me-2" aria-hidden="true"></i>Delete
+                                                    </button>
+                                                </form>
+                                            </li>
+                                        </ul>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="8" class="text-secondary">No bills added for this resident yet.</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+    </div>
+</section>
+    </div>
+
+    <div class="tab-pane fade @(activeTab == "services" ? "show active" : null)" id="tab-services" role="tabpanel" aria-labelledby="tab-services-btn">
+<section class="card portal-card" id="services-bills">
+    <div class="card-body">
+        <div class="mb-3">
+            <h2 class="h6 text-secondary mb-1">Services Bills</h2>
+            <p class="form-text mb-0">
+                Payment bills generated for this resident from
+                <a asp-area="Staff" asp-controller="Residents" asp-action="GenerateBills">Generate Bills</a>.
+            </p>
+        </div>
+
+        @if (Model.RecentBills.Any())
+        {
+            <div class="table-responsive">
+                <table class="table align-middle">
+                    <thead>
+                        <tr>
+                            <th>Resident No</th>
+                            <th>Bill</th>
+                            <th>Billing Month</th>
+                            <th>Billing Year</th>
+                            <th class="text-end">Amount</th>
+                            <th>Due Date</th>
+                            <th>Payment Status</th>
+                            <th>Payment Date</th>
+                            <th class="table-actions">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var bill in Model.RecentBills)
+                        {
+                            var overdue = bill.Status != BillStatuses.Paid && bill.DueDate < TimeZone.Today;
+                            <tr>
+                                <td>@(string.IsNullOrWhiteSpace(bill.ResidentNo) ? "—" : bill.ResidentNo)</td>
+                                <td>@bill.BillName</td>
+                                <td>@CultureInfo.InvariantCulture.DateTimeFormat.GetMonthName(bill.BillingMonthNumber > 0 ? bill.BillingMonthNumber : bill.BillMonth.Month)</td>
+                                <td>@(bill.BillingYear > 0 ? bill.BillingYear : bill.BillMonth.Year)</td>
+                                <td class="text-end">@bill.Amount.ToString("N2")</td>
+                                <td>@bill.DueDate.ToString("dd MMM yyyy")</td>
+                                <td>
+                                    @if (bill.Status == BillStatuses.Paid)
+                                    {
+                                        <span class="badge text-bg-success">Paid</span>
+                                    }
+                                    else if (overdue)
+                                    {
+                                        <span class="badge text-bg-danger">Overdue</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge text-bg-warning">Unpaid</span>
+                                    }
+                                </td>
+                                <td>@(bill.PaidAt?.ToString("dd MMM yyyy") ?? "—")</td>
+                                <td class="table-actions">
+                                    <a asp-area="Staff" asp-controller="Billing" asp-action="Print" asp-route-id="@bill.Id"
+                                       class="btn btn-sm btn-outline-secondary table-action-btn" title="View / Print"
+                                       target="_blank" rel="noopener">
+                                        <i class="bi bi-printer" aria-hidden="true"></i>
+                                        <span class="table-action-label">View</span>
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else
+        {
+            <p class="text-secondary mb-0">No service bills generated yet for this resident.</p>
+        }
+    </div>
+</section>
+    </div>
+
+    <div class="tab-pane fade @(activeTab == "family" ? "show active" : null)" id="tab-family" role="tabpanel" aria-labelledby="tab-family-btn">
+<section class="card portal-card" id="family-members">
+    <div class="card-body">
+        <h2 class="h6 text-secondary mb-3">Family Members (@Model.FamilyMemberCount)</h2>
+        <p class="form-text">Optional. Add household members and print a card for each person from this page.</p>
+
+        @if (TempData["FamilyError"] is string familyError)
+        {
+            <div class="alert alert-danger" role="alert">@familyError</div>
+        }
+
+        @if (Model.FamilyMembers.Any())
+        {
+            <div class="table-responsive mb-4">
+                <table class="table align-middle">
+                    <thead>
+                        <tr>
+                            <th scope="col">Name</th>
+                            <th scope="col">Relationship</th>
+                            <th scope="col" class="col-optional-tablet">Gender</th>
+                            <th scope="col" class="col-optional-tablet">Date of Birth</th>
+                            <th scope="col" class="col-optional-tablet">CNIC / B-Form</th>
+                            <th scope="col" class="col-optional-tablet">Phone</th>
+                            <th scope="col" class="col-optional-tablet">Card</th>
+                            <th scope="col" class="table-actions">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var member in Model.FamilyMembers)
+                        {
+                            <tr>
+                                <td>@member.FullName</td>
+                                <td>@member.Relationship</td>
+                                <td class="col-optional-tablet">@(string.IsNullOrWhiteSpace(member.Gender) ? "—" : member.Gender)</td>
+                                <td class="col-optional-tablet">@(member.DateOfBirth?.ToString("dd MMM yyyy") ?? "—")</td>
+                                <td class="col-optional-tablet">@(string.IsNullOrWhiteSpace(member.CNIC) ? "—" : member.CNIC)</td>
+                                <td class="col-optional-tablet">@(string.IsNullOrWhiteSpace(member.Phone) ? "—" : member.Phone)</td>
+                                <td class="col-optional-tablet">
+                                    @if (!string.IsNullOrWhiteSpace(member.CardNumber))
+                                    {
+                                        @member.CardNumber
+                                        if (member.CardIssuedAt is DateOnly issued)
+                                        {
+                                            <br /><small class="text-secondary">@issued.ToString("dd MMM yyyy")</small>
+                                        }
+                                    }
+                                    else
+                                    {
+                                        <span class="text-secondary">Not issued</span>
+                                    }
+                                </td>
+                                <td class="table-actions">
+                                    <div class="table-actions-inner">
+                                        <a asp-area="Staff" asp-controller="Residents" asp-action="EditFamilyMember" asp-route-id="@member.Uid"
+                                           class="btn btn-sm btn-outline-primary table-action-btn" title="Edit" aria-label="Edit">
+                                            <i class="bi bi-pencil" aria-hidden="true"></i>
+                                            <span class="table-action-label">Edit</span>
+                                        </a>
+                                        <a asp-area="Staff" asp-controller="Residents" asp-action="PrintCards" asp-route-id="@Model.Uid" asp-route-memberId="@member.Uid"
+                                           class="btn btn-sm btn-outline-secondary table-action-btn" title="Print Card" aria-label="Print Card"
+                                           target="_blank" rel="noopener">
+                                            <i class="bi bi-printer" aria-hidden="true"></i>
+                                            <span class="table-action-label">Print Card</span>
+                                        </a>
+                                        <form asp-area="Staff" asp-controller="Residents" asp-action="DeleteFamilyMember" method="post" class="d-inline"
+                                              onsubmit="return confirm('Remove @member.FullName from this household?');">
+                                            <input type="hidden" name="id" value="@member.Uid" />
+                                            <input type="hidden" name="residentId" value="@Model.Uid" />
+                                            <button type="submit" class="btn btn-sm btn-outline-danger table-action-btn" title="Remove" aria-label="Remove">
+                                                <i class="bi bi-trash" aria-hidden="true"></i>
+                                                <span class="table-action-label">Remove</span>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else
+        {
+            <p class="text-secondary">No family members added yet.</p>
+        }
+
+        <h3 class="h6 text-secondary mb-3">Add family member</h3>
+        <form asp-area="Staff" asp-controller="Residents" asp-action="AddFamilyMember" method="post" novalidate>
+            <input type="hidden" name="ResidentId" value="@Model.Uid" />
+            <div class="resident-form-grid">
+                <div class="resident-form-row">
+                    <label for="FullName">Full Name</label>
+                    <div class="resident-form-field">
+                        <input class="form-control" id="FullName" name="FullName" maxlength="150" required />
+                    </div>
+                    <label for="Relationship">Relationship</label>
+                    <div class="resident-form-field">
+                        <select class="form-select" id="Relationship" name="Relationship" required>
+                            <option value="">Select</option>
+                            @foreach (var value in FamilyRelationships.All)
+                            {
+                                <option value="@value">@value</option>
+                            }
+                        </select>
+                    </div>
+                </div>
+                <div class="resident-form-row">
+                    <label for="Gender">Gender</label>
+                    <div class="resident-form-field">
+                        <select class="form-select" id="Gender" name="Gender">
+                            <option value="">—</option>
+                            @foreach (var value in FamilyGenders.All)
+                            {
+                                <option value="@value">@value</option>
+                            }
+                        </select>
+                    </div>
+                    <label for="DateOfBirth">Date of Birth</label>
+                    <div class="resident-form-field">
+                        <input class="form-control" id="DateOfBirth" name="DateOfBirth" type="date" />
+                    </div>
+                </div>
+                <div class="resident-form-row">
+                    <label for="CNIC">CNIC / B-Form</label>
+                    <div class="resident-form-field">
+                        <input class="form-control" id="CNIC" name="CNIC" maxlength="30" placeholder="#####-#######-#" />
+                    </div>
+                    <label for="Phone">Phone</label>
+                    <div class="resident-form-field">
+                        <input class="form-control" id="Phone" name="Phone" type="tel" maxlength="30" placeholder="03XXXXXXXXX" />
+                    </div>
+                </div>
+                <div class="resident-form-row">
+                    <label for="CardNumber">Card Number</label>
+                    <div class="resident-form-field">
+                        <input class="form-control" id="CardNumber" name="CardNumber" maxlength="50" />
+                    </div>
+                    <label for="CardIssuedAt">Card Issued</label>
+                    <div class="resident-form-field">
+                        <input class="form-control" id="CardIssuedAt" name="CardIssuedAt" type="date" />
+                    </div>
+                </div>
+            </div>
+            <div class="mt-3">
+                <button type="submit" class="btn btn-portal btn-admin">
+                    <i class="bi bi-person-plus me-1" aria-hidden="true"></i> Add Family Member
+                </button>
+            </div>
+        </form>
+    </div>
+</section>
     </div>
 </div>
 
@@ -304,16 +743,105 @@
         (function () {
             var type = document.getElementById('ResidencyType');
             var box = document.getElementById('tenant-fields');
-            if (!type || !box) return;
-            function sync(clearOwners) {
+            var form = document.querySelector('[data-resident-edit-form]');
+            var toggle = document.querySelector('[data-edit-toggle]');
+            var toggleLabel = document.querySelector('[data-edit-toggle-label]');
+            var actions = document.querySelector('[data-edit-actions]');
+            var activeTabInput = document.getElementById('ActiveTab');
+            var activeTabFields = document.querySelectorAll('[data-active-tab-field]');
+
+            function syncTenant(clearOwners) {
+                if (!type || !box) return;
                 var isTenant = type.value === 'Tenant';
                 box.hidden = !isTenant;
                 if (!isTenant && clearOwners) {
                     box.querySelectorAll('input').forEach(function (el) { el.value = ''; });
                 }
             }
-            type.addEventListener('change', function () { sync(true); });
-            sync(false);
+
+            function formatReadValue(el) {
+                if (!el) return '—';
+                if (el.type === 'checkbox') return el.checked ? 'Yes' : 'No';
+                if (el.tagName === 'SELECT') {
+                    var opt = el.options[el.selectedIndex];
+                    return opt && opt.text ? opt.text : '—';
+                }
+                var value = (el.value || '').trim();
+                if (!value) return '—';
+                if (el.type === 'date' && /^\d{4}-\d{2}-\d{2}$/.test(value)) {
+                    var parts = value.split('-');
+                    var months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+                    return parts[2] + ' ' + months[parseInt(parts[1], 10) - 1] + ' ' + parts[0];
+                }
+                if (el.type === 'number') {
+                    var num = Number(value);
+                    return Number.isFinite(num) ? num.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : value;
+                }
+                return value;
+            }
+
+            function syncReadValues() {
+                if (!form) return;
+                form.querySelectorAll('.resident-form-field').forEach(function (field) {
+                    var valueEl = field.querySelector('.resident-form-value');
+                    var control = field.querySelector('input, select, textarea');
+                    if (!valueEl || !control) return;
+                    valueEl.textContent = formatReadValue(control);
+                });
+            }
+
+            function setMode(editing) {
+                if (!form) return;
+                if (!editing) syncReadValues();
+                form.classList.toggle('is-editing', editing);
+                form.classList.toggle('is-readonly', !editing);
+                if (actions) actions.hidden = !editing;
+                if (toggleLabel) toggleLabel.textContent = editing ? 'Read mode' : 'Edit';
+            }
+
+            function setActiveTab(tab) {
+                if (activeTabInput) activeTabInput.value = tab;
+                activeTabFields.forEach(function (el) { el.value = tab; });
+            }
+
+            (function showDueBillFlash() {
+                var flash = document.querySelector('[data-due-bill-flash]');
+                if (!flash || typeof Swal === 'undefined' || typeof Swal.fire !== 'function') return;
+                var kind = flash.getAttribute('data-due-bill-flash');
+                var message = flash.getAttribute('data-due-bill-message') || flash.textContent || '';
+                if (!message) return;
+                Swal.fire({
+                    icon: kind === 'success' ? 'success' : 'error',
+                    title: kind === 'success' ? 'Record Saved' : 'Not Saved',
+                    text: message,
+                    confirmButtonText: 'OK'
+                });
+            })();
+
+            if (type) {
+                type.addEventListener('change', function () { syncTenant(true); });
+                syncTenant(false);
+            }
+
+            if (toggle) {
+                toggle.addEventListener('click', function () {
+                    setMode(form.classList.contains('is-readonly'));
+                });
+            }
+
+            document.querySelectorAll('[data-bs-toggle="tab"]').forEach(function (btn) {
+                btn.addEventListener('shown.bs.tab', function (event) {
+                    var target = event.target.getAttribute('data-bs-target') || '';
+                    var tab = target.indexOf('family') >= 0 ? 'family'
+                        : target.indexOf('services') >= 0 ? 'services'
+                        : target.indexOf('billing') >= 0 ? 'billing'
+                        : 'details';
+                    setActiveTab(tab);
+                });
+            });
+
+            setMode(form && form.getAttribute('data-initial-mode') === 'edit');
+            setActiveTab('@activeTab');
         })();
     </script>
 }

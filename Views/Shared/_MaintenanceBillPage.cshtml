@@ -15,6 +15,21 @@
             <p>@Model.Bill.ReferenceNo · A4</p>
         </div>
         <div class="mb-toolbar-actions">
+            @if (Model.ShowStaffActions && !Model.Bill.IsPaid)
+            {
+                @if (Model.CanCollect && !string.IsNullOrEmpty(Model.MarkPaidUrl))
+                {
+                    <a class="mb-btn mb-btn-ok" href="@Model.MarkPaidUrl">Mark Paid</a>
+                }
+                @if (Model.CanManage && !string.IsNullOrEmpty(Model.DeleteUrl))
+                {
+                    <form method="post" action="@Model.DeleteUrl" class="mb-inline-form"
+                          onsubmit="return confirm('Delete this unpaid bill?');">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="mb-btn mb-btn-danger">Delete</button>
+                    </form>
+                }
+            }
             <button type="button" class="mb-btn mb-btn-print" onclick="window.print()">Print</button>
             <a class="mb-btn mb-btn-back" href="@Model.BackUrl">Back</a>
         </div>

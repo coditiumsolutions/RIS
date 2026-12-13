@@ -15,6 +15,21 @@ public sealed record BillGenerationRequest(
 
 public sealed record BillGenerationResult(int Created, int Skipped, decimal TotalBilled);
 
+public sealed record DueBillGenerationRequest(
+    IReadOnlyList<int> ResidentIds,
+    DateOnly BillMonth,
+    DateOnly IssueDate,
+    DateOnly DueDate,
+    decimal LateChargePercent,
+    string? CreatedBy);
+
+public sealed record DueBillGenerationResult(
+    int Created,
+    int SkippedExisting,
+    int SkippedNoDueBills,
+    int ResidentsProcessed,
+    decimal TotalBilled);
+
 /// <summary>Pure bill arithmetic, kept separate so it is easy to unit test and to change per client.</summary>
 public static class MaintenanceBillCalculator
 {
@@ -26,14 +41,23 @@ public static class MaintenanceBillCalculator
     public static DateOnly DefaultDueDate(DateOnly billMonth) =>
         new DateOnly(billMonth.Year, billMonth.Month, 1).AddMonths(1).AddDays(9);
 
-    public static string ReferenceNo(string customerId, DateOnly billMonth)
+    public static string ReferenceNo(string customerId, DateOnly billMonth, string? billName = null)
     {
         var cleaned = new string((customerId ?? string.Empty)
             .Where(c => char.IsLetterOrDigit(c) || c == '-')
             .ToArray());
-        if (cleaned.Length > 50)
-            cleaned = cleaned[..50];
-        return $"RIS-{cleaned}-{billMonth:yyyyMM}";
+        if (cleaned.Length > 40)
+            cleaned = cleaned[..40];
+
+        var type = new string((billName ?? DueBillNames.Maintenance)
+            .Where(c => char.IsLetterOrDigit(c))
+            .ToArray());
+        if (string.IsNullOrWhiteSpace(type))
+            type = "Bill";
+        if (type.Length > 12)
+            type = type[..12];
+
+        return $"RIS-{cleaned}-{billMonth:yyyyMM}-{type}";
     }
 
     public static decimal LateCharge(decimal amount, decimal percent) =>
@@ -85,7 +109,7 @@ public sealed class MaintenanceBillService
 
         var residents = await _db.Residents
             .Where(r => r.IsActive)
-            .Select(r => new { r.Uid, r.CustomerId })
+            .Select(r => new { r.Uid, r.CustomerId, r.ResidentNo })
             .ToListAsync(cancellationToken);
 
         var alreadyBilled = (await _db.MaintenanceBills
@@ -117,14 +141,16 @@ public sealed class MaintenanceBillService
             var bill = new MaintenanceBill
             {
                 ResidentId = resident.Uid,
-                BillMonth = month,
-                ReferenceNo = MaintenanceBillCalculator.ReferenceNo(resident.CustomerId, month),
+                ResidentNo = string.IsNullOrWhiteSpace(resident.ResidentNo) ? resident.CustomerId : resident.ResidentNo,
+                BillName = DueBillNames.Maintenance,
+                ReferenceNo = MaintenanceBillCalculator.ReferenceNo(resident.CustomerId, month, DueBillNames.Maintenance),
                 IssueDate = request.IssueDate,
                 DueDate = request.DueDate,
                 Status = BillStatuses.Unpaid,
                 CreatedAt = now,
                 CreatedBy = request.CreatedBy
             };
+            bill.ApplyBillingPeriod(month);
             arrearsByResident.TryGetValue(resident.Uid, out var arrears);
             MaintenanceBillCalculator.ApplyAmounts(bill, request.Amount, arrears, request.LateChargePercent);
             _db.MaintenanceBills.Add(bill);
@@ -136,6 +162,155 @@ public sealed class MaintenanceBillService
             await _db.SaveChangesAsync(cancellationToken);
 
         return new BillGenerationResult(created, skipped, totalBilled);
+    }
+
+    /// <summary>
+    /// For each selected resident, creates one payment bill per active due-bill template
+    /// using Billing Setup (month, generation date, due date). Rows are stored in dbo.Bills.
+    /// </summary>
+    public async Task<DueBillGenerationResult> GenerateFromDueBillsAsync(
+        DueBillGenerationRequest request,
+        CancellationToken cancellationToken)
+    {
+        var month = MaintenanceBillCalculator.FirstOfMonth(request.BillMonth);
+        var residentIds = request.ResidentIds.Distinct().ToList();
+        if (residentIds.Count == 0)
+            return new DueBillGenerationResult(0, 0, 0, 0, 0m);
+
+        var residents = await _db.Residents
+            .Where(r => residentIds.Contains(r.Uid) && r.IsActive)
+            .Select(r => new { r.Uid, r.CustomerId, r.ResidentNo, r.BillingStatus })
+            .ToListAsync(cancellationToken);
+
+        var dueBills = await _db.ResidentDueBills
+            .Where(b => residentIds.Contains(b.ResidentId) && b.Status == DueBillStatuses.Active)
+            .Select(b => new { b.Uid, b.ResidentId, b.BillName, b.BillTotal })
+            .ToListAsync(cancellationToken);
+
+        var dueByResident = dueBills.GroupBy(b => b.ResidentId).ToDictionary(g => g.Key, g => g.ToList());
+
+        var existingKeys = (await _db.MaintenanceBills
+                .Where(b => b.BillMonth == month && residentIds.Contains(b.ResidentId))
+                .Select(b => new { b.ResidentId, b.BillName })
+                .ToListAsync(cancellationToken))
+            .Select(b => (b.ResidentId, b.BillName))
+            .ToHashSet();
+
+        var usedRefs = (await _db.MaintenanceBills
+                .Select(b => b.ReferenceNo)
+                .ToListAsync(cancellationToken))
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        var arrearsRows = await _db.MaintenanceBills
+            .Where(b => residentIds.Contains(b.ResidentId) && b.BillMonth < month && b.Status == BillStatuses.Unpaid)
+            .GroupBy(b => new { b.ResidentId, b.BillName })
+            .Select(g => new { g.Key.ResidentId, g.Key.BillName, Total = g.Sum(b => b.Amount) })
+            .ToListAsync(cancellationToken);
+        var arrearsLookup = arrearsRows.ToDictionary(x => (x.ResidentId, x.BillName), x => x.Total);
+
+        var now = DateTime.UtcNow;
+        var created = 0;
+        var skippedExisting = 0;
+        var skippedNoDueBills = 0;
+        var totalBilled = 0m;
+
+        foreach (var resident in residents)
+        {
+            if (string.Equals(resident.BillingStatus, ResidentBillingStatuses.Exempt, StringComparison.OrdinalIgnoreCase))
+            {
+                skippedNoDueBills++;
+                continue;
+            }
+
+            if (!dueByResident.TryGetValue(resident.Uid, out var templates) || templates.Count == 0)
+            {
+                skippedNoDueBills++;
+                continue;
+            }
+
+            foreach (var template in templates)
+            {
+                if (existingKeys.Contains((resident.Uid, template.BillName)))
+                {
+                    skippedExisting++;
+                    continue;
+                }
+
+                var reference = MaintenanceBillCalculator.ReferenceNo(resident.CustomerId, month, template.BillName);
+                if (!usedRefs.Add(reference))
+                    reference = $"{reference}-{template.Uid}";
+
+                var bill = new MaintenanceBill
+                {
+                    ResidentId = resident.Uid,
+                    ResidentNo = string.IsNullOrWhiteSpace(resident.ResidentNo) ? resident.CustomerId : resident.ResidentNo,
+                    BillName = template.BillName,
+                    DueBillId = template.Uid,
+                    ReferenceNo = reference,
+                    IssueDate = request.IssueDate,
+                    DueDate = request.DueDate,
+                    Status = BillStatuses.Unpaid,
+                    CreatedAt = now,
+                    CreatedBy = request.CreatedBy
+                };
+                bill.ApplyBillingPeriod(month);
+
+                arrearsLookup.TryGetValue((resident.Uid, template.BillName), out var arrears);
+                MaintenanceBillCalculator.ApplyAmounts(bill, template.BillTotal, arrears, request.LateChargePercent);
+                _db.MaintenanceBills.Add(bill);
+                existingKeys.Add((resident.Uid, template.BillName));
+                created++;
+                totalBilled += bill.TotalWithinDue;
+            }
+        }
+
+        if (created > 0)
+            await _db.SaveChangesAsync(cancellationToken);
+
+        return new DueBillGenerationResult(created, skippedExisting, skippedNoDueBills, residents.Count, totalBilled);
+    }
+
+    public async Task<OperatorBillingProfile> GetOrCreateOperatorProfileAsync(CancellationToken cancellationToken)
+    {
+        var profile = await _db.OperatorBillingProfiles
+            .SingleOrDefaultAsync(p => p.Id == OperatorBillingProfile.SingletonId, cancellationToken);
+
+        if (profile is not null)
+            return profile;
+
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var month = MaintenanceBillCalculator.FirstOfMonth(today);
+        profile = new OperatorBillingProfile
+        {
+            Id = OperatorBillingProfile.SingletonId,
+            BillingMonth = month,
+            IssueDate = month,
+            DueDate = MaintenanceBillCalculator.DefaultDueDate(month),
+            LateChargePercent = MaintenanceBillCalculator.DefaultLateChargePercent,
+            UpdatedAt = DateTime.UtcNow,
+            UpdatedBy = "system"
+        };
+        _db.OperatorBillingProfiles.Add(profile);
+        await _db.SaveChangesAsync(cancellationToken);
+        return profile;
+    }
+
+    public async Task SaveOperatorProfileAsync(
+        DateOnly billingMonth,
+        DateOnly issueDate,
+        DateOnly dueDate,
+        decimal lateChargePercent,
+        string? updatedBy,
+        CancellationToken cancellationToken)
+    {
+        var profile = await GetOrCreateOperatorProfileAsync(cancellationToken);
+        profile.BillingMonth = MaintenanceBillCalculator.FirstOfMonth(billingMonth);
+        profile.IssueDate = issueDate;
+        profile.DueDate = dueDate;
+        profile.LateChargePercent = lateChargePercent;
+        profile.UpdatedAt = DateTime.UtcNow;
+        profile.UpdatedBy = updatedBy;
+        await _db.SaveChangesAsync(cancellationToken);
     }
 
     /// <summary>Builds the printable bill model: resident details plus the six months before the bill month.</summary>

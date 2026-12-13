@@ -3,10 +3,15 @@
     ViewData["Title"] = "Resident Management";
 }
 
-<div class="page-header">
+<div class="page-header page-header-compact">
     <div>
         <h1 class="page-heading">Resident Management</h1>
         <p class="page-subtitle">Create and manage resident accounts.</p>
+        <p class="page-meta" aria-label="Resident counts">
+            <span>Total residents <strong>@Model.TotalCount</strong></span>
+            <span class="page-meta-sep" aria-hidden="true">·</span>
+            <span>Active accounts <strong>@Model.ActiveCount</strong></span>
+        </p>
     </div>
     <a class="btn btn-portal btn-admin" asp-area="Staff" asp-controller="Residents" asp-action="Create">
         <i class="bi bi-person-plus me-1" aria-hidden="true"></i> Add Resident
@@ -17,25 +22,6 @@
 {
     <div class="alert alert-success" role="status">@successMsg</div>
 }
-
-<div class="row g-3 mb-4">
-    <div class="col-md-6">
-        <div class="card portal-card stat-card">
-            <div class="card-body">
-                <p class="stat-label">Total residents</p>
-                <p class="stat-value">@Model.TotalCount</p>
-            </div>
-        </div>
-    </div>
-    <div class="col-md-6">
-        <div class="card portal-card stat-card">
-            <div class="card-body">
-                <p class="stat-label">Active accounts</p>
-                <p class="stat-value">@Model.ActiveCount</p>
-            </div>
-        </div>
-    </div>
-</div>
 
 <section class="card portal-card">
     <div class="card-body">
@@ -154,23 +140,34 @@
                                     }
                                 </td>
                                 <td class="table-actions">
-                                    <div class="table-actions-inner">
-                                        <a asp-area="Staff" asp-controller="Residents" asp-action="Edit" asp-route-id="@resident.Uid"
-                                           class="btn btn-sm btn-outline-primary table-action-btn" title="Edit" aria-label="Edit">
-                                            <i class="bi bi-pencil" aria-hidden="true"></i>
-                                            <span class="table-action-label">Edit</span>
-                                        </a>
-                                        <a asp-area="Staff" asp-controller="Residents" asp-action="PrintCards" asp-route-id="@resident.Uid"
-                                           class="btn btn-sm btn-outline-secondary table-action-btn" title="Print Card" aria-label="Print Card"
-                                           target="_blank" rel="noopener">
-                                            <i class="bi bi-printer" aria-hidden="true"></i>
-                                            <span class="table-action-label">Print Card</span>
-                                        </a>
-                                        <a asp-area="Staff" asp-controller="Residents" asp-action="ResetPassword" asp-route-id="@resident.Uid"
-                                           class="btn btn-sm btn-outline-secondary table-action-btn" title="Reset Password" aria-label="Reset Password">
-                                            <i class="bi bi-key" aria-hidden="true"></i>
-                                            <span class="table-action-label">Reset Password</span>
-                                        </a>
+                                    <div class="dropdown table-actions-menu">
+                                        <button class="btn btn-sm btn-outline-primary table-action-main dropdown-toggle"
+                                                type="button"
+                                                data-bs-toggle="dropdown"
+                                                data-bs-auto-close="true"
+                                                aria-expanded="false"
+                                                aria-label="Actions for @resident.ResidentName">
+                                            <i class="bi bi-three-dots-vertical" aria-hidden="true"></i>
+                                            <span class="table-action-label">Actions</span>
+                                        </button>
+                                        <ul class="dropdown-menu dropdown-menu-end">
+                                            <li>
+                                                <a class="dropdown-item" asp-area="Staff" asp-controller="Residents" asp-action="Edit" asp-route-id="@resident.Uid">
+                                                    <i class="bi bi-pencil me-2" aria-hidden="true"></i>Edit
+                                                </a>
+                                            </li>
+                                            <li>
+                                                <a class="dropdown-item" asp-area="Staff" asp-controller="Residents" asp-action="PrintCards" asp-route-id="@resident.Uid"
+                                                   target="_blank" rel="noopener">
+                                                    <i class="bi bi-printer me-2" aria-hidden="true"></i>Print Card
+                                                </a>
+                                            </li>
+                                            <li>
+                                                <a class="dropdown-item" asp-area="Staff" asp-controller="Residents" asp-action="ResetPassword" asp-route-id="@resident.Uid">
+                                                    <i class="bi bi-key me-2" aria-hidden="true"></i>Reset Password
+                                                </a>
+                                            </li>
+                                        </ul>
                                     </div>
                                 </td>
                             </tr>

@@ -1,7 +1,7 @@
 @using System.Globalization
 @model BillListViewModel
 @{
-    ViewData["Title"] = "Billing";
+    ViewData["Title"] = Model.PageTitle;
     ViewData["BillingTab"] = "bills";
     var inv = CultureInfo.InvariantCulture;
     var today = TimeZone.Today;
@@ -11,22 +11,26 @@
     string StatusText(BillListItem b) => b.Status == BillStatuses.Paid ? "Paid" : b.DueDate < today ? "Overdue" : "Unpaid";
 }
 
-<div class="page-header">
+<div class="page-header page-header-compact">
     <div>
-        <h1 class="page-heading">Billing</h1>
-        <p class="page-subtitle">Monthly maintenance bills for all residents.</p>
+        <h1 class="page-heading">@Model.PageTitle</h1>
+        <p class="page-subtitle">@Model.PageSubtitle</p>
+        <p class="page-meta" aria-label="Billing totals">
+            <span>Bills <strong>@Model.BillCount</strong></span>
+            <span class="page-meta-sep" aria-hidden="true">·</span>
+            <span>Billed <strong>@Money(Model.TotalBilled)</strong></span>
+            <span class="page-meta-sep" aria-hidden="true">·</span>
+            <span>Collected <strong class="text-success">@Money(Model.TotalCollected)</strong></span>
+            <span class="page-meta-sep" aria-hidden="true">·</span>
+            <span>Outstanding <strong class="text-danger">@Money(Model.TotalOutstanding)</strong></span>
+        </p>
     </div>
-    <div class="d-flex gap-2 flex-wrap no-print">
-        <a class="btn btn-outline-portal" asp-area="Staff" asp-controller="Billing" asp-action="Reports">
-            <i class="bi bi-bar-chart me-1" aria-hidden="true"></i> Reports
+    @if (Model.CanManage)
+    {
+        <a class="btn btn-portal btn-admin" asp-area="Staff" asp-controller="Residents" asp-action="GenerateBills">
+            <i class="bi bi-receipt-cutoff me-1" aria-hidden="true"></i> Generate Bills
         </a>
-        @if (Model.CanManage)
-        {
-            <a class="btn btn-portal btn-admin" asp-area="Staff" asp-controller="Billing" asp-action="Generate">
-                <i class="bi bi-receipt-cutoff me-1" aria-hidden="true"></i> Generate Bills
-            </a>
-        }
-    </div>
+    }
 </div>
 
 @if (TempData["Success"] is string successMsg)
@@ -40,32 +44,9 @@
 
 <partial name="_BillingNav" />
 
-<div class="row g-3 mb-4">
-    <div class="col-md-3 col-6">
-        <div class="card portal-card stat-card"><div class="card-body">
-            <p class="stat-label">Bills</p><p class="stat-value">@Model.BillCount</p>
-        </div></div>
-    </div>
-    <div class="col-md-3 col-6">
-        <div class="card portal-card stat-card"><div class="card-body">
-            <p class="stat-label">Billed (PKR)</p><p class="stat-value">@Money(Model.TotalBilled)</p>
-        </div></div>
-    </div>
-    <div class="col-md-3 col-6">
-        <div class="card portal-card stat-card"><div class="card-body">
-            <p class="stat-label">Collected (PKR)</p><p class="stat-value text-success">@Money(Model.TotalCollected)</p>
-        </div></div>
-    </div>
-    <div class="col-md-3 col-6">
-        <div class="card portal-card stat-card"><div class="card-body">
-            <p class="stat-label">Outstanding (PKR)</p><p class="stat-value text-danger">@Money(Model.TotalOutstanding)</p>
-        </div></div>
-    </div>
-</div>
-
 <section class="card portal-card">
     <div class="card-body">
-        <form method="get" class="row g-3 mb-4">
+        <form method="get" asp-area="Staff" asp-controller="Billing" asp-action="@Model.ListAction" class="row g-3 mb-4">
             <div class="col-md-2">
                 <label for="month" class="form-label">Month</label>
                 <select class="form-select" id="month" name="month">
@@ -121,13 +102,13 @@
                             <th scope="col" class="text-end">Amount</th>
                             <th scope="col" class="text-end">Payable</th>
                             <th scope="col">Status</th>
-                            <th scope="col" class="table-actions">Actions</th>
                         </tr>
                     </thead>
                     <tbody>
                         @foreach (var bill in Model.Bills)
                         {
-                            <tr>
+                            var openUrl = Url.Action("Print", "Billing", new { area = "Staff", id = bill.Id });
+                            <tr class="table-row-link" data-href="@openUrl" role="link" tabindex="0" title="Open bill">
                                 <td>@bill.BillMonth.ToString("MMM yyyy", inv)</td>
                                 <td>@bill.ResidentName</td>
                                 <td>
@@ -153,34 +134,6 @@
                                     }
                                 </td>
                                 <td><span class="badge @StatusBadge(bill)">@StatusText(bill)</span></td>
-                                <td class="table-actions">
-                                    <div class="table-actions-inner">
-                                        <a asp-area="Staff" asp-controller="Billing" asp-action="Print" asp-route-id="@bill.Id"
-                                           class="btn btn-sm btn-outline-secondary table-action-btn" title="View / Print" aria-label="View / Print"
-                                           target="_blank" rel="noopener">
-                                            <i class="bi bi-printer" aria-hidden="true"></i>
-                                            <span class="table-action-label">View</span>
-                                        </a>
-                                        @if (bill.Status != BillStatuses.Paid && Model.CanCollect)
-                                        {
-                                            <a asp-area="Staff" asp-controller="Billing" asp-action="MarkPaid" asp-route-id="@bill.Id"
-                                               class="btn btn-sm btn-outline-success table-action-btn" title="Mark Paid" aria-label="Mark Paid">
-                                                <i class="bi bi-cash-coin" aria-hidden="true"></i>
-                                                <span class="table-action-label">Mark Paid</span>
-                                            </a>
-                                        }
-                                        @if (bill.Status != BillStatuses.Paid && Model.CanManage)
-                                        {
-                                            <form asp-area="Staff" asp-controller="Billing" asp-action="Delete" asp-route-id="@bill.Id" method="post" class="d-inline"
-                                                  onsubmit="return confirm('Delete this unpaid bill?');">
-                                                <button type="submit" class="btn btn-sm btn-outline-danger table-action-btn" title="Delete" aria-label="Delete">
-                                                    <i class="bi bi-trash" aria-hidden="true"></i>
-                                                    <span class="table-action-label">Delete</span>
-                                                </button>
-                                            </form>
-                                        }
-                                    </div>
-                                </td>
                             </tr>
                         }
                     </tbody>
@@ -193,7 +146,7 @@
         }
         else
         {
-            <p class="text-secondary mb-0">No bills found@(Model.CanManage ? ". Use Generate Bills to create this month's bills." : ".")</p>
+            <p class="text-secondary mb-0">No @Model.BillNameFilter.ToLowerInvariant() bills found@(Model.CanManage ? ". Use Generate Bills under Residents to create them from due bills." : ".")</p>
         }
     </div>
 </section>

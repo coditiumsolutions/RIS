@@ -36,6 +36,12 @@
                             <span asp-validation-for="CustomerId" class="text-danger small"></span>
                         </div>
                         <div class="col-md-6">
+                            <label asp-for="ResidentNo" class="form-label"></label>
+                            <input asp-for="ResidentNo" class="form-control" autocomplete="off" maxlength="50" placeholder="Auto: RES0001 (leave blank to assign)" />
+                            <div class="form-text">Optional. Defaults to Customer ID when left blank.</div>
+                            <span asp-validation-for="ResidentNo" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
                             <label asp-for="Password" class="form-label"></label>
                             <input asp-for="Password" class="form-control" autocomplete="new-password" />
                             <span asp-validation-for="Password" class="text-danger small"></span>

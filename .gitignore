@@ -495,3 +495,8 @@ appsettings.Development.json
 
 # Uploaded files outside wwwroot (visitor camera, complaint photos)
 App_Data/
+
+# Local scratch / captured artifacts
+cookies.txt
+page.html
+live_ris/

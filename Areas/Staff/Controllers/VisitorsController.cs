@@ -40,12 +40,16 @@ public class VisitorsController : Controller
 
     [HttpGet]
     [AuthorizePermission(StaffPermissions.VisitorsView)]
-    public async Task<IActionResult> Index(string? q, DateOnly? date, string? status, CancellationToken cancellationToken)
+    public async Task<IActionResult> Index(string? q, DateOnly? date, string? status, string? view, CancellationToken cancellationToken)
     {
         const int pageSize = 25;
         var pktToday = _timeZone.Today;
         var term = (q ?? string.Empty).Trim();
         var statusFilter = NormalizeStatusFilter(status);
+        var viewFilter = NormalizeViewFilter(view);
+
+        if (viewFilter == "today" && !date.HasValue)
+            date = pktToday;
 
         var query = _db.VisitorRequests
             .AsNoTracking()
@@ -69,7 +73,9 @@ public class VisitorsController : Controller
                 (passCodeMatch && v.Uid == passCode));
         }
 
-        if (date.HasValue)
+        if (viewFilter == "history")
+            query = query.Where(v => v.ArrivalDate < pktToday);
+        else if (date.HasValue)
             query = query.Where(v => v.ArrivalDate == date.Value);
 
         query = statusFilter switch
@@ -142,12 +148,23 @@ public class VisitorsController : Controller
             SearchQuery = string.IsNullOrWhiteSpace(term) ? null : term,
             DateFilter = date,
             StatusFilter = statusFilter,
+            ViewFilter = viewFilter,
             TotalCount = total,
             HasMore = hasMore,
             PageSize = pageSize
         };
 
         return View(model);
+    }
+
+    private static string NormalizeViewFilter(string? view)
+    {
+        var value = (view ?? "all").Trim().ToLowerInvariant();
+        return value switch
+        {
+            "today" or "history" or "all" => value,
+            _ => "all"
+        };
     }
 
     private static string NormalizeStatusFilter(string? status)

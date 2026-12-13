@@ -30,7 +30,7 @@ public class ReceptionistListItem
     public DateTime CreatedAt { get; set; }
 }
 
-public class CreateReceptionistViewModel
+public class CreateStaffUserViewModel
 {
     [Required(ErrorMessage = "Full name is required.")]
     [StringLength(150, ErrorMessage = "Name cannot exceed 150 characters.")]
@@ -61,7 +61,15 @@ public class CreateReceptionistViewModel
     public string? Email { get; set; }
 }
 
-public class EditReceptionistViewModel
+public class CreateReceptionistViewModel : CreateStaffUserViewModel
+{
+}
+
+public class CreateAdminViewModel : CreateStaffUserViewModel
+{
+}
+
+public class EditStaffUserViewModel
 {
     public int Uid { get; set; }
 
@@ -72,6 +80,7 @@ public class EditReceptionistViewModel
 
     [Required(ErrorMessage = "Username is required.")]
     [StringLength(100, ErrorMessage = "Username cannot exceed 100 characters.")]
+    [RegularExpression(@"^[a-zA-Z0-9._-]+$", ErrorMessage = "Username can only contain letters, numbers, dots, underscores, and hyphens.")]
     [Display(Name = "Username")]
     public string Username { get; set; } = string.Empty;
 
@@ -82,6 +91,14 @@ public class EditReceptionistViewModel
 
     [Display(Name = "Account Active")]
     public bool IsActive { get; set; }
+}
+
+public class EditReceptionistViewModel : EditStaffUserViewModel
+{
+}
+
+public class EditAdminViewModel : EditStaffUserViewModel
+{
 }
 
 public class ResetUserPasswordViewModel
