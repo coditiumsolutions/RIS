@@ -1,0 +1,35 @@
+@model NotificationListViewModel
+@{
+    ViewData["Title"] = "Notifications";
+}
+
+<div class="page-header page-header-compact">
+    <div>
+        <h1 class="page-heading">Notifications</h1>
+        <p class="page-subtitle">Society announcements and important notices.</p>
+    </div>
+</div>
+
+<section class="card portal-card">
+    <div class="card-body">
+        @if (Model.Items.Any())
+        {
+            <div class="list-group list-group-flush">
+                @foreach (var item in Model.Items)
+                {
+                    <article class="list-group-item px-0 py-3">
+                        <div class="d-flex justify-content-between gap-3 flex-wrap mb-1">
+                            <h2 class="h6 mb-0">@item.Title</h2>
+                            <small class="text-secondary">@TimeZone.FormatDateTime(item.PublishedAtUtc, "dd MMM yyyy")</small>
+                        </div>
+                        <p class="mb-0 text-secondary" style="white-space: pre-wrap">@item.Body</p>
+                    </article>
+                }
+            </div>
+        }
+        else
+        {
+            <p class="text-secondary mb-0">No notifications right now.</p>
+        }
+    </div>
+</section>

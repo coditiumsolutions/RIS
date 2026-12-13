@@ -1,0 +1,60 @@
+@using System.Globalization
+@model ResidentCompositeBillsViewModel
+@{
+    ViewData["Title"] = "Composite Bills";
+    var inv = CultureInfo.InvariantCulture;
+    string Money(decimal value) => value % 1 == 0 ? value.ToString("N0", inv) : value.ToString("N2", inv);
+}
+
+<div class="page-header page-header-compact">
+    <div>
+        <h1 class="page-heading">Composite Bills</h1>
+        <p class="page-subtitle">All bill types for each month on one printable sheet.</p>
+    </div>
+</div>
+
+<section class="card portal-card">
+    <div class="card-body">
+        @if (Model.Months.Any())
+        {
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th scope="col">Billing month</th>
+                            <th scope="col" class="text-end">Bill lines</th>
+                            <th scope="col" class="text-end">Total (within due)</th>
+                            <th scope="col" class="text-end">Unpaid</th>
+                            <th scope="col" class="table-actions">Bill</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var row in Model.Months)
+                        {
+                            var monthKey = row.BillMonth.ToString("yyyy-MM", inv);
+                            <tr>
+                                <td>@row.BillMonth.ToString("MMMM yyyy", inv)</td>
+                                <td class="text-end">@row.BillCount</td>
+                                <td class="text-end">@Money(row.TotalWithinDue)</td>
+                                <td class="text-end">@row.UnpaidCount</td>
+                                <td class="table-actions">
+                                    <a asp-area="" asp-controller="BillManagement" asp-action="PrintComposite"
+                                       asp-route-month="@monthKey"
+                                       class="btn btn-sm btn-outline-primary table-action-btn"
+                                       target="_blank" rel="noopener">
+                                        <i class="bi bi-printer" aria-hidden="true"></i>
+                                        <span class="table-action-label">View / Print</span>
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else
+        {
+            <p class="text-secondary mb-0">No bills have been issued to you yet.</p>
+        }
+    </div>
+</section>

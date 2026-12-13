@@ -29,6 +29,8 @@
     var showUsers = User.HasPermission(StaffPermissions.StaffManage);
     var showConfig = User.HasPermission(StaffPermissions.SettingsManage);
     var showBillingSetup = User.HasPermission(StaffPermissions.BillingManage);
+    var showNotifications = User.HasPermission(StaffPermissions.NotificationsView);
+    var showGatePass = User.HasPermission(StaffPermissions.GatePassView);
     var showSetups = true;
 
     var homeController = showDashboard ? "Dashboard" : showDesk ? "Desk" : "Password";
@@ -59,6 +61,8 @@
         "residents" => "residents",
         "complaints" => "complaints",
         "visitors" => "visitors",
+        "notifications" => "notifications",
+        "gatepass" => "gatepass",
         _ => "home"
     };
 
@@ -138,6 +142,16 @@
                     {
                         <a asp-area="Staff" asp-controller="Visitors" asp-action="@(showVisitors ? "Index" : "WalkIn")"
                            class="@ModuleActive("visitors")" data-nav-module="visitors">Visitors</a>
+                    }
+                    @if (showGatePass)
+                    {
+                        <a asp-area="Staff" asp-controller="GatePass" asp-action="Index"
+                           class="@ModuleActive("gatepass")" data-nav-module="gatepass">Gate Pass</a>
+                    }
+                    @if (showNotifications)
+                    {
+                        <a asp-area="Staff" asp-controller="Notifications" asp-action="Index"
+                           class="@ModuleActive("notifications")" data-nav-module="notifications">Notifications</a>
                     }
                     @if (showSetups)
                     {
@@ -347,6 +361,47 @@
                                     <span class="app-sidebar-label">History Visits</span>
                                 </a>
                             }
+                        </div>
+                    }
+
+                    @if (showGatePass)
+                    {
+                        <div class="nav-module-panel@(navModule == "gatepass" ? " is-active" : null)" data-nav-panel="gatepass" @(navModule == "gatepass" ? null : "hidden")>
+                            @if (User.HasPermission(StaffPermissions.GatePassManage))
+                            {
+                                <a class="@ActiveAction("GatePass", "Create")" asp-area="Staff" asp-controller="GatePass" asp-action="Create">
+                                    <i class="bi bi-plus-lg" aria-hidden="true"></i>
+                                    <span class="app-sidebar-label">Create Gate Pass</span>
+                                </a>
+                            }
+                            <a class="@(Active("GatePass") == "active" && !IsAction("Create") ? "active" : null)"
+                               asp-area="Staff" asp-controller="GatePass" asp-action="Index">
+                                <i class="bi bi-door-open" aria-hidden="true"></i>
+                                <span class="app-sidebar-label">All Gate Passes</span>
+                            </a>
+                            <a class="@(QueryEquals("status", "Pending") ? "active" : null)"
+                               asp-area="Staff" asp-controller="GatePass" asp-action="Index" asp-route-status="Pending">
+                                <i class="bi bi-hourglass-split" aria-hidden="true"></i>
+                                <span class="app-sidebar-label">Pending</span>
+                            </a>
+                        </div>
+                    }
+
+                    @if (showNotifications)
+                    {
+                        <div class="nav-module-panel@(navModule == "notifications" ? " is-active" : null)" data-nav-panel="notifications" @(navModule == "notifications" ? null : "hidden")>
+                            @if (User.HasPermission(StaffPermissions.NotificationsManage))
+                            {
+                                <a class="@ActiveAction("Notifications", "Create")" asp-area="Staff" asp-controller="Notifications" asp-action="Create">
+                                    <i class="bi bi-plus-lg" aria-hidden="true"></i>
+                                    <span class="app-sidebar-label">Add Notification</span>
+                                </a>
+                            }
+                            <a class="@(Active("Notifications") == "active" && !IsAction("Create") ? "active" : null)"
+                               asp-area="Staff" asp-controller="Notifications" asp-action="Index">
+                                <i class="bi bi-bell" aria-hidden="true"></i>
+                                <span class="app-sidebar-label">All Notifications</span>
+                            </a>
                         </div>
                     }
 

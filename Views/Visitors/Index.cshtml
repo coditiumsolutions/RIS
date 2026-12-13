@@ -1,6 +1,6 @@
 @model ResidentVisitorListViewModel
 @{
-    ViewData["Title"] = "Visitor Management";
+    ViewData["Title"] = "My Visitors";
     string Badge(string status) => status switch
     {
         "CheckedIn" => "text-bg-success",
@@ -20,13 +20,13 @@
     };
 }
 
-<div class="page-header">
+<div class="page-header page-header-compact">
     <div>
-        <h1 class="page-heading">Visitor Management</h1>
-        <p class="page-subtitle">Pre-register visitors and track their status.</p>
+        <h1 class="page-heading">My Visitors</h1>
+        <p class="page-subtitle">All visitor records for your residence.</p>
     </div>
     <a class="btn btn-portal btn-resident" asp-area="" asp-controller="Visitors" asp-action="Register">
-        <i class="bi bi-person-plus me-1" aria-hidden="true"></i> Register Visitor
+        <i class="bi bi-person-plus me-1" aria-hidden="true"></i> Add New Visitor
     </a>
 </div>
 

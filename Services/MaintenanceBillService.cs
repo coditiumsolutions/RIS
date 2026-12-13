@@ -93,10 +93,12 @@ public static class MaintenanceBillCalculator
 public sealed class MaintenanceBillService
 {
     private readonly ApplicationDbContext _db;
+    private readonly BusinessTimeZone _timeZone;
 
-    public MaintenanceBillService(ApplicationDbContext db)
+    public MaintenanceBillService(ApplicationDbContext db, BusinessTimeZone timeZone)
     {
         _db = db;
+        _timeZone = timeZone;
     }
 
     /// <summary>
@@ -311,6 +313,78 @@ public sealed class MaintenanceBillService
         profile.UpdatedAt = DateTime.UtcNow;
         profile.UpdatedBy = updatedBy;
         await _db.SaveChangesAsync(cancellationToken);
+    }
+
+    /// <summary>Builds one composite sheet per resident for the given billing month.</summary>
+    public async Task<CompositeBillsPrintPageModel> BuildCompositePrintPageAsync(
+        DateOnly billMonth,
+        IReadOnlyList<int> residentIds,
+        string backUrl,
+        CancellationToken cancellationToken)
+    {
+        var month = MaintenanceBillCalculator.FirstOfMonth(billMonth);
+        var ids = residentIds.Where(id => id > 0).Distinct().ToList();
+        var today = _timeZone.Today;
+        var billOrder = DueBillNames.All
+            .Select((name, index) => (name, index))
+            .ToDictionary(x => x.name, x => x.index, StringComparer.OrdinalIgnoreCase);
+
+        var rows = await _db.MaintenanceBills.AsNoTracking()
+            .Include(b => b.Resident)
+            .Where(b => b.BillMonth == month && ids.Contains(b.ResidentId))
+            .ToListAsync(cancellationToken);
+
+        var composites = rows
+            .GroupBy(b => b.ResidentId)
+            .Select(g =>
+            {
+                var resident = g.First().Resident;
+                var lines = g
+                    .OrderBy(b => billOrder.TryGetValue(b.BillName, out var ord) ? ord : 99)
+                    .ThenBy(b => b.BillName)
+                    .Select(b => new CompositeBillLine
+                    {
+                        BillId = b.Id,
+                        BillName = b.BillName,
+                        ReferenceNo = b.ReferenceNo,
+                        Amount = b.Amount,
+                        Arrears = b.Arrears,
+                        LateCharge = b.LateCharge,
+                        TotalWithinDue = b.TotalWithinDue,
+                        TotalAfterDue = b.TotalAfterDue,
+                        Status = b.DisplayStatus(today),
+                        DueDate = b.DueDate
+                    })
+                    .ToList();
+
+                return new CompositeBillPrintModel
+                {
+                    ResidentId = resident.Uid,
+                    ResidentName = resident.ResidentName,
+                    CustomerId = resident.CustomerId,
+                    ResidentNo = resident.ResidentNo,
+                    UnitNo = resident.UnitNo,
+                    Tower = resident.Tower,
+                    Block = resident.Block,
+                    Floor = resident.Floor,
+                    Street = resident.Street,
+                    BillMonth = month,
+                    IssueDate = g.Min(b => b.IssueDate),
+                    DueDate = g.Max(b => b.DueDate),
+                    Lines = lines
+                };
+            })
+            .OrderBy(c => c.Tower)
+            .ThenBy(c => c.UnitNo)
+            .ThenBy(c => c.ResidentName)
+            .ToList();
+
+        return new CompositeBillsPrintPageModel
+        {
+            Bills = composites,
+            MonthLabel = month.ToString("MMMM yyyy", CultureInfo.InvariantCulture),
+            BackUrl = backUrl
+        };
     }
 
     /// <summary>Builds the printable bill model: resident details plus the six months before the bill month.</summary>

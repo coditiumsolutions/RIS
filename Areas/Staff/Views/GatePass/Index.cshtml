@@ -1,0 +1,105 @@
+@model GatePassListViewModel
+@{
+    ViewData["Title"] = "Gate Pass";
+    var canManage = User.HasPermission(StaffPermissions.GatePassManage);
+    string Badge(string status) => status switch
+    {
+        "Pending" => "text-bg-warning",
+        "Approved" => "text-bg-success",
+        "Declined" => "text-bg-danger",
+        "Cancelled" => "text-bg-dark",
+        "Expired" => "text-bg-secondary",
+        _ => "text-bg-light"
+    };
+}
+
+<div class="page-header page-header-compact">
+    <div>
+        <h1 class="page-heading">Gate Pass</h1>
+        <p class="page-subtitle">Review resident applications and create approved passes.</p>
+        <p class="page-meta">
+            <span>Pending <strong>@Model.PendingCount</strong></span>
+            <span class="page-meta-sep" aria-hidden="true">·</span>
+            <span>Approved <strong>@Model.ApprovedCount</strong></span>
+        </p>
+    </div>
+    @if (canManage)
+    {
+        <a class="btn btn-portal btn-admin" asp-area="Staff" asp-controller="GatePass" asp-action="Create">
+            <i class="bi bi-plus-lg me-1" aria-hidden="true"></i> Create Gate Pass
+        </a>
+    }
+</div>
+
+@if (TempData["Success"] is string successMsg)
+{
+    <div class="alert alert-success" role="status">@successMsg</div>
+}
+@if (TempData["Error"] is string errorMsg)
+{
+    <div class="alert alert-danger" role="alert">@errorMsg</div>
+}
+
+<section class="card portal-card">
+    <div class="card-body">
+        <form method="get" class="row g-3 mb-3" asp-area="Staff" asp-controller="GatePass" asp-action="Index">
+            <div class="col-md-3">
+                <label class="form-label" for="status">Status</label>
+                <select class="form-select" id="status" name="status">
+                    <option value="">All</option>
+                    @foreach (var s in GatePassStatuses.All)
+                    {
+                        <option value="@s" selected="@(string.Equals(Model.StatusFilter, s, StringComparison.OrdinalIgnoreCase))">@GatePassStatuses.Display(s)</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label" for="q">Search</label>
+                <input class="form-control" id="q" name="q" value="@Model.SearchQuery" placeholder="Resident, customer ID, purpose, pass code..." />
+            </div>
+            <div class="col-md-3 d-flex align-items-end">
+                <button type="submit" class="btn btn-portal btn-admin w-100">Filter</button>
+            </div>
+        </form>
+
+        @if (Model.Items.Any())
+        {
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Resident</th>
+                            <th>Purpose</th>
+                            <th>Valid</th>
+                            <th>Status</th>
+                            <th>Pass code</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model.Items)
+                        {
+                            <tr>
+                                <td>@item.Uid</td>
+                                <td>
+                                    @item.ResidentName
+                                    <br /><small class="text-secondary">@item.CustomerId @(string.IsNullOrWhiteSpace(item.UnitNo) ? "" : "· " + item.UnitNo)</small>
+                                </td>
+                                <td>@item.Purpose</td>
+                                <td>@item.ValidFromDate.ToString("dd MMM") – @item.ValidToDate.ToString("dd MMM yyyy")</td>
+                                <td><span class="badge @Badge(item.Status)">@GatePassStatuses.Display(item.Status)</span></td>
+                                <td>@(item.PassCode ?? "—")</td>
+                                <td><a class="btn btn-sm btn-outline-secondary" asp-area="Staff" asp-controller="GatePass" asp-action="Details" asp-route-id="@item.Uid">Open</a></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else
+        {
+            <p class="text-secondary mb-0">No gate pass requests match your filters.</p>
+        }
+    </div>
+</section>

@@ -1,0 +1,70 @@
+@model StaffCreateGatePassViewModel
+@{
+    ViewData["Title"] = "Create Gate Pass";
+}
+
+<div class="page-header page-header-compact">
+    <div>
+        <h1 class="page-heading">Create Gate Pass</h1>
+        <p class="page-subtitle">Issue an approved gate pass for a resident.</p>
+    </div>
+    <a class="btn btn-outline-secondary" asp-area="Staff" asp-controller="GatePass" asp-action="Index">All Gate Passes</a>
+</div>
+
+<div class="row">
+    <div class="col-lg-8">
+        <section class="card portal-card">
+            <div class="card-body">
+                <form asp-area="Staff" asp-controller="GatePass" asp-action="Create" method="post" novalidate>
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+                    <div class="row g-3">
+                        <div class="col-12">
+                            <label asp-for="ResidentId" class="form-label"></label>
+                            <select asp-for="ResidentId" class="form-select" asp-items="Model.Residents">
+                                <option value="">-- Select resident --</option>
+                            </select>
+                            <span asp-validation-for="ResidentId" class="text-danger small"></span>
+                        </div>
+                        <div class="col-12">
+                            <label asp-for="Purpose" class="form-label"></label>
+                            <input asp-for="Purpose" class="form-control" />
+                            <span asp-validation-for="Purpose" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="ValidFromDate" class="form-label"></label>
+                            <input asp-for="ValidFromDate" class="form-control" type="date" />
+                            <span asp-validation-for="ValidFromDate" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="ValidToDate" class="form-label"></label>
+                            <input asp-for="ValidToDate" class="form-control" type="date" />
+                            <span asp-validation-for="ValidToDate" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="NumberOfPersons" class="form-label"></label>
+                            <input asp-for="NumberOfPersons" class="form-control" type="number" min="1" max="50" />
+                            <span asp-validation-for="NumberOfPersons" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="VehicleRegistrationNo" class="form-label"></label>
+                            <input asp-for="VehicleRegistrationNo" class="form-control" />
+                            <span asp-validation-for="VehicleRegistrationNo" class="text-danger small"></span>
+                        </div>
+                        <div class="col-12">
+                            <label asp-for="StaffNotes" class="form-label"></label>
+                            <textarea asp-for="StaffNotes" class="form-control" rows="2"></textarea>
+                        </div>
+                    </div>
+                    <div class="mt-4">
+                        <button type="submit" class="btn btn-portal btn-admin">Create &amp; Approve</button>
+                        <a asp-area="Staff" asp-controller="GatePass" asp-action="Index" class="btn btn-outline-secondary ms-2">Cancel</a>
+                    </div>
+                </form>
+            </div>
+        </section>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

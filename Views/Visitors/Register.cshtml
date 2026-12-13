@@ -1,13 +1,14 @@
 @model RegisterVisitorViewModel
 @{
-    ViewData["Title"] = "Register Visitor";
+    ViewData["Title"] = "Add New Visitor";
 }
 
-<div class="page-header">
+<div class="page-header page-header-compact">
     <div>
-        <h1 class="page-heading">Register Visitor</h1>
-        <p class="page-subtitle">Pre-register a visitor for your residence.</p>
+        <h1 class="page-heading">Add New Visitor</h1>
+        <p class="page-subtitle">Register a visitor for your residence. No resident search is needed — this visit is for your account.</p>
     </div>
+    <a class="btn btn-outline-secondary" asp-area="" asp-controller="Visitors" asp-action="Index">Visitors</a>
 </div>
 
 <section class="card portal-card">
@@ -91,7 +92,7 @@
 
             <div class="mt-3">
                 <button type="submit" class="btn btn-portal btn-resident">
-                    <i class="bi bi-person-plus me-1" aria-hidden="true"></i> Register Visitor
+                    <i class="bi bi-person-plus me-1" aria-hidden="true"></i> Add New Visitor
                 </button>
                 <a asp-area="" asp-controller="Visitors" asp-action="Index" class="btn btn-outline-secondary ms-2">Cancel</a>
             </div>

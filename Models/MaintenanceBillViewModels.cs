@@ -204,6 +204,24 @@ public class MyBillItem
     public DateOnly? PaidAt { get; set; }
 }
 
+public class ResidentCompositeMonthRow
+{
+    public DateOnly BillMonth { get; set; }
+
+    public int BillCount { get; set; }
+
+    public decimal TotalWithinDue { get; set; }
+
+    public decimal TotalAfterDue { get; set; }
+
+    public int UnpaidCount { get; set; }
+}
+
+public class ResidentCompositeBillsViewModel
+{
+    public IReadOnlyList<ResidentCompositeMonthRow> Months { get; set; } = [];
+}
+
 public class CurrentBillSummary
 {
     public int Id { get; set; }

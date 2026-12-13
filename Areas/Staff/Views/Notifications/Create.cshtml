@@ -1,0 +1,55 @@
+@model CreateNotificationViewModel
+@{
+    ViewData["Title"] = "Add Notification";
+}
+
+<div class="page-header page-header-compact">
+    <div>
+        <h1 class="page-heading">Add Notification</h1>
+        <p class="page-subtitle">Publish a notice that residents will see in their portal.</p>
+    </div>
+    <a class="btn btn-outline-secondary" asp-area="Staff" asp-controller="Notifications" asp-action="Index">All Notifications</a>
+</div>
+
+<div class="row">
+    <div class="col-lg-8">
+        <section class="card portal-card">
+            <div class="card-body">
+                <form asp-area="Staff" asp-controller="Notifications" asp-action="Create" method="post" novalidate>
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+                    <div class="row g-3">
+                        <div class="col-12">
+                            <label asp-for="Title" class="form-label"></label>
+                            <input asp-for="Title" class="form-control" autofocus />
+                            <span asp-validation-for="Title" class="text-danger small"></span>
+                        </div>
+                        <div class="col-12">
+                            <label asp-for="Body" class="form-label"></label>
+                            <textarea asp-for="Body" class="form-control" rows="6"></textarea>
+                            <span asp-validation-for="Body" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="ExpiresOn" class="form-label"></label>
+                            <input asp-for="ExpiresOn" class="form-control" type="date" />
+                            <span asp-validation-for="ExpiresOn" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6 d-flex align-items-end">
+                            <div class="form-check mb-2">
+                                <input asp-for="PublishNow" class="form-check-input" />
+                                <label asp-for="PublishNow" class="form-check-label"></label>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mt-4">
+                        <button type="submit" class="btn btn-portal btn-admin">Publish Notification</button>
+                        <a asp-area="Staff" asp-controller="Notifications" asp-action="Index" class="btn btn-outline-secondary ms-2">Cancel</a>
+                    </div>
+                </form>
+            </div>
+        </section>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

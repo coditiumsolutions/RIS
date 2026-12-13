@@ -1,0 +1,100 @@
+@model GatePassDetailsViewModel
+@{
+    ViewData["Title"] = $"Gate Pass #{Model.Uid}";
+    string Badge(string status) => status switch
+    {
+        "Pending" => "text-bg-warning",
+        "Approved" => "text-bg-success",
+        "Declined" => "text-bg-danger",
+        "Cancelled" => "text-bg-dark",
+        "Expired" => "text-bg-secondary",
+        _ => "text-bg-light"
+    };
+}
+
+<div class="page-header page-header-compact">
+    <div>
+        <h1 class="page-heading">Gate Pass #@Model.Uid</h1>
+        <p class="page-subtitle">@Model.ResidentName · @Model.CustomerId</p>
+    </div>
+    <a class="btn btn-outline-secondary" asp-area="Staff" asp-controller="GatePass" asp-action="Index">Back</a>
+</div>
+
+@if (TempData["Success"] is string successMsg)
+{
+    <div class="alert alert-success" role="status">@successMsg</div>
+}
+@if (TempData["Error"] is string errorMsg)
+{
+    <div class="alert alert-danger" role="alert">@errorMsg</div>
+}
+
+<div class="row g-3">
+    <div class="col-lg-7">
+        <section class="card portal-card">
+            <div class="card-body">
+                <dl class="profile-list mb-0">
+                    <dt>Status</dt>
+                    <dd><span class="badge @Badge(Model.Status)">@GatePassStatuses.Display(Model.Status)</span></dd>
+                    <dt>Pass code</dt>
+                    <dd>@(Model.PassCode ?? "—")</dd>
+                    <dt>Purpose</dt>
+                    <dd>@Model.Purpose</dd>
+                    <dt>Valid</dt>
+                    <dd>@Model.ValidFromDate.ToString("dd MMM yyyy") – @Model.ValidToDate.ToString("dd MMM yyyy")</dd>
+                    <dt>Persons</dt>
+                    <dd>@Model.NumberOfPersons</dd>
+                    <dt>Vehicle</dt>
+                    <dd>@(Model.VehicleRegistrationNo ?? "—")</dd>
+                    <dt>Unit</dt>
+                    <dd>@(Model.UnitNo ?? "—") @(string.IsNullOrWhiteSpace(Model.Tower) ? "" : "· " + TowerDisplay.Format(Model.Tower))</dd>
+                    <dt>Resident notes</dt>
+                    <dd>@(Model.ResidentNotes ?? "—")</dd>
+                    <dt>Staff notes</dt>
+                    <dd>@(Model.StaffNotes ?? "—")</dd>
+                    @if (!string.IsNullOrWhiteSpace(Model.DeclineReason))
+                    {
+                        <dt>Decline reason</dt>
+                        <dd>@Model.DeclineReason</dd>
+                    }
+                    <dt>Submitted</dt>
+                    <dd>@TimeZone.FormatDateTime(Model.CreatedAtUtc)</dd>
+                    @if (Model.ReviewedAtUtc.HasValue)
+                    {
+                        <dt>Reviewed</dt>
+                        <dd>@TimeZone.FormatDateTime(Model.ReviewedAtUtc.Value) @(string.IsNullOrWhiteSpace(Model.ReviewedBy) ? "" : "· " + Model.ReviewedBy)</dd>
+                    }
+                </dl>
+            </div>
+        </section>
+    </div>
+    <div class="col-lg-5">
+        @if (Model.CanApprove || Model.CanDecline)
+        {
+            <section class="card portal-card mb-3">
+                <div class="card-body">
+                    <h2 class="h6 mb-3">Actions</h2>
+                    @if (Model.CanApprove)
+                    {
+                        <form asp-area="Staff" asp-controller="GatePass" asp-action="Approve" asp-route-id="@Model.Uid" method="post" class="mb-3">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="btn btn-portal btn-admin w-100">
+                                <i class="bi bi-check2-circle me-1" aria-hidden="true"></i> Approve
+                            </button>
+                        </form>
+                    }
+                    @if (Model.CanDecline)
+                    {
+                        <form asp-area="Staff" asp-controller="GatePass" asp-action="Decline" method="post">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="GatePassId" value="@Model.Uid" />
+                            <label class="form-label" for="Reason">Decline reason</label>
+                            <textarea class="form-control mb-2" id="Reason" name="Reason" rows="3" required></textarea>
+                            <button type="submit" class="btn btn-outline-danger w-100">Decline</button>
+                        </form>
+                    }
+                </div>
+            </section>
+        }
+    </div>
+</div>

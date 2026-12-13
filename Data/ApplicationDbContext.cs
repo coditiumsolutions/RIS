@@ -41,6 +41,10 @@ public class ApplicationDbContext : DbContext
 
     public DbSet<AppSetting> AppSettings => Set<AppSetting>();
 
+    public DbSet<PortalNotification> PortalNotifications => Set<PortalNotification>();
+
+    public DbSet<GatePassRequest> GatePassRequests => Set<GatePassRequest>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<Resident>(entity =>
@@ -357,6 +361,46 @@ public class ApplicationDbContext : DbContext
             entity.Property(e => e.Description).HasMaxLength(500);
             entity.Property(e => e.UpdatedAt).HasColumnType("datetime2").HasDefaultValueSql("SYSUTCDATETIME()");
             entity.HasIndex(e => e.SettingKey).IsUnique();
+        });
+
+        modelBuilder.Entity<PortalNotification>(entity =>
+        {
+            entity.ToTable("PortalNotifications", "dbo");
+            entity.HasKey(e => e.Uid);
+            entity.Property(e => e.Uid).HasColumnName("uid").UseIdentityColumn();
+            entity.Property(e => e.Title).HasMaxLength(200).IsRequired();
+            entity.Property(e => e.Body).HasMaxLength(4000).IsRequired();
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.PublishedAtUtc).HasColumnType("datetime2");
+            entity.Property(e => e.ExpiresAtUtc).HasColumnType("datetime2");
+            entity.Property(e => e.CreatedAtUtc).HasColumnType("datetime2");
+            entity.Property(e => e.CreatedBy).HasMaxLength(150);
+            entity.HasIndex(e => new { e.IsActive, e.PublishedAtUtc }).HasDatabaseName("IX_PortalNotifications_Published");
+        });
+
+        modelBuilder.Entity<GatePassRequest>(entity =>
+        {
+            entity.ToTable("GatePassRequests", "dbo");
+            entity.HasKey(e => e.Uid);
+            entity.Property(e => e.Uid).HasColumnName("uid").UseIdentityColumn();
+            entity.Property(e => e.Purpose).HasMaxLength(500).IsRequired();
+            entity.Property(e => e.VehicleRegistrationNo).HasMaxLength(50);
+            entity.Property(e => e.ValidFromDate).HasColumnType("date");
+            entity.Property(e => e.ValidToDate).HasColumnType("date");
+            entity.Property(e => e.NumberOfPersons).HasDefaultValue(1);
+            entity.Property(e => e.Status).HasMaxLength(20).IsRequired().HasDefaultValue(GatePassStatuses.Pending);
+            entity.Property(e => e.ResidentNotes).HasMaxLength(1000);
+            entity.Property(e => e.StaffNotes).HasMaxLength(1000);
+            entity.Property(e => e.DeclineReason).HasMaxLength(500);
+            entity.Property(e => e.PassCode).HasMaxLength(30);
+            entity.Property(e => e.CreatedAtUtc).HasColumnType("datetime2");
+            entity.Property(e => e.UpdatedAtUtc).HasColumnType("datetime2");
+            entity.Property(e => e.ReviewedAtUtc).HasColumnType("datetime2");
+            entity.Property(e => e.ReviewedBy).HasMaxLength(150);
+            entity.Property(e => e.CreatedBy).HasMaxLength(150);
+            entity.HasOne(e => e.Resident).WithMany().HasForeignKey(e => e.ResidentId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasIndex(e => new { e.ResidentId, e.CreatedAtUtc }).HasDatabaseName("IX_GatePassRequests_ResidentId");
+            entity.HasIndex(e => new { e.Status, e.ValidFromDate }).HasDatabaseName("IX_GatePassRequests_Status");
         });
     }
 }

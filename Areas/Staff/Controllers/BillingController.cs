@@ -329,7 +329,8 @@ public class BillingController : Controller
 
         var profile = await _bills.GetOrCreateOperatorProfileAsync(cancellationToken);
         var billMonth = TryParseMonth(month, out var parsedMonth) ? parsedMonth : profile.BillingMonth;
-        var page = await BuildCompositePrintPageAsync(billMonth, selectedResidentIds, cancellationToken);
+        var backUrl = Url.Action(nameof(PrintBills), "Billing", new { area = "Staff", month = billMonth.ToString("yyyy-MM", CultureInfo.InvariantCulture) }) ?? "/";
+        var page = await _bills.BuildCompositePrintPageAsync(billMonth, selectedResidentIds, backUrl, cancellationToken);
         if (page.Bills.Count == 0)
         {
             TempData["Error"] = $"No bills found for the selected customers in {billMonth:MMMM yyyy}.";
@@ -345,81 +346,12 @@ public class BillingController : Controller
     {
         var profile = await _bills.GetOrCreateOperatorProfileAsync(cancellationToken);
         var billMonth = TryParseMonth(month, out var parsedMonth) ? parsedMonth : profile.BillingMonth;
-        var page = await BuildCompositePrintPageAsync(billMonth, [residentId], cancellationToken);
+        var backUrl = Url.Action(nameof(PrintBills), "Billing", new { area = "Staff", month = billMonth.ToString("yyyy-MM", CultureInfo.InvariantCulture) }) ?? "/";
+        var page = await _bills.BuildCompositePrintPageAsync(billMonth, [residentId], backUrl, cancellationToken);
         if (page.Bills.Count == 0)
             return NotFound();
 
         return View("CompositePrint", page);
-    }
-
-    private async Task<CompositeBillsPrintPageModel> BuildCompositePrintPageAsync(
-        DateOnly billMonth,
-        IReadOnlyList<int> residentIds,
-        CancellationToken cancellationToken)
-    {
-        var ids = residentIds.Where(id => id > 0).Distinct().ToList();
-        var today = _timeZone.Today;
-        var billOrder = DueBillNames.All
-            .Select((name, index) => (name, index))
-            .ToDictionary(x => x.name, x => x.index, StringComparer.OrdinalIgnoreCase);
-
-        var rows = await _db.MaintenanceBills.AsNoTracking()
-            .Include(b => b.Resident)
-            .Where(b => b.BillMonth == billMonth && ids.Contains(b.ResidentId))
-            .ToListAsync(cancellationToken);
-
-        var composites = rows
-            .GroupBy(b => b.ResidentId)
-            .Select(g =>
-            {
-                var first = g.First();
-                var resident = first.Resident;
-                var lines = g
-                    .OrderBy(b => billOrder.TryGetValue(b.BillName, out var ord) ? ord : 99)
-                    .ThenBy(b => b.BillName)
-                    .Select(b => new CompositeBillLine
-                    {
-                        BillId = b.Id,
-                        BillName = b.BillName,
-                        ReferenceNo = b.ReferenceNo,
-                        Amount = b.Amount,
-                        Arrears = b.Arrears,
-                        LateCharge = b.LateCharge,
-                        TotalWithinDue = b.TotalWithinDue,
-                        TotalAfterDue = b.TotalAfterDue,
-                        Status = b.DisplayStatus(today),
-                        DueDate = b.DueDate
-                    })
-                    .ToList();
-
-                return new CompositeBillPrintModel
-                {
-                    ResidentId = resident.Uid,
-                    ResidentName = resident.ResidentName,
-                    CustomerId = resident.CustomerId,
-                    ResidentNo = resident.ResidentNo,
-                    UnitNo = resident.UnitNo,
-                    Tower = resident.Tower,
-                    Block = resident.Block,
-                    Floor = resident.Floor,
-                    Street = resident.Street,
-                    BillMonth = billMonth,
-                    IssueDate = g.Min(b => b.IssueDate),
-                    DueDate = g.Max(b => b.DueDate),
-                    Lines = lines
-                };
-            })
-            .OrderBy(c => c.Tower)
-            .ThenBy(c => c.UnitNo)
-            .ThenBy(c => c.ResidentName)
-            .ToList();
-
-        return new CompositeBillsPrintPageModel
-        {
-            Bills = composites,
-            MonthLabel = billMonth.ToString("MMMM yyyy", CultureInfo.InvariantCulture),
-            BackUrl = Url.Action(nameof(PrintBills), "Billing", new { area = "Staff", month = billMonth.ToString("yyyy-MM", CultureInfo.InvariantCulture) }) ?? "/"
-        };
     }
 
     [HttpGet]

@@ -1,6 +1,6 @@
 @model ComplaintListViewModel
 @{
-    ViewData["Title"] = "Complaints";
+    ViewData["Title"] = "My Complaints";
     string Badge(string status) => status switch
     {
         "Initiated" => "text-bg-warning",
@@ -17,7 +17,7 @@
 
 <div class="page-header">
     <div>
-        <h1 class="page-heading">Complaints</h1>
+        <h1 class="page-heading">My Complaints</h1>
         <p class="page-subtitle">Raise and track maintenance and service issues.</p>
     </div>
     <a class="btn btn-portal btn-resident" asp-action="Create">

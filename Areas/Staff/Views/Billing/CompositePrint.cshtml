@@ -24,7 +24,7 @@
     <main class="mb-wrap mb-wrap-stack">
         @foreach (var bill in Model.Bills)
         {
-            <partial name="_CompositeBill" model="bill" />
+            <partial name="~/Views/Shared/_CompositeBill.cshtml" model="bill" />
         }
     </main>
 </body>

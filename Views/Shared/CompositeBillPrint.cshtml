@@ -1,0 +1,31 @@
+@model CompositeBillsPrintPageModel
+@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Composite bills — @Model.MonthLabel</title>
+    <link rel="stylesheet" href="~/css/maintenance-bill.css" asp-append-version="true" />
+</head>
+<body class="mb-page">
+    <div class="mb-toolbar">
+        <div>
+            <h1>Composite bills — @Model.MonthLabel</h1>
+            <p>@Model.Bills.Count customer@(Model.Bills.Count == 1 ? "" : "s") · A4</p>
+        </div>
+        <div class="mb-toolbar-actions">
+            <button type="button" class="mb-btn mb-btn-print" onclick="window.print()">Print</button>
+            <a class="mb-btn mb-btn-back" href="@Model.BackUrl">Back</a>
+        </div>
+    </div>
+    <main class="mb-wrap mb-wrap-stack">
+        @foreach (var bill in Model.Bills)
+        {
+            <partial name="~/Views/Shared/_CompositeBill.cshtml" model="bill" />
+        }
+    </main>
+</body>
+</html>

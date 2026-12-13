@@ -1,10 +1,13 @@
 @{
     var controller = ViewContext.RouteData.Values["controller"]?.ToString() ?? string.Empty;
+    var action = ViewContext.RouteData.Values["action"]?.ToString() ?? string.Empty;
     string Active(string name) =>
         string.Equals(controller, name, StringComparison.OrdinalIgnoreCase) ? "active" : string.Empty;
+    bool IsAction(string actionName) =>
+        string.Equals(action, actionName, StringComparison.OrdinalIgnoreCase);
     var otherLinkControllers = new[]
     {
-        "GatePass", "AccountStatement", "Notifications"
+        "GatePass", "Notifications"
     };
     var otherLinksOpen = otherLinkControllers.Any(name =>
         string.Equals(controller, name, StringComparison.OrdinalIgnoreCase));
@@ -70,9 +73,10 @@
                     <i class="bi bi-list" aria-hidden="true"></i>
                 </button>
                 <nav class="header-quick-nav d-none d-md-flex" aria-label="Quick links">
-                    <a asp-area="" asp-controller="Home" asp-action="Index" class="@(Active("Home") == "active" ? "active" : null)">Home</a>
                     <a asp-area="" asp-controller="Dashboard" asp-action="Index" class="@(Active("Dashboard") == "active" ? "active" : null)">Dashboard</a>
-                    <a asp-area="" asp-controller="Visitors" asp-action="Index" class="@(Active("Visitors") == "active" ? "active" : null)">Visitors</a>
+                    <a asp-area="" asp-controller="Visitors" asp-action="Index" class="@(Active("Visitors") == "active" ? "active" : null)">Visits</a>
+                    <a asp-area="" asp-controller="Complaints" asp-action="Index" class="@(Active("Complaints") == "active" ? "active" : null)">Complaints</a>
+                    <a asp-area="" asp-controller="BillManagement" asp-action="Index" class="@(Active("BillManagement") == "active" ? "active" : null)">Bills</a>
                     <a asp-area="" asp-controller="Password" asp-action="Index" class="@(Active("Password") == "active" ? "active" : null)">Change Password</a>
                 </nav>
                 <nav aria-label="Breadcrumb" class="ms-md-auto">
@@ -93,27 +97,29 @@
                 <nav class="app-sidebar-nav">
                     <a class="@Active("Home")" asp-area="" asp-controller="Home" asp-action="Index">
                         <i class="bi bi-grid-1x2" aria-hidden="true"></i>
-                        <span class="app-sidebar-label">Home</span>
+                        <span class="app-sidebar-label">My Home</span>
                     </a>
                     <a class="@Active("Dashboard")" asp-area="" asp-controller="Dashboard" asp-action="Index">
                         <i class="bi bi-speedometer2" aria-hidden="true"></i>
                         <span class="app-sidebar-label">Dashboard</span>
                     </a>
-                    <a class="@Active("Profile")" asp-area="" asp-controller="Profile" asp-action="Index">
-                        <i class="bi bi-person-vcard" aria-hidden="true"></i>
-                        <span class="app-sidebar-label">My Profile</span>
-                    </a>
                     <a class="@Active("Visitors")" asp-area="" asp-controller="Visitors" asp-action="Index">
                         <i class="bi bi-people" aria-hidden="true"></i>
-                        <span class="app-sidebar-label">Visitor Management</span>
+                        <span class="app-sidebar-label">My Visitors</span>
                     </a>
                     <a class="@Active("Complaints")" asp-area="" asp-controller="Complaints" asp-action="Index">
                         <i class="bi bi-headset" aria-hidden="true"></i>
-                        <span class="app-sidebar-label">Complaints</span>
+                        <span class="app-sidebar-label">My Complaints</span>
                     </a>
-                    <a class="@Active("BillManagement")" asp-area="" asp-controller="BillManagement" asp-action="Index">
+                    <a class="@(Active("BillManagement") == "active" && !IsAction("CompositeBills") && !IsAction("PrintComposite") ? "active" : null)"
+                       asp-area="" asp-controller="BillManagement" asp-action="Index">
                         <i class="bi bi-receipt" aria-hidden="true"></i>
                         <span class="app-sidebar-label">My Bills</span>
+                    </a>
+                    <a class="@(Active("BillManagement") == "active" && (IsAction("CompositeBills") || IsAction("PrintComposite")) ? "active" : null)"
+                       asp-area="" asp-controller="BillManagement" asp-action="CompositeBills">
+                        <i class="bi bi-files" aria-hidden="true"></i>
+                        <span class="app-sidebar-label">Composite Bills</span>
                     </a>
                     <div class="nav-group@(otherLinksOpen ? " open" : null)">
                         <button type="button"
@@ -130,20 +136,12 @@
                                 <i class="bi bi-door-open" aria-hidden="true"></i>
                                 <span class="app-sidebar-label">Gate Pass</span>
                             </a>
-                            <a class="@Active("AccountStatement")" asp-area="" asp-controller="AccountStatement" asp-action="Index">
-                                <i class="bi bi-file-earmark-text" aria-hidden="true"></i>
-                                <span class="app-sidebar-label">Account Statement</span>
-                            </a>
                             <a class="@Active("Notifications")" asp-area="" asp-controller="Notifications" asp-action="Index">
                                 <i class="bi bi-bell" aria-hidden="true"></i>
                                 <span class="app-sidebar-label">Notifications</span>
                             </a>
                         </div>
                     </div>
-                    <a class="nav-link-account @Active("Password")" asp-area="" asp-controller="Password" asp-action="Index">
-                        <i class="bi bi-key" aria-hidden="true"></i>
-                        <span class="app-sidebar-label">Change Password</span>
-                    </a>
                     <form asp-area="" asp-controller="Home" asp-action="Logout" method="post">
                         <button type="submit" class="nav-link-btn nav-link-logout">
                             <i class="bi bi-box-arrow-right" aria-hidden="true"></i>
