@@ -311,12 +311,44 @@ a:hover {
   gap: 0.75rem;
 }
 
+.login-role-tiles {
+  margin-top: 2rem;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
 .login-hero-tile {
   background: rgba(255, 255, 255, 0.1);
   border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: 0.85rem;
   padding: 0.9rem 0.75rem;
   text-align: center;
+}
+
+button.login-role-tile {
+  width: 100%;
+  color: inherit;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+button.login-role-tile:hover,
+button.login-role-tile:focus-visible {
+  background: rgba(255, 255, 255, 0.18);
+  border-color: rgba(201, 162, 39, 0.55);
+  transform: translateY(-1px);
+}
+
+button.login-role-tile:focus-visible {
+  outline: 2px solid var(--rp-accent);
+  outline-offset: 2px;
+}
+
+button.login-role-tile.is-active {
+  background: rgba(255, 201, 0, 0.2);
+  border-color: rgba(255, 201, 0, 0.7);
+  box-shadow: 0 0 0 1px rgba(255, 201, 0, 0.35);
 }
 
 .login-hero-tile i {
@@ -1993,6 +2025,10 @@ a:hover {
 
   .login-hero-art {
     display: none;
+  }
+
+  .login-role-tiles {
+    display: grid;
   }
 
   .login-portal-links {

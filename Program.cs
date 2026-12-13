@@ -109,8 +109,8 @@ builder.Services.AddAuthentication(options =>
         options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
         options.Cookie.SameSite = SameSiteMode.Lax;
         options.Cookie.Path = "/";
-        options.LoginPath = "/login";
-        options.AccessDeniedPath = "/login";
+        options.LoginPath = "/";
+        options.AccessDeniedPath = "/";
         options.SlidingExpiration = true;
         options.ExpireTimeSpan = TimeSpan.FromHours(8);
         options.Events = new CookieAuthenticationEvents
@@ -118,13 +118,14 @@ builder.Services.AddAuthentication(options =>
             OnRedirectToLogin = context =>
             {
                 var path = context.Request.Path.Value ?? "/";
-                if (path.Equals("/login", StringComparison.OrdinalIgnoreCase))
+                if (path.Equals("/", StringComparison.OrdinalIgnoreCase)
+                    || string.IsNullOrEmpty(path))
                 {
-                    context.Response.Redirect("/login");
+                    context.Response.Redirect("/");
                     return Task.CompletedTask;
                 }
 
-                var target = "/login?returnUrl=" + Uri.EscapeDataString(path + context.Request.QueryString);
+                var target = "/?returnUrl=" + Uri.EscapeDataString(path + context.Request.QueryString);
                 context.Response.Redirect(target);
                 return Task.CompletedTask;
             },

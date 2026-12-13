@@ -16,9 +16,14 @@
     const root = button.closest(".login-card") || button.closest("form") || document;
     const userInput = findField(root, "Username", "Username");
     const passInput = findField(root, "Password", "Password");
+    const form =
+      button.closest("form") ||
+      root.querySelector("form") ||
+      document.getElementById("admin-login-form") ||
+      document.querySelector("form");
 
     if (!userInput && !passInput) {
-      return;
+      return false;
     }
 
     if (userInput) {
@@ -34,12 +39,35 @@
     }
 
     userInput?.focus();
+    return Boolean(form);
   };
 
   for (const button of buttons) {
     button.addEventListener("click", (event) => {
       event.preventDefault();
-      fill(button);
+      const filled = fill(button);
+      if (!filled) {
+        return;
+      }
+
+      if (button.getAttribute("data-demo-autosubmit") !== "true") {
+        return;
+      }
+
+      const root = button.closest(".login-card") || document;
+      const form =
+        root.querySelector("form") ||
+        document.getElementById("admin-login-form") ||
+        document.querySelector("form");
+      if (!form) {
+        return;
+      }
+
+      if (typeof form.requestSubmit === "function") {
+        form.requestSubmit();
+      } else {
+        form.submit();
+      }
     });
   }
 })();

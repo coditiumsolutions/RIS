@@ -500,3 +500,6 @@ App_Data/
 cookies.txt
 page.html
 live_ris/
+
+# Publish archives
+*.rar

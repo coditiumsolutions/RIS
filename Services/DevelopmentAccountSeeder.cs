@@ -35,6 +35,7 @@ public sealed class DevelopmentAccountSeeder
         await EnsureResidentNumbersAsync(cancellationToken);
         await SeedResidentAsync(cancellationToken);
         await SeedAdminAsync(cancellationToken);
+        await SeedStaffAsync(cancellationToken);
         await SeedReceptionistAsync(cancellationToken);
         await SeedTestResidentsWithDueBillsAsync(cancellationToken);
     }
@@ -305,7 +306,7 @@ public sealed class DevelopmentAccountSeeder
 
         _db.AdminUsers.Add(new AdminUser
         {
-            FullName = _configuration["Seed:AdminName"]?.Trim() ?? "Administrator",
+            FullName = _configuration["Seed:AdminName"]?.Trim() ?? "Test Admin",
             Username = safeUsername,
             PasswordHash = _passwords.Hash(safePassword),
             Email = _configuration["Seed:AdminEmail"]?.Trim(),
@@ -315,6 +316,49 @@ public sealed class DevelopmentAccountSeeder
         });
         await _db.SaveChangesAsync(cancellationToken);
         _logger.LogInformation("Created the development administrator account.");
+    }
+
+    /// <summary>
+    /// Temporary Staff login as a second AdminUsers row until a dedicated Staff role/UI exists.
+    /// </summary>
+    private async Task SeedStaffAsync(CancellationToken cancellationToken)
+    {
+        var username = _configuration["DemoLogin:Staff:Username"]?.Trim();
+        var password = _configuration["DemoLogin:Staff:Password"];
+        if (!TryReadCredential("staff", username, password, out var safeUsername, out var safePassword))
+            return;
+
+        var existing = await _db.AdminUsers.FirstOrDefaultAsync(a => a.Username == safeUsername, cancellationToken);
+        if (existing is not null)
+        {
+            if (!_passwords.Verify(existing.PasswordHash, safePassword))
+            {
+                existing.PasswordHash = _passwords.Hash(safePassword);
+                _logger.LogInformation("Synced the development staff account password.");
+            }
+
+            existing.IsActive = true;
+            existing.FailedLoginAttempts = 0;
+            existing.LockoutEndUtc = null;
+            existing.MustChangePassword = false;
+            if (string.IsNullOrWhiteSpace(existing.FullName))
+                existing.FullName = "Test Staff";
+            await _db.SaveChangesAsync(cancellationToken);
+            return;
+        }
+
+        _db.AdminUsers.Add(new AdminUser
+        {
+            FullName = "Test Staff",
+            Username = safeUsername,
+            PasswordHash = _passwords.Hash(safePassword),
+            Email = "staff@localhost",
+            IsActive = true,
+            SecurityStamp = Guid.NewGuid().ToString("D").ToLowerInvariant(),
+            CreatedAt = DateTime.UtcNow
+        });
+        await _db.SaveChangesAsync(cancellationToken);
+        _logger.LogInformation("Created the development staff account.");
     }
 
     private async Task SeedReceptionistAsync(CancellationToken cancellationToken)
@@ -345,7 +389,7 @@ public sealed class DevelopmentAccountSeeder
 
         _db.Receptionists.Add(new Receptionist
         {
-            FullName = _configuration["Seed:ReceptionistName"]?.Trim() ?? "Reception Desk",
+            FullName = _configuration["Seed:ReceptionistName"]?.Trim() ?? "Test Receptionist",
             Username = safeUsername,
             PasswordHash = _passwords.Hash(safePassword),
             Email = _configuration["Seed:ReceptionistEmail"]?.Trim(),
@@ -382,10 +426,10 @@ public sealed class DevelopmentAccountSeeder
             return false;
         }
 
-        if (safePassword.Length < 8)
+        if (safePassword.Length < 4)
         {
             _logger.LogWarning(
-                "Skipped the development {AccountLabel} account because the configured password is shorter than 8 characters.",
+                "Skipped the development {AccountLabel} account because the configured password is shorter than 4 characters.",
                 accountLabel);
             return false;
         }

@@ -45,39 +45,36 @@ public class HomeController : Controller
 
         ViewData["ReturnUrl"] = returnUrl;
         ViewData["Title"] = "Residents Portal Login";
-        return View("Login", new LoginViewModel());
+        return View("ResidentLogin", new LoginViewModel());
     }
 
     [AllowAnonymous]
-    [HttpGet("/login")]
-    [HttpHead("/login")]
-    public async Task<IActionResult> Login(string? returnUrl)
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Index(
+        LoginViewModel model,
+        string? returnUrl,
+        bool fromUnified,
+        CancellationToken cancellationToken)
     {
-        if (HttpMethods.IsHead(Request.Method))
-            return Ok();
-
         if (await ResidentIsSignedInAsync())
             return RedirectToAction(nameof(Index), new { area = "" });
 
         ViewData["ReturnUrl"] = returnUrl;
-        ViewData["Title"] = "Residents Portal Login";
-        return View(new LoginViewModel());
-    }
+        ViewData["SelectedRole"] = "Resident";
+        ViewData["Title"] = fromUnified ? "Portal Login" : "Residents Portal Login";
 
-    [AllowAnonymous]
-    [HttpPost("/login")]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Login(LoginViewModel model, string? returnUrl, CancellationToken cancellationToken)
-    {
-        ViewData["ReturnUrl"] = returnUrl;
+        IActionResult FailView() =>
+            fromUnified ? View("Login", model) : View("ResidentLogin", model);
+
         if (!ModelState.IsValid)
-            return View(model);
+            return FailView();
 
         var clientIp = HttpContext.Connection.RemoteIpAddress?.ToString();
         if (_loginRateLimiter.IsLimited("Resident", clientIp))
         {
             ModelState.AddModelError(string.Empty, "Too many login attempts. Please try again later.");
-            return View(model);
+            return FailView();
         }
 
         var (result, resident, lockoutRemaining) = await _authentication.ValidateResidentAsync(model.Username, model.Password, cancellationToken);
@@ -88,19 +85,19 @@ public class HomeController : Controller
                 await _audit.WriteAsync("Resident", null, "Login blocked - account locked", cancellationToken);
                 var minutes = lockoutRemaining.HasValue ? (int)Math.Ceiling(lockoutRemaining.Value.TotalMinutes) : 15;
                 ModelState.AddModelError(string.Empty, $"Account is locked. Please try again in {minutes} minute(s).");
-                return View(model);
+                return FailView();
 
             case LoginResult.AccountInactive:
                 await _audit.WriteAsync("Resident", null, "Login blocked - account inactive", cancellationToken);
                 ModelState.AddModelError(string.Empty, "Your account has been deactivated. Please contact administration.");
-                return View(model);
+                return FailView();
 
             case LoginResult.InvalidCredentials:
                 _loginRateLimiter.RecordFailure("Resident", clientIp);
                 await _audit.WriteAsync("Resident", null, "Login failed", cancellationToken);
                 _logger.LogWarning("Resident login failed.");
                 ModelState.AddModelError(string.Empty, "Invalid username or password.");
-                return View(model);
+                return FailView();
         }
 
         await _audit.WriteAsync("Resident", resident!.Uid, "Login succeeded", cancellationToken);
@@ -114,6 +111,30 @@ public class HomeController : Controller
             return Redirect(returnUrl);
 
         return RedirectToAction(nameof(Index), new { area = "" });
+    }
+
+    [AllowAnonymous]
+    [HttpGet("/login")]
+    [HttpHead("/login")]
+    public async Task<IActionResult> Login(string? returnUrl)
+    {
+        if (HttpMethods.IsHead(Request.Method))
+            return Ok();
+
+        var staffAuth = await HttpContext.AuthenticateAsync(AuthSchemes.Staff);
+        if (staffAuth.Succeeded
+            && (staffAuth.Principal?.IsInRole(PortalRoles.Admin) == true
+                || staffAuth.Principal?.IsInRole(PortalRoles.Receptionist) == true))
+        {
+            return string.Equals(staffAuth.Principal.GetStaffUserType(), PortalRoles.Receptionist, StringComparison.OrdinalIgnoreCase)
+                ? RedirectToAction("Index", "Desk", new { area = "Staff" })
+                : RedirectToAction("Index", "Dashboard", new { area = "Staff" });
+        }
+
+        ViewData["ReturnUrl"] = returnUrl;
+        ViewData["Title"] = "Portal Login";
+        ViewData["SelectedRole"] = Request.Query["role"].FirstOrDefault() ?? "Admin";
+        return View(new LoginViewModel());
     }
 
     [Authorize(Policy = AuthPolicies.ResidentOnly)]
@@ -131,7 +152,7 @@ public class HomeController : Controller
 
         await HttpContext.SignOutAsync(AuthSchemes.Resident);
         await _audit.WriteAsync("Resident", userId, "Logout", cancellationToken);
-        return RedirectToAction(nameof(Login));
+        return RedirectToAction(nameof(Index));
     }
 
     [AllowAnonymous]

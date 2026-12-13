@@ -47,24 +47,31 @@ public class AccountController : Controller
                     : PortalRoles.Admin));
         }
 
-        ViewData["ReturnUrl"] = returnUrl;
-        return View(new LoginViewModel());
+        // One shared staff login UI lives at /login during testing.
+        return Redirect("/login" + (string.IsNullOrWhiteSpace(returnUrl)
+            ? string.Empty
+            : "?returnUrl=" + Uri.EscapeDataString(returnUrl)));
     }
 
     [AllowAnonymous]
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Index(LoginViewModel model, string? returnUrl, CancellationToken cancellationToken)
+    public async Task<IActionResult> Index(
+        LoginViewModel model,
+        string? returnUrl,
+        string? selectedRole,
+        CancellationToken cancellationToken)
     {
         ViewData["ReturnUrl"] = returnUrl;
+        ViewData["SelectedRole"] = NormalizeSelectedRole(selectedRole);
         if (!ModelState.IsValid)
-            return View(model);
+            return UnifiedLoginView(model);
 
         var clientIp = HttpContext.Connection.RemoteIpAddress?.ToString();
         if (_loginRateLimiter.IsLimited("staff", clientIp))
         {
             ModelState.AddModelError(string.Empty, "Too many login attempts. Please try again later.");
-            return View(model);
+            return UnifiedLoginView(model);
         }
 
         var (result, staff, lockoutRemaining) = await _authentication.ValidateStaffAsync(
@@ -81,25 +88,25 @@ public class AccountController : Controller
                     cancellationToken);
                 ModelState.AddModelError(string.Empty,
                     "This username is configured for more than one staff account type. Contact an administrator.");
-                return View(model);
+                return UnifiedLoginView(model);
 
             case LoginResult.AccountLocked:
                 await _audit.WriteAsync("Staff", null, "Login blocked - account locked", cancellationToken);
                 var minutes = lockoutRemaining.HasValue ? (int)Math.Ceiling(lockoutRemaining.Value.TotalMinutes) : 15;
                 ModelState.AddModelError(string.Empty, $"Account is locked. Please try again in {minutes} minute(s).");
-                return View(model);
+                return UnifiedLoginView(model);
 
             case LoginResult.AccountInactive:
                 await _audit.WriteAsync("Staff", null, "Login blocked - account inactive", cancellationToken);
                 ModelState.AddModelError(string.Empty, "Your account has been deactivated. Please contact administration.");
-                return View(model);
+                return UnifiedLoginView(model);
 
             case LoginResult.InvalidCredentials:
                 _loginRateLimiter.RecordFailure("staff", clientIp);
                 await _audit.WriteAsync("Staff", null, "Login failed", cancellationToken);
                 _logger.LogWarning("Staff login failed.");
                 ModelState.AddModelError(string.Empty, "Invalid username or password.");
-                return View(model);
+                return UnifiedLoginView(model);
         }
 
         await _audit.WriteAsync(staff!.UserType, staff.Uid, "Login succeeded", cancellationToken);
@@ -150,7 +157,7 @@ public class AccountController : Controller
 
         await HttpContext.SignOutAsync(AuthSchemes.Staff);
         await _audit.WriteAsync(userType, userId, "Logout", cancellationToken);
-        return Redirect("/Staff");
+        return Redirect("/login");
     }
 
     private IActionResult RedirectAfterLogin(string? userType)
@@ -159,6 +166,23 @@ public class AccountController : Controller
             return RedirectToAction("Index", "Desk", new { area = "Staff" });
 
         return RedirectToAction("Index", "Dashboard", new { area = "Staff" });
+    }
+
+    private IActionResult UnifiedLoginView(LoginViewModel model)
+    {
+        ViewData["Title"] = "Portal Login";
+        return View("~/Views/Home/Login.cshtml", model);
+    }
+
+    private static string NormalizeSelectedRole(string? selectedRole)
+    {
+        if (string.Equals(selectedRole, "Staff", StringComparison.OrdinalIgnoreCase))
+            return "Staff";
+        if (string.Equals(selectedRole, "Receptionist", StringComparison.OrdinalIgnoreCase))
+            return "Receptionist";
+        if (string.Equals(selectedRole, "Resident", StringComparison.OrdinalIgnoreCase))
+            return "Resident";
+        return "Admin";
     }
 
     private static string? MapSafeReturnUrl(string? returnUrl)

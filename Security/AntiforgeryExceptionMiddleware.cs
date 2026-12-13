@@ -9,6 +9,7 @@ public class AntiforgeryExceptionMiddleware
 
     private static readonly HashSet<string> LoginPaths = new(StringComparer.OrdinalIgnoreCase)
     {
+        "/",
         "/login",
         "/staff",
         "/staff/account",
@@ -54,9 +55,12 @@ public class AntiforgeryExceptionMiddleware
         var trimmed = path.TrimEnd('/').ToLowerInvariant();
 
         if (trimmed.StartsWith("/staff"))
-            return "/Staff?sessionExpired=true";
+            return "/login?sessionExpired=true";
 
-        return "/login?sessionExpired=true";
+        if (trimmed.Equals("/login", StringComparison.OrdinalIgnoreCase))
+            return "/login?sessionExpired=true";
+
+        return "/?sessionExpired=true";
     }
 }
 

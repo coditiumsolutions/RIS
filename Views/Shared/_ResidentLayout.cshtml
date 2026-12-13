@@ -7,7 +7,7 @@
         string.Equals(action, actionName, StringComparison.OrdinalIgnoreCase);
     var otherLinkControllers = new[]
     {
-        "GatePass", "Notifications"
+        "Visitors", "GatePass", "Notifications"
     };
     var otherLinksOpen = otherLinkControllers.Any(name =>
         string.Equals(controller, name, StringComparison.OrdinalIgnoreCase));
@@ -77,7 +77,6 @@
                     <a asp-area="" asp-controller="Visitors" asp-action="Index" class="@(Active("Visitors") == "active" ? "active" : null)">Visits</a>
                     <a asp-area="" asp-controller="Complaints" asp-action="Index" class="@(Active("Complaints") == "active" ? "active" : null)">Complaints</a>
                     <a asp-area="" asp-controller="BillManagement" asp-action="Index" class="@(Active("BillManagement") == "active" ? "active" : null)">Bills</a>
-                    <a asp-area="" asp-controller="Password" asp-action="Index" class="@(Active("Password") == "active" ? "active" : null)">Change Password</a>
                 </nav>
                 <nav aria-label="Breadcrumb" class="ms-md-auto">
                     <ol class="app-breadcrumb">
@@ -95,17 +94,9 @@
             <div class="sidebar-backdrop" data-sidebar-backdrop></div>
             <aside class="app-sidebar" aria-label="Resident navigation">
                 <nav class="app-sidebar-nav">
-                    <a class="@Active("Home")" asp-area="" asp-controller="Home" asp-action="Index">
-                        <i class="bi bi-grid-1x2" aria-hidden="true"></i>
-                        <span class="app-sidebar-label">My Home</span>
-                    </a>
                     <a class="@Active("Dashboard")" asp-area="" asp-controller="Dashboard" asp-action="Index">
                         <i class="bi bi-speedometer2" aria-hidden="true"></i>
                         <span class="app-sidebar-label">Dashboard</span>
-                    </a>
-                    <a class="@Active("Visitors")" asp-area="" asp-controller="Visitors" asp-action="Index">
-                        <i class="bi bi-people" aria-hidden="true"></i>
-                        <span class="app-sidebar-label">My Visitors</span>
                     </a>
                     <a class="@Active("Complaints")" asp-area="" asp-controller="Complaints" asp-action="Index">
                         <i class="bi bi-headset" aria-hidden="true"></i>
@@ -132,6 +123,10 @@
                             <i class="bi bi-chevron-down nav-group-caret" aria-hidden="true"></i>
                         </button>
                         <div id="resident-other-links" class="nav-group-items" @(otherLinksOpen ? null : "hidden")>
+                            <a class="@Active("Visitors")" asp-area="" asp-controller="Visitors" asp-action="Index">
+                                <i class="bi bi-people" aria-hidden="true"></i>
+                                <span class="app-sidebar-label">My Visitors</span>
+                            </a>
                             <a class="@Active("GatePass")" asp-area="" asp-controller="GatePass" asp-action="Index">
                                 <i class="bi bi-door-open" aria-hidden="true"></i>
                                 <span class="app-sidebar-label">Gate Pass</span>
