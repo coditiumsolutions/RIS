@@ -1,3 +1,7 @@
+@using Microsoft.EntityFrameworkCore
+@using ResidentPortal.Data
+@using ResidentPortal.Security
+@inject ApplicationDbContext Db
 @{
     var controller = ViewContext.RouteData.Values["controller"]?.ToString() ?? string.Empty;
     var action = ViewContext.RouteData.Values["action"]?.ToString() ?? string.Empty;
@@ -20,6 +24,22 @@
     {
         initials = "R";
     }
+
+    var residentNo = User.GetResidentNo();
+    if (string.IsNullOrWhiteSpace(residentNo))
+    {
+        var userId = User.GetUserId();
+        if (userId is int uid)
+        {
+            var info = Db.Residents.AsNoTracking()
+                .Where(r => r.Uid == uid)
+                .Select(r => new { r.ResidentNo, r.CustomerId })
+                .FirstOrDefault();
+            residentNo = !string.IsNullOrWhiteSpace(info?.ResidentNo)
+                ? info!.ResidentNo!
+                : info?.CustomerId;
+        }
+    }
 }
 <!DOCTYPE html>
 <html lang="en">
@@ -38,6 +58,16 @@
                         <span>Residents Portal</span>
                     </div>
                 </a>
+                @if (!string.IsNullOrWhiteSpace(residentNo))
+                {
+                    <div class="app-header-resident-no" title="Resident number">
+                        Res No: <strong>@residentNo</strong>
+                    </div>
+                }
+                else
+                {
+                    <div class="app-header-resident-no" aria-hidden="true"></div>
+                }
                 <div class="dropdown app-user-menu">
                     <button class="dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Account menu">
                         <span class="app-avatar" aria-hidden="true">@initials</span>
@@ -110,7 +140,7 @@
                     <a class="@(Active("BillManagement") == "active" && (IsAction("CompositeBills") || IsAction("PrintComposite")) ? "active" : null)"
                        asp-area="" asp-controller="BillManagement" asp-action="CompositeBills">
                         <i class="bi bi-files" aria-hidden="true"></i>
-                        <span class="app-sidebar-label">Composite Bills</span>
+                        <span class="app-sidebar-label">One Bill</span>
                     </a>
                     <div class="nav-group@(otherLinksOpen ? " open" : null)">
                         <button type="button"

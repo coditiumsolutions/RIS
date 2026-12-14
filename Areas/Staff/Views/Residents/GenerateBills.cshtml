@@ -57,7 +57,7 @@ else if (TempData["Success"] is string successMsg)
 <form method="get" class="row g-2 mb-3" asp-area="Staff" asp-controller="Residents" asp-action="GenerateBills">
     <div class="col-md-8">
         <input type="search" name="q" value="@Model.SearchQuery" class="form-control"
-               placeholder="Search name, customer ID, unit, or mobile..." />
+               placeholder="Search name, Resident ID, unit, or mobile..." />
     </div>
     <div class="col-md-4 d-flex gap-2">
         <button type="submit" class="btn btn-portal btn-admin">Search</button>
@@ -96,7 +96,7 @@ else if (TempData["Success"] is string successMsg)
                                            @(eligibleCount == 0 ? "disabled" : null) />
                                 </th>
                                 <th scope="col">Resident</th>
-                                <th scope="col" class="col-optional-tablet">Customer ID</th>
+                                <th scope="col" class="col-optional-tablet">Resident ID</th>
                                 <th scope="col">Unit</th>
                                 <th scope="col">Active due bills</th>
                                 <th scope="col" class="text-end">Total</th>
@@ -132,7 +132,7 @@ else if (TempData["Success"] is string successMsg)
                                             <span class="badge text-bg-secondary ms-1">Exempt</span>
                                         }
                                     </td>
-                                    <td class="col-optional-tablet">@row.CustomerId</td>
+                                    <td class="col-optional-tablet">@(string.IsNullOrWhiteSpace(row.ResidentNo) ? row.CustomerId : row.ResidentNo)</td>
                                     <td>
                                         @(row.UnitNo ?? "—")
                                         @if (!string.IsNullOrWhiteSpace(row.Tower))

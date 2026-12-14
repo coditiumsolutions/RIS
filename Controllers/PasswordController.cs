@@ -72,12 +72,16 @@ public class PasswordController : Controller
                 var resident = await _db.Residents.AsNoTracking().SingleOrDefaultAsync(r => r.Uid == userId.Value, cancellationToken);
                 if (resident is not null)
                 {
+                    var residentNo = !string.IsNullOrWhiteSpace(resident.ResidentNo)
+                        ? resident.ResidentNo!
+                        : resident.CustomerId;
                     var claims = new List<System.Security.Claims.Claim>
                     {
                         new(System.Security.Claims.ClaimTypes.NameIdentifier, resident.Uid.ToString()),
                         new(System.Security.Claims.ClaimTypes.Name, resident.ResidentName),
                         new(System.Security.Claims.ClaimTypes.Role, PortalRoles.Resident),
                         new("username", resident.Username),
+                        new(ClaimsPrincipalExtensions.ResidentNoClaim, residentNo),
                         new("SecurityStamp", resident.SecurityStamp ?? string.Empty)
                     };
                     if (!string.IsNullOrWhiteSpace(resident.Email))

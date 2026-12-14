@@ -31,6 +31,8 @@ public class MaintenanceBillPrintModel
 
     public string CustomerId { get; set; } = string.Empty;
 
+    public string? ResidentNo { get; set; }
+
     public string? UnitNo { get; set; }
 
     public string? Tower { get; set; }

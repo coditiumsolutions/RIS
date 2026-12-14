@@ -70,8 +70,19 @@
 
   const moduleNav = document.querySelector("[data-module-nav]");
   const moduleSidebar = document.querySelector("[data-module-sidebar]");
+  const moduleHeading = document.querySelector("[data-module-heading]");
   if (moduleNav && moduleSidebar) {
-    const showModulePanel = (moduleName) => {
+    const setModuleHeading = (title) => {
+      if (!moduleHeading) {
+        return;
+      }
+
+      const text = (title || "").trim();
+      moduleHeading.textContent = text;
+      moduleHeading.hidden = !text;
+    };
+
+    const showModulePanel = (moduleName, title) => {
       if (!moduleName) {
         return;
       }
@@ -85,6 +96,14 @@
       moduleNav.querySelectorAll("[data-nav-module]").forEach((link) => {
         link.classList.toggle("active", link.getAttribute("data-nav-module") === moduleName);
       });
+
+      const activeLink = moduleNav.querySelector(`[data-nav-module="${moduleName}"]`);
+      const headingTitle = title
+        || activeLink?.getAttribute("data-module-title")
+        || activeLink?.getAttribute("aria-label")
+        || activeLink?.getAttribute("title")
+        || "";
+      setModuleHeading(headingTitle);
 
       body.setAttribute("data-nav-module", moduleName);
       if (isDesktop()) {
@@ -102,7 +121,7 @@
         }
 
         event.preventDefault();
-        showModulePanel(moduleName);
+        showModulePanel(moduleName, link.getAttribute("data-module-title") || link.textContent);
       });
     });
   }

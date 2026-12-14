@@ -210,12 +210,17 @@ public class HomeController : Controller
 
     private static ClaimsPrincipal CreatePrincipal(Resident resident)
     {
+        var residentNo = !string.IsNullOrWhiteSpace(resident.ResidentNo)
+            ? resident.ResidentNo!
+            : resident.CustomerId;
+
         var claims = new List<Claim>
         {
             new(ClaimTypes.NameIdentifier, resident.Uid.ToString()),
             new(ClaimTypes.Name, resident.ResidentName),
             new(ClaimTypes.Role, PortalRoles.Resident),
             new("username", resident.Username),
+            new(ClaimsPrincipalExtensions.ResidentNoClaim, residentNo),
             new("SecurityStamp", resident.SecurityStamp ?? string.Empty)
         };
 

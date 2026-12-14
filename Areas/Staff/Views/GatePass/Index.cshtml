@@ -84,7 +84,7 @@
                                 <td>@item.Uid</td>
                                 <td>
                                     @item.ResidentName
-                                    <br /><small class="text-secondary">@item.CustomerId @(string.IsNullOrWhiteSpace(item.UnitNo) ? "" : "· " + item.UnitNo)</small>
+                                    <br /><small class="text-secondary">@(string.IsNullOrWhiteSpace(item.ResidentNo) ? item.CustomerId : item.ResidentNo) @(string.IsNullOrWhiteSpace(item.UnitNo) ? "" : "· " + item.UnitNo)</small>
                                 </td>
                                 <td>@item.Purpose</td>
                                 <td>@item.ValidFromDate.ToString("dd MMM") – @item.ValidToDate.ToString("dd MMM yyyy")</td>

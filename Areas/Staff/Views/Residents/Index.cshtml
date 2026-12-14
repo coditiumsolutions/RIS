@@ -33,7 +33,7 @@
                        id="q"
                        name="q"
                        value="@Model.SearchQuery"
-                       placeholder="Name, Customer ID, username, unit, or mobile..."
+                       placeholder="Name, Resident ID, username, unit, or mobile..."
                        enterkeyhint="search" />
             </div>
             <div class="col-md-3">
@@ -82,7 +82,7 @@
                     <thead>
                         <tr>
                             <th scope="col">Name</th>
-                            <th scope="col" class="col-optional-tablet">Customer ID</th>
+                            <th scope="col" class="col-optional-tablet">Resident ID</th>
                             <th scope="col" class="col-optional-tablet">Username</th>
                             <th scope="col">Unit</th>
                             <th scope="col" class="col-optional-tablet">Occupancy</th>
@@ -98,7 +98,7 @@
                         {
                             <tr class="@(!resident.IsActive ? "table-secondary" : "")">
                                 <td>@resident.ResidentName</td>
-                                <td class="col-optional-tablet">@resident.CustomerId</td>
+                                <td class="col-optional-tablet">@(string.IsNullOrWhiteSpace(resident.ResidentNo) ? resident.CustomerId : resident.ResidentNo)</td>
                                 <td class="col-optional-tablet">@resident.Username</td>
                                 <td>
                                     @(resident.UnitNo ?? "-")

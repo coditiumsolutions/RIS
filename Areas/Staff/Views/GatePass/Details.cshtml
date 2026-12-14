@@ -15,7 +15,7 @@
 <div class="page-header page-header-compact">
     <div>
         <h1 class="page-heading">Gate Pass #@Model.Uid</h1>
-        <p class="page-subtitle">@Model.ResidentName · @Model.CustomerId</p>
+        <p class="page-subtitle">@Model.ResidentName · @(string.IsNullOrWhiteSpace(Model.ResidentNo) ? Model.CustomerId : Model.ResidentNo)</p>
     </div>
     <a class="btn btn-outline-secondary" asp-area="Staff" asp-controller="GatePass" asp-action="Index">Back</a>
 </div>

@@ -41,6 +41,7 @@ public class GatePassController : Controller
             query = query.Where(g =>
                 g.Resident.ResidentName.ToLower().Contains(term) ||
                 g.Resident.CustomerId.ToLower().Contains(term) ||
+                (g.Resident.ResidentNo != null && g.Resident.ResidentNo.ToLower().Contains(term)) ||
                 g.Purpose.ToLower().Contains(term) ||
                 (g.PassCode != null && g.PassCode.ToLower().Contains(term)));
         }
@@ -56,6 +57,7 @@ public class GatePassController : Controller
             ResidentId = g.ResidentId,
             ResidentName = g.Resident.ResidentName,
             CustomerId = g.Resident.CustomerId,
+            ResidentNo = g.Resident.ResidentNo,
             UnitNo = g.Resident.UnitNo,
             Purpose = g.Purpose,
             VehicleRegistrationNo = g.VehicleRegistrationNo,
@@ -252,6 +254,7 @@ public class GatePassController : Controller
             Uid = pass.Uid,
             ResidentName = pass.Resident.ResidentName,
             CustomerId = pass.Resident.CustomerId,
+            ResidentNo = pass.Resident.ResidentNo,
             UnitNo = pass.Resident.UnitNo,
             Tower = pass.Resident.Tower,
             Purpose = pass.Purpose,

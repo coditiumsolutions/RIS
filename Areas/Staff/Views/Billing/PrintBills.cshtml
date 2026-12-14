@@ -54,7 +54,7 @@
             <div class="col-md-4">
                 <label for="q" class="form-label">Search</label>
                 <input type="search" class="form-control portal-search-input" id="q" name="q" value="@Model.SearchQuery"
-                       placeholder="Name, customer ID, resident no, unit..." enterkeyhint="search" />
+                       placeholder="Name, Resident ID, unit..." enterkeyhint="search" />
             </div>
             <div class="col-md-2 d-flex align-items-end">
                 <button type="submit" class="btn btn-outline-portal w-100">Filter</button>
@@ -85,7 +85,7 @@
                                 <th scope="col" class="text-center" style="width:3rem">
                                     <input type="checkbox" class="form-check-input" id="print-bills-check-all" title="Select all" aria-label="Select all" />
                                 </th>
-                                <th scope="col">Customer ID</th>
+                                <th scope="col">Resident ID</th>
                                 <th scope="col">Resident</th>
                                 <th scope="col">Unit</th>
                                 <th scope="col" class="text-end">Bills</th>
@@ -96,20 +96,17 @@
                         <tbody>
                             @foreach (var customer in Model.Customers)
                             {
+                                var residentIdLabel = string.IsNullOrWhiteSpace(customer.ResidentNo) ? customer.CustomerId : customer.ResidentNo;
                                 <tr>
                                     <td class="text-center">
                                         <input type="checkbox" class="form-check-input print-bills-check"
                                                name="selectedResidentIds" value="@customer.ResidentId"
-                                               aria-label="Select @customer.CustomerId" />
+                                               aria-label="Select @residentIdLabel" />
                                     </td>
                                     <td>
                                         <a asp-area="Staff" asp-controller="Billing" asp-action="PrintComposite"
                                            asp-route-residentId="@customer.ResidentId" asp-route-month="@Model.Month"
-                                           target="_blank" rel="noopener">@customer.CustomerId</a>
-                                        @if (!string.IsNullOrWhiteSpace(customer.ResidentNo))
-                                        {
-                                            <br /><small class="text-secondary">@customer.ResidentNo</small>
-                                        }
+                                           target="_blank" rel="noopener">@residentIdLabel</a>
                                     </td>
                                     <td>@customer.ResidentName</td>
                                     <td>

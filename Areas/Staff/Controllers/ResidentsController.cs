@@ -76,6 +76,7 @@ public class ResidentsController : Controller
                 r.ResidentName.ToLower().Contains(searchTerm) ||
                 r.Username.ToLower().Contains(searchTerm) ||
                 r.CustomerId.ToLower().Contains(searchTerm) ||
+                (r.ResidentNo != null && r.ResidentNo.ToLower().Contains(searchTerm)) ||
                 (r.UnitNo != null && r.UnitNo.ToLower().Contains(searchTerm)) ||
                 (r.Mobile != null && r.Mobile.Contains(searchTerm)));
         }
@@ -95,6 +96,7 @@ public class ResidentsController : Controller
                 ResidentName = r.ResidentName,
                 Username = r.Username,
                 CustomerId = r.CustomerId,
+                ResidentNo = r.ResidentNo,
                 Email = r.Email,
                 Mobile = r.Mobile,
                 UnitNo = r.UnitNo,
@@ -865,6 +867,7 @@ public class ResidentsController : Controller
             query = query.Where(r =>
                 r.ResidentName.ToLower().Contains(term) ||
                 r.CustomerId.ToLower().Contains(term) ||
+                (r.ResidentNo != null && r.ResidentNo.ToLower().Contains(term)) ||
                 r.Username.ToLower().Contains(term) ||
                 (r.UnitNo != null && r.UnitNo.ToLower().Contains(term)) ||
                 (r.Mobile != null && r.Mobile.Contains(term)));
@@ -877,6 +880,7 @@ public class ResidentsController : Controller
                 r.Uid,
                 r.ResidentName,
                 r.CustomerId,
+                r.ResidentNo,
                 r.UnitNo,
                 r.Tower,
                 r.BillingStatus
@@ -912,6 +916,7 @@ public class ResidentsController : Controller
                 ResidentId = r.Uid,
                 ResidentName = r.ResidentName,
                 CustomerId = r.CustomerId,
+                ResidentNo = r.ResidentNo,
                 UnitNo = r.UnitNo,
                 Tower = r.Tower,
                 BillingStatus = r.BillingStatus,

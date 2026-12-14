@@ -21,9 +21,12 @@
     return div.innerHTML;
   };
 
+  const residentIdLabel = (item) => item.residentIdDisplay || item.residentNo || item.customerId || "";
+
   const detailLine = (item) => {
     const bits = [];
-    if (item.customerId) bits.push("ID " + item.customerId);
+    const id = residentIdLabel(item);
+    if (id) bits.push("ID " + id);
     if (item.towerDisplay) bits.push(item.towerDisplay);
     if (item.unitNo) bits.push("Unit " + item.unitNo);
     if (item.block) bits.push("Block " + item.block);
@@ -78,7 +81,7 @@
 
       const lines = [
         `<div class="resident-picker-card-name">${escapeHtml(item.name)}</div>`,
-        `<div class="resident-picker-card-meta"><span>Customer ID</span><strong>${escapeHtml(item.customerId || "—")}</strong></div>`
+        `<div class="resident-picker-card-meta"><span>Resident ID</span><strong>${escapeHtml(residentIdLabel(item) || "—")}</strong></div>`
       ];
 
       if (item.towerDisplay) {

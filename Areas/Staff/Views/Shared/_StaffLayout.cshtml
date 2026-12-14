@@ -69,6 +69,18 @@
     string ModuleActive(string module) =>
         string.Equals(navModule, module, StringComparison.OrdinalIgnoreCase) ? "active" : null!;
 
+    var moduleHeading = navModule switch
+    {
+        "residents" => "Residents",
+        "billings" => "Bills",
+        "complaints" => "Complaints",
+        "visitors" => "Visitors",
+        "gatepass" => "Gate Pass",
+        "notifications" => "Notifications",
+        "setups" => "Setup",
+        _ => string.Empty
+    };
+
     var visitorView = Context.Request.Query["view"].ToString();
     if (string.IsNullOrWhiteSpace(visitorView) && Active("Visitors") == "active" && ActiveAction("Visitors", "WalkIn") != "active")
     {
@@ -126,47 +138,40 @@
                     @if (showResidents)
                     {
                         <a asp-area="Staff" asp-controller="Residents" asp-action="Index"
-                           class="@ModuleActive("residents")" data-nav-module="residents">Residents</a>
+                           class="@ModuleActive("residents")" data-nav-module="residents" data-module-title="Residents">Residents</a>
                     }
                     @if (showBilling)
                     {
                         <a asp-area="Staff" asp-controller="Billing" asp-action="Index"
-                           class="@ModuleActive("billings")" data-nav-module="billings">Bills</a>
+                           class="@ModuleActive("billings")" data-nav-module="billings" data-module-title="Bills">Bills</a>
                     }
                     @if (showComplaints)
                     {
                         <a asp-area="Staff" asp-controller="Complaints" asp-action="Index"
-                           class="@ModuleActive("complaints")" data-nav-module="complaints">Complaints</a>
+                           class="@ModuleActive("complaints")" data-nav-module="complaints" data-module-title="Complaints">Complaints</a>
                     }
                     @if (showVisitors || showWalkIn)
                     {
                         <a asp-area="Staff" asp-controller="Visitors" asp-action="@(showVisitors ? "Index" : "WalkIn")"
-                           class="@ModuleActive("visitors")" data-nav-module="visitors">Visitors</a>
+                           class="@ModuleActive("visitors")" data-nav-module="visitors" data-module-title="Visitors">Visitors</a>
                     }
                     @if (showGatePass)
                     {
                         <a asp-area="Staff" asp-controller="GatePass" asp-action="Index"
-                           class="@ModuleActive("gatepass")" data-nav-module="gatepass">Gate Pass</a>
+                           class="@ModuleActive("gatepass")" data-nav-module="gatepass" data-module-title="Gate Pass">Gate Pass</a>
                     }
                     @if (showNotifications)
                     {
                         <a asp-area="Staff" asp-controller="Notifications" asp-action="Index"
-                           class="@ModuleActive("notifications")" data-nav-module="notifications">Notifications</a>
+                           class="@ModuleActive("notifications")" data-nav-module="notifications" data-module-title="Notifications">Notifications</a>
                     }
                     @if (showSetups)
                     {
                         <a asp-area="Staff"
                            asp-controller="@(showConfig ? "Configurations" : showUsers ? "Users" : "Password")"
                            asp-action="Index"
-                           class="@ModuleActive("setups")" data-nav-module="setups">Setup</a>
+                           class="@ModuleActive("setups")" data-nav-module="setups" data-module-title="Setup">Setup</a>
                     }
-                </nav>
-                <nav aria-label="Breadcrumb" class="ms-md-auto">
-                    <ol class="app-breadcrumb">
-                        <li><a asp-area="Staff" asp-controller="@homeController" asp-action="Index">Admin Portal</a></li>
-                        <li><i class="bi bi-chevron-right" aria-hidden="true"></i></li>
-                        <li class="current">@ViewData["Title"]</li>
-                    </ol>
                 </nav>
             </div>
         </header>
@@ -193,6 +198,10 @@
                     }
 
                     <div class="nav-module-divider" aria-hidden="true"></div>
+
+                    <h2 class="sidebar-module-heading"
+                        data-module-heading
+                        @(string.IsNullOrWhiteSpace(moduleHeading) ? "hidden" : null)>@moduleHeading</h2>
 
                     @if (showBilling)
                     {

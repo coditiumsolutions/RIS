@@ -419,6 +419,7 @@ public sealed class MaintenanceBillService
             Bill = bill,
             ResidentName = bill.Resident.ResidentName,
             CustomerId = bill.Resident.CustomerId,
+            ResidentNo = bill.Resident.ResidentNo,
             UnitNo = bill.Resident.UnitNo,
             Tower = bill.Resident.Tower,
             Block = bill.Resident.Block,

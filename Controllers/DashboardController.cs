@@ -5,7 +5,6 @@ using Microsoft.EntityFrameworkCore;
 using ResidentPortal.Data;
 using ResidentPortal.Models;
 using ResidentPortal.Security;
-using ResidentPortal.Services;
 
 namespace ResidentPortal.Controllers;
 
@@ -14,12 +13,10 @@ namespace ResidentPortal.Controllers;
 public class DashboardController : Controller
 {
     private readonly ApplicationDbContext _db;
-    private readonly BusinessTimeZone _timeZone;
 
-    public DashboardController(ApplicationDbContext db, BusinessTimeZone timeZone)
+    public DashboardController(ApplicationDbContext db)
     {
         _db = db;
-        _timeZone = timeZone;
     }
 
     public async Task<IActionResult> Index(CancellationToken cancellationToken)
@@ -28,50 +25,7 @@ public class DashboardController : Controller
         if (resident is null)
             return await SignOutInactiveAsync();
 
-        var today = _timeZone.Today;
-        var recentVisitors = (await _db.VisitorRequests
-            .AsNoTracking()
-            .Where(v => v.ResidentId == resident.Uid)
-            .OrderByDescending(v => v.CreatedAt)
-            .Take(5)
-            .Select(v => new
-            {
-                v.VisitorName,
-                v.Purpose,
-                v.Status,
-                v.CreatedAt,
-                v.ArrivalDate
-            })
-            .ToListAsync(cancellationToken))
-            .Select(v => new VisitorActivityItem
-            {
-                VisitorName = v.VisitorName,
-                Purpose = v.Purpose,
-                Status = VisitorStatus.Effective(v.Status, v.ArrivalDate, today),
-                When = v.CreatedAt
-            })
-            .ToList();
-
-        var model = new ResidentDashboardViewModel
-        {
-            Profile = ToProfile(resident),
-            RecentVisitors = recentVisitors,
-            CurrentBill = await _db.MaintenanceBills
-                .AsNoTracking()
-                .Where(b => b.ResidentId == resident.Uid)
-                .OrderByDescending(b => b.BillMonth)
-                .Select(b => new CurrentBillSummary
-                {
-                    Id = b.Id,
-                    BillMonth = b.BillMonth,
-                    DueDate = b.DueDate,
-                    TotalWithinDue = b.TotalWithinDue,
-                    TotalAfterDue = b.TotalAfterDue,
-                    Status = b.Status
-                })
-                .FirstOrDefaultAsync(cancellationToken)
-        };
-        return View(model);
+        return View();
     }
 
     private async Task<Resident?> FindCurrentResidentAsync(CancellationToken cancellationToken)
@@ -82,7 +36,6 @@ public class DashboardController : Controller
 
         return await _db.Residents
             .AsNoTracking()
-            .Include(r => r.FamilyMembers)
             .SingleOrDefaultAsync(r => r.Uid == userId && r.IsActive, cancellationToken);
     }
 

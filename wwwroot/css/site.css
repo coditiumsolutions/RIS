@@ -525,7 +525,7 @@ button.login-role-tile.is-active {
 }
 
 .app-header-primary {
-  background: var(--rp-primary);
+  background: #000;
   color: #fff;
   padding: 0.45rem 1.15rem;
   box-shadow: 0 2px 10px rgba(29, 29, 29, 0.22);
@@ -550,10 +550,55 @@ button.login-role-tile.is-active {
 }
 
 .app-header-primary-inner {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
-  justify-content: space-between;
   gap: 1rem;
+}
+
+.app-header-primary-inner > .app-brand {
+  justify-self: start;
+  min-width: 0;
+}
+
+.app-header-resident-no {
+  justify-self: center;
+  text-align: center;
+  color: #fff;
+  font-size: 0.92rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  line-height: 1.2;
+}
+
+.app-header-resident-no strong {
+  font-weight: 750;
+  letter-spacing: 0.03em;
+}
+
+.app-header-primary-inner > .app-user-menu {
+  justify-self: end;
+  min-width: 0;
+}
+
+.portal-admin .app-header-primary-inner,
+.portal-reception .app-header-primary-inner {
+  display: flex;
+  grid-template-columns: none;
+  justify-content: space-between;
+}
+
+.portal-admin .app-header-primary-inner > .app-brand,
+.portal-reception .app-header-primary-inner > .app-brand,
+.portal-admin .app-header-primary-inner > .app-user-menu,
+.portal-reception .app-header-primary-inner > .app-user-menu {
+  justify-self: auto;
+}
+
+.portal-admin .app-header-primary-inner > .app-user-menu,
+.portal-reception .app-header-primary-inner > .app-user-menu {
+  margin-left: auto;
 }
 
 .app-brand {
@@ -693,15 +738,33 @@ button.login-role-tile.is-active {
 
 .app-header-secondary-inner {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   gap: 0.5rem 0.75rem;
   min-height: 2.15rem;
 }
 
+.sidebar-module-heading {
+  margin: 0.35rem 0.85rem 0.55rem;
+  padding: 0.35rem 0 0.55rem;
+  font-size: 0.98rem;
+  font-weight: 750;
+  letter-spacing: 0.02em;
+  line-height: 1.2;
+  color: #ffc900;
+  border-bottom: 1px solid #ffc900;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.app-body.sidebar-collapsed .sidebar-module-heading {
+  display: none;
+}
+
 .header-quick-nav {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   gap: 0.35rem 0.85rem;
 }
@@ -789,41 +852,65 @@ button.login-role-tile.is-active {
 .app-sidebar {
   width: var(--rp-sidebar-width);
   flex-shrink: 0;
-  background: #fff;
-  border-right: 1px solid var(--rp-border);
+  background: #000;
+  border-right: 1px solid rgba(255, 255, 255, 0.06);
   display: flex;
   flex-direction: column;
   transition: width 0.2s ease, transform 0.2s ease, margin 0.2s ease;
   z-index: 1020;
+  color: #e6e6e6;
+}
+
+.portal-admin .app-header-primary {
+  background: #004953;
+  color: #fff;
+  box-shadow: 0 2px 10px rgba(0, 73, 83, 0.28);
+}
+
+.portal-admin .app-header-primary::after {
+  background: linear-gradient(90deg, transparent, rgba(255, 201, 0, 0.85), transparent);
+}
+
+.portal-admin .app-user-menu .dropdown-toggle {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.16);
+  color: #fff;
+}
+
+.portal-admin .app-user-menu .dropdown-toggle:hover,
+.portal-admin .app-user-menu .dropdown-toggle:focus,
+.portal-admin .app-user-menu .dropdown-toggle.show {
+  background: rgba(255, 255, 255, 0.18);
+  color: #fff;
 }
 
 .portal-admin .app-sidebar {
-  background: linear-gradient(180deg, #122741 0%, #142b4a 100%);
+  background: #004953;
   border-right-color: rgba(255, 255, 255, 0.06);
-  color: #d7e0ec;
+  color: #e6f4f4;
 }
 
 .portal-reception .app-sidebar {
-  background: linear-gradient(180deg, #5f6d7a 0%, #708090 100%);
+  background: #000;
   border-right-color: rgba(255, 255, 255, 0.06);
   color: #eef1f3;
 }
 
 .portal-resident .app-sidebar {
-  background: linear-gradient(180deg, #035057 0%, #046169 100%);
+  background: #000;
   border-right-color: rgba(255, 255, 255, 0.06);
   color: #e6f4f4;
 }
 
 .portal-reception .app-header-primary {
-  background: #708090;
-  box-shadow: 0 2px 10px rgba(112, 128, 144, 0.28);
+  background: #000;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.28);
 }
 
 .portal-resident .app-header-primary {
-  background: #046169;
+  background: #000;
   color: #fff;
-  box-shadow: 0 2px 10px rgba(4, 97, 105, 0.28);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.28);
 }
 
 .portal-reception .app-header-primary::after {
@@ -922,9 +1009,23 @@ button.login-role-tile.is-active {
   font-size: 0.95rem;
 }
 
+.portal-admin .app-sidebar-nav {
+  gap: 0;
+}
+
 .portal-admin .app-sidebar-nav a,
 .portal-admin .app-sidebar-nav button.nav-link-btn {
-  color: #d7e0ec;
+  color: #e6f4f4;
+  border-radius: 0;
+  border-bottom: 1px solid #ffc900;
+}
+
+.portal-admin .app-sidebar-nav .nav-group {
+  border-bottom: 0;
+}
+
+.portal-admin .app-sidebar-nav .nav-group-items > a {
+  border-bottom: 1px solid #ffc900;
 }
 
 .portal-reception .app-sidebar-nav a,
@@ -947,7 +1048,7 @@ button.login-role-tile.is-active {
 
 .portal-admin .app-sidebar-nav a i,
 .portal-admin .app-sidebar-nav button.nav-link-btn i {
-  color: var(--rp-accent);
+  color: #ffc900;
 }
 
 .portal-reception .app-sidebar-nav a i,
@@ -1184,11 +1285,15 @@ button.login-role-tile.is-active {
 
 .page-header {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   justify-content: space-between;
-  align-items: flex-start;
+  align-items: center;
   gap: 0.85rem;
   margin-bottom: 1.35rem;
+}
+
+.page-header > div {
+  min-width: 0;
 }
 
 .page-header-compact {
@@ -1458,6 +1563,73 @@ button.login-role-tile.is-active {
   border-bottom-width: 1px;
 }
 
+/* Staff / Admin grids: white surface, black bottom borders only */
+.portal-admin .table,
+.portal-reception .table {
+  --bs-table-bg: #fff;
+  --bs-table-striped-bg: #fff;
+  --bs-table-hover-bg: #f7f7f7;
+  --bs-table-border-color: #000;
+  background-color: #fff;
+  color: var(--rp-text);
+  border: 0;
+  border-collapse: collapse;
+}
+
+.portal-admin .table > :not(caption) > * > *,
+.portal-reception .table > :not(caption) > * > * {
+  background-color: #fff;
+  border-top: 0 !important;
+  border-left: 0 !important;
+  border-right: 0 !important;
+  border-bottom: 1px solid #000 !important;
+  box-shadow: none;
+}
+
+.portal-admin .table thead th,
+.portal-reception .table thead th {
+  background-color: #fff;
+  border-bottom: 1px solid #000 !important;
+  color: var(--rp-text);
+}
+
+.portal-admin .table tbody tr:last-child > *,
+.portal-reception .table tbody tr:last-child > * {
+  border-bottom: 1px solid #000 !important;
+}
+
+.portal-admin .table-responsive,
+.portal-reception .table-responsive {
+  background-color: #fff;
+  border: 0;
+}
+
+.portal-admin tr.table-secondary > *,
+.portal-reception tr.table-secondary > * {
+  --bs-table-bg-type: #f3f3f3;
+  background-color: #f3f3f3 !important;
+  border-bottom-color: #000 !important;
+}
+
+.portal-admin tr.table-row-link:hover > td,
+.portal-reception tr.table-row-link:hover > td {
+  background: #f7f7f7;
+}
+
+@media (max-width: 1024px) {
+  .portal-admin .table-actions,
+  .portal-admin thead .table-actions,
+  .portal-reception .table-actions,
+  .portal-reception thead .table-actions {
+    background: #fff;
+  }
+
+  .portal-admin tr.table-secondary > .table-actions,
+  .portal-reception tr.table-secondary > .table-actions {
+    background: #f3f3f3;
+  }
+}
+
 .alert {
   border-radius: 0.75rem;
   border: 0;
@@ -1534,6 +1706,60 @@ button.login-role-tile.is-active {
   }
 }
 
+.dashboard-summary-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.75rem;
+}
+
+@media (min-width: 768px) {
+  .dashboard-summary-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.85rem;
+  }
+}
+
+.dashboard-summary-card {
+  height: auto;
+  min-height: 10.5rem;
+}
+
+.dashboard-summary-card .project-card-subtitle,
+.dashboard-summary-card .dashboard-summary-meta {
+  white-space: normal;
+}
+
+.dashboard-summary-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.dashboard-summary-heading .project-card-title {
+  white-space: normal;
+}
+
+.dashboard-summary-meta {
+  margin: 0.35rem 0 0;
+  font-size: 0.82rem;
+  line-height: 1.35;
+  opacity: 0.9;
+}
+
+.portal-resident .card-tone-3 .dashboard-summary-meta,
+.portal-resident .card-tone-6 .dashboard-summary-meta {
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.portal-resident .card-tone-5 .dashboard-summary-meta {
+  color: rgba(61, 37, 0, 0.72);
+}
+
+.dashboard-visitors-panel {
+  margin-bottom: 0.5rem;
+}
+
 .module-grid-heading {
   margin: 0 0 0.85rem;
   color: var(--rp-primary);
@@ -1562,7 +1788,7 @@ button.login-role-tile.is-active {
 
   .project-card {
     height: auto;
-    min-height: 7.1rem;
+    min-height: 8.75rem;
   }
 
   .project-card-title {
@@ -1603,13 +1829,13 @@ button.login-role-tile.is-active {
   flex-direction: column;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 0.65rem;
+  gap: 0.85rem;
   width: 100%;
-  min-height: 7.5rem;
-  height: 8.25rem;
+  min-height: 9.25rem;
+  height: 10.25rem;
   background: #fff;
   border-radius: 0.75rem;
-  padding: 0.85rem 0.9rem;
+  padding: 1.1rem 1.15rem;
   text-decoration: none;
   color: inherit;
   text-align: left;
@@ -1701,12 +1927,12 @@ button.login-role-tile.is-active {
 
 .project-card-icon {
   flex-shrink: 0;
-  width: 2.35rem;
-  height: 2.35rem;
-  border-radius: 0.65rem;
+  width: 3.35rem;
+  height: 3.35rem;
+  border-radius: 0.85rem;
   display: grid;
   place-items: center;
-  font-size: 1.05rem;
+  font-size: 1.55rem;
 }
 
 .project-card-icon.electricity {
@@ -1794,7 +2020,7 @@ button.login-role-tile.is-active {
 
 .project-card-title {
   margin: 0;
-  font-size: 0.88rem;
+  font-size: 1.12rem;
   font-weight: 700;
   color: var(--rp-primary);
   letter-spacing: -0.01em;
@@ -1805,9 +2031,9 @@ button.login-role-tile.is-active {
 }
 
 .project-card-subtitle {
-  margin: 0.2rem 0 0;
-  font-size: 0.72rem;
-  line-height: 1.3;
+  margin: 0.28rem 0 0;
+  font-size: 0.9rem;
+  line-height: 1.35;
   color: var(--rp-muted);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1958,11 +2184,11 @@ button.login-role-tile.is-active {
 }
 
 .portal-admin .app-sidebar-nav .nav-item-disabled {
-  color: rgba(215, 224, 236, 0.45);
+  color: rgba(230, 244, 244, 0.45);
 }
 
 .portal-admin .app-sidebar-nav .nav-item-disabled i {
-  color: rgba(201, 162, 39, 0.4);
+  color: rgba(255, 201, 0, 0.4);
 }
 
 .portal-reception .app-sidebar-nav .nav-item-disabled {
@@ -2139,25 +2365,25 @@ button.login-role-tile.is-active {
 
   .project-card {
     height: auto;
-    min-height: 6.5rem;
-    padding: 0.8rem 0.85rem;
+    min-height: 8rem;
+    padding: 1rem 1.05rem;
     border-radius: 0.7rem;
   }
 
   .project-card-icon {
-    width: 2.1rem;
-    height: 2.1rem;
-    font-size: 0.95rem;
-    border-radius: 0.55rem;
+    width: 3rem;
+    height: 3rem;
+    font-size: 1.35rem;
+    border-radius: 0.75rem;
   }
 
   .project-card-title {
-    font-size: 0.9rem;
+    font-size: 1.05rem;
     white-space: normal;
   }
 
   .project-card-subtitle {
-    font-size: 0.74rem;
+    font-size: 0.85rem;
     white-space: normal;
   }
 

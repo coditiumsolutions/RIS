@@ -43,6 +43,7 @@ public class GatePassListItem
     public int ResidentId { get; set; }
     public string ResidentName { get; set; } = string.Empty;
     public string CustomerId { get; set; } = string.Empty;
+    public string? ResidentNo { get; set; }
     public string? UnitNo { get; set; }
     public string Purpose { get; set; } = string.Empty;
     public string? VehicleRegistrationNo { get; set; }
@@ -120,6 +121,7 @@ public class GatePassDetailsViewModel
     public int Uid { get; set; }
     public string ResidentName { get; set; } = string.Empty;
     public string CustomerId { get; set; } = string.Empty;
+    public string? ResidentNo { get; set; }
     public string? UnitNo { get; set; }
     public string? Tower { get; set; }
     public string Purpose { get; set; } = string.Empty;

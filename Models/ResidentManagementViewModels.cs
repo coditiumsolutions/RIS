@@ -18,6 +18,7 @@ public class ResidentListItem
     public string ResidentName { get; set; } = string.Empty;
     public string Username { get; set; } = string.Empty;
     public string CustomerId { get; set; } = string.Empty;
+    public string? ResidentNo { get; set; }
     public string? Email { get; set; }
     public string? Mobile { get; set; }
     public string? UnitNo { get; set; }
@@ -411,6 +412,7 @@ public class GenerateResidentBillRow
     public int ResidentId { get; set; }
     public string ResidentName { get; set; } = string.Empty;
     public string CustomerId { get; set; } = string.Empty;
+    public string? ResidentNo { get; set; }
     public string? UnitNo { get; set; }
     public string? Tower { get; set; }
     public string BillingStatus { get; set; } = ResidentBillingStatuses.Active;

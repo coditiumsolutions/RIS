@@ -7,7 +7,7 @@ namespace ResidentPortal.Services;
 
 /// <summary>
 /// Active-resident typeahead lookup for Staff Walk-in (and any other Staff resident pickers).
-/// Residents have no CNIC column; search covers name, username, Customer ID, tower/unit/block/street/floor, mobile.
+/// Residents have no CNIC column; search covers name, username, Resident ID / Customer ID, tower/unit/block/street/floor, mobile.
 /// </summary>
 public sealed class ResidentLookupService
 {
@@ -32,6 +32,7 @@ public sealed class ResidentLookupService
             && (r.ResidentName.ToLower().Contains(term)
                 || r.Username.ToLower().Contains(term)
                 || r.CustomerId.ToLower().Contains(term)
+                || (r.ResidentNo != null && r.ResidentNo.ToLower().Contains(term))
                 || (r.UnitNo != null && r.UnitNo.ToLower().Contains(term))
                 || (r.Tower != null && r.Tower.ToLower().Contains(term))
                 || (r.Block != null && r.Block.ToLower().Contains(term))
@@ -56,6 +57,7 @@ public sealed class ResidentLookupService
                 r.Uid,
                 r.ResidentName,
                 r.CustomerId,
+                r.ResidentNo,
                 r.Tower,
                 r.UnitNo,
                 r.Block,
@@ -69,6 +71,7 @@ public sealed class ResidentLookupService
             r.Uid,
             r.ResidentName,
             r.CustomerId,
+            r.ResidentNo,
             r.Tower,
             r.UnitNo,
             r.Block,
@@ -86,6 +89,7 @@ public sealed class ResidentLookupService
                 x.Uid,
                 x.ResidentName,
                 x.CustomerId,
+                x.ResidentNo,
                 x.Tower,
                 x.UnitNo,
                 x.Block,
@@ -97,7 +101,7 @@ public sealed class ResidentLookupService
 
         return r is null
             ? null
-            : Map(r.Uid, r.ResidentName, r.CustomerId, r.Tower, r.UnitNo, r.Block, r.Floor, r.Street, r.Mobile);
+            : Map(r.Uid, r.ResidentName, r.CustomerId, r.ResidentNo, r.Tower, r.UnitNo, r.Block, r.Floor, r.Street, r.Mobile);
     }
 
     public static string MaskMobile(string? mobile)
@@ -116,6 +120,7 @@ public sealed class ResidentLookupService
         int id,
         string name,
         string customerId,
+        string? residentNo,
         string? tower,
         string? unitNo,
         string? block,
@@ -129,6 +134,7 @@ public sealed class ResidentLookupService
             Id = id,
             Name = name,
             CustomerId = customerId,
+            ResidentNo = residentNo,
             Tower = tower,
             TowerDisplay = string.IsNullOrWhiteSpace(towerFormatted) ? null : towerFormatted,
             UnitNo = unitNo,
