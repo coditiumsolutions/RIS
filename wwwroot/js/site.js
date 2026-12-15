@@ -383,5 +383,184 @@
       }
     });
   });
+
+  // Resident edit form (CSP blocks inline page scripts — keep this in site.js).
+  const residentEditForm = document.querySelector("[data-resident-edit-form]");
+  if (residentEditForm) {
+    const residencyType = document.getElementById("ResidencyType");
+    const tenantFields = document.getElementById("tenant-fields");
+
+    const syncTenant = (clearOwners) => {
+      if (!residencyType || !tenantFields) {
+        return;
+      }
+      const isTenant = residencyType.value === "Tenant";
+      tenantFields.hidden = !isTenant;
+      if (!isTenant && clearOwners) {
+        tenantFields.querySelectorAll("input").forEach((el) => {
+          el.value = "";
+        });
+      }
+    };
+
+    const formatReadValue = (el) => {
+      if (!el) {
+        return "—";
+      }
+      if (el.type === "checkbox") {
+        return el.checked ? "Yes" : "No";
+      }
+      if (el.tagName === "SELECT") {
+        const opt = el.options[el.selectedIndex];
+        return opt && opt.text ? opt.text : "—";
+      }
+      const value = (el.value || "").trim();
+      if (!value) {
+        return "—";
+      }
+      if (el.type === "date" && /^\d{4}-\d{2}-\d{2}$/.test(value)) {
+        const parts = value.split("-");
+        const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+        return `${parts[2]} ${months[parseInt(parts[1], 10) - 1]} ${parts[0]}`;
+      }
+      if (el.type === "number") {
+        const num = Number(value);
+        return Number.isFinite(num)
+          ? num.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+          : value;
+      }
+      return value;
+    };
+
+    const syncReadValues = (form) => {
+      form.querySelectorAll(".resident-form-field").forEach((field) => {
+        const valueEl = field.querySelector(".resident-form-value");
+        const control = field.querySelector("input, select, textarea");
+        if (!valueEl || !control) {
+          return;
+        }
+        valueEl.textContent = formatReadValue(control);
+      });
+    };
+
+    const setMode = (editing) => {
+      const form = document.querySelector("[data-resident-edit-form]");
+      const toggleLabel = document.querySelector("[data-edit-toggle-label]");
+      const actions = document.querySelector("[data-edit-actions]");
+      if (!form) {
+        return;
+      }
+      if (!editing) {
+        syncReadValues(form);
+      }
+      form.classList.toggle("is-editing", editing);
+      form.classList.toggle("is-readonly", !editing);
+      if (actions) {
+        actions.hidden = !editing;
+      }
+      if (toggleLabel) {
+        toggleLabel.textContent = editing ? "Read mode" : "Edit";
+      }
+    };
+
+    const setActiveTab = (tab) => {
+      const activeTabInput = document.getElementById("ActiveTab");
+      if (activeTabInput) {
+        activeTabInput.value = tab;
+      }
+      document.querySelectorAll("[data-active-tab-field]").forEach((el) => {
+        el.value = tab;
+      });
+    };
+
+    const flash = document.querySelector("[data-due-bill-flash]");
+    if (flash && typeof Swal !== "undefined" && typeof Swal.fire === "function") {
+      const kind = flash.getAttribute("data-due-bill-flash");
+      const message = flash.getAttribute("data-due-bill-message") || flash.textContent || "";
+      if (message) {
+        Swal.fire({
+          icon: kind === "success" ? "success" : "error",
+          title: kind === "success" ? "Record Saved" : "Not Saved",
+          text: message,
+          confirmButtonText: "OK"
+        });
+      }
+    }
+
+    if (residencyType) {
+      residencyType.addEventListener("change", () => syncTenant(true));
+      syncTenant(false);
+    }
+
+    document.addEventListener("click", (event) => {
+      const toggle = event.target instanceof Element
+        ? event.target.closest("[data-edit-toggle]")
+        : null;
+      if (!toggle) {
+        return;
+      }
+      const form = document.querySelector("[data-resident-edit-form]");
+      if (!form) {
+        return;
+      }
+      setMode(form.classList.contains("is-readonly"));
+    });
+
+    document.querySelectorAll('[data-bs-toggle="tab"]').forEach((btn) => {
+      btn.addEventListener("shown.bs.tab", (event) => {
+        const target = event.target.getAttribute("data-bs-target") || "";
+        const tab = target.includes("family")
+          ? "family"
+          : target.includes("services")
+            ? "services"
+            : target.includes("billing")
+              ? "billing"
+              : "details";
+        setActiveTab(tab);
+      });
+    });
+
+    setMode(residentEditForm.getAttribute("data-initial-mode") === "edit");
+    setActiveTab(document.getElementById("ActiveTab")?.value || "details");
+  }
+
+  // Due-bill amount/discount total (CSP-safe; uses data-due-bill-form).
+  document.querySelectorAll("[data-due-bill-form]").forEach((form) => {
+    const num = (el) => {
+      const n = parseFloat((el && el.value) || "0");
+      return Number.isFinite(n) ? n : 0;
+    };
+
+    const syncTotal = () => {
+      const amountEl = form.querySelector("[data-due-bill-amount]");
+      const discountEl = form.querySelector("[data-due-bill-discount]");
+      const totalEl = form.querySelector("[data-due-bill-total]");
+      if (!amountEl || !discountEl || !totalEl) {
+        return;
+      }
+      let amount = num(amountEl);
+      let discount = num(discountEl);
+      if (discount > amount) {
+        discount = amount;
+        discountEl.value = discount.toFixed(2);
+      }
+      totalEl.value = Math.max(0, amount - discount).toFixed(2);
+    };
+
+    form.addEventListener("input", (e) => {
+      const t = e.target;
+      if (t && (t.hasAttribute("data-due-bill-amount") || t.hasAttribute("data-due-bill-discount"))) {
+        syncTotal();
+      }
+    });
+    form.addEventListener("change", (e) => {
+      const t = e.target;
+      if (t && (t.hasAttribute("data-due-bill-amount") || t.hasAttribute("data-due-bill-discount"))) {
+        syncTotal();
+      }
+    });
+    form.addEventListener("submit", syncTotal);
+    syncTotal();
+  });
 })();
 

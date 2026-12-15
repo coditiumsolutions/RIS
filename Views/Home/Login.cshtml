@@ -3,6 +3,7 @@
 @{
     ViewData["Title"] = "Portal Login";
     Layout = "_LoginLayout";
+    ViewData["LoginBodyClass"] = "residential-login-shell";
     var demoEnabled = !string.Equals(Configuration["DemoLogin:Enabled"], "false", StringComparison.OrdinalIgnoreCase);
     string? Cred(string role, string field) =>
         demoEnabled ? Configuration[$"DemoLogin:{role}:{field}"] : null;
@@ -22,103 +23,129 @@
     var staffAction = Url.Action("Index", "Account", new { area = "Staff" }) ?? "/Staff";
     var residentAction = Url.Action("Index", "Home", new { area = "" }) ?? "/";
     var returnUrl = ViewData["ReturnUrl"] as string;
+    var activePortal = string.Equals(selectedRole, "Resident", StringComparison.OrdinalIgnoreCase) ? "resident" : "staff";
 }
 
-<div class="login-stage portal-login-stage"
+@section Styles {
+    <link rel="stylesheet" href="~/css/residential-login.css" asp-append-version="true" />
+}
+
+<div class="residential-login"
      data-staff-action="@staffAction"
      data-resident-action="@residentAction"
-     data-selected-role="@selectedRole">
-    <aside class="login-hero" aria-label="Choose portal">
-        <div>
-            <div class="login-hero-brand">
-                <div class="brand-mark" aria-hidden="true"><i class="bi bi-shield-lock"></i></div>
-                <div>
-                    <strong>Resident Portal</strong>
-                    <span>Choose who you are signing in as</span>
-                </div>
+     data-selected-role="@selectedRole"
+     data-active-portal="@activePortal">
+    <aside class="residential-login-hero" aria-label="Choose portal">
+        <div class="residential-login-hero-media" aria-hidden="true">
+            <img src="~/images/login-residents-portal.jpg"
+                 asp-append-version="true"
+                 alt=""
+                 width="1280"
+                 height="960" />
+        </div>
+        <div class="residential-login-hero-wash" aria-hidden="true"></div>
+
+        <div class="residential-login-brand">
+            <div class="residential-login-brand-mark" aria-hidden="true">
+                <i class="bi bi-building-lock"></i>
             </div>
-            <h2>Select a portal</h2>
-            <p>Click Admin or Residents. The sign-in form on the right updates for that portal.</p>
-            <figure class="login-hero-visual">
-                <img src="~/images/login-residents-portal.jpg"
-                     asp-append-version="true"
-                     alt="Residents Portal — community living, visitors, bills, and secure access"
-                     width="640"
-                     height="480" />
-            </figure>
+            <div>
+                <p class="residential-login-brand-name">Residential Management Portal</p>
+                <p class="residential-login-brand-tag">Enterprise access for residents and administrators</p>
+            </div>
         </div>
 
-        <div class="login-role-tiles" role="tablist" aria-label="Portal roles">
+        <div class="residential-login-copy">
+            <h2>Manage community living with confidence</h2>
+            <p>
+                Sign in to manage residents, billing, visitors, and day-to-day community services
+                from one secure residential management portal.
+            </p>
+        </div>
+
+        <div class="residential-login-roles" role="tablist" aria-label="Portal roles">
             <button type="button"
-                    class="login-hero-tile login-role-tile @(string.Equals(selectedRole, "Admin", StringComparison.OrdinalIgnoreCase) ? "is-active" : null)"
-                    role="tab"
-                    aria-selected="@(string.Equals(selectedRole, "Admin", StringComparison.OrdinalIgnoreCase) ? "true" : "false")"
-                    data-role="Admin"
-                    data-demo-username="@adminUser"
-                    data-demo-password="@adminPass"
-                    data-portal="staff"
-                    data-kicker="Admin Portal"
-                    data-title="Admin sign in"
-                    data-lead="Sign in with administrator credentials."
-                    data-submit-label="Login as Admin"
-                    data-btn-class="btn-admin">
-                <i class="bi bi-person-gear" aria-hidden="true"></i>
-                <span>Admin</span>
-            </button>
-            <button type="button"
-                    class="login-hero-tile login-role-tile @(string.Equals(selectedRole, "Resident", StringComparison.OrdinalIgnoreCase) ? "is-active" : null)"
+                    class="residential-login-role @(string.Equals(selectedRole, "Resident", StringComparison.OrdinalIgnoreCase) ? "is-active" : null)"
                     role="tab"
                     aria-selected="@(string.Equals(selectedRole, "Resident", StringComparison.OrdinalIgnoreCase) ? "true" : "false")"
                     data-role="Resident"
                     data-demo-username="@residentUser"
                     data-demo-password="@residentPass"
                     data-portal="resident"
-                    data-kicker="Residents Portal"
-                    data-title="Resident sign in"
-                    data-lead="Sign in with resident credentials."
-                    data-submit-label="Login as Resident"
+                    data-kicker="Residential Login"
+                    data-title="Welcome Back"
+                    data-lead="Enter your resident credentials to continue."
+                    data-submit-label="Login"
                     data-btn-class="btn-resident">
-                <i class="bi bi-buildings" aria-hidden="true"></i>
-                <span>Residents</span>
+                <span class="residential-login-role-icon" aria-hidden="true"><i class="bi bi-houses"></i></span>
+                <span>
+                    <span class="residential-login-role-label">Residential Login</span>
+                    <span class="residential-login-role-hint">Bills, visitors, and resident services</span>
+                </span>
+            </button>
+            <button type="button"
+                    class="residential-login-role @(string.Equals(selectedRole, "Admin", StringComparison.OrdinalIgnoreCase) ? "is-active" : null)"
+                    role="tab"
+                    aria-selected="@(string.Equals(selectedRole, "Admin", StringComparison.OrdinalIgnoreCase) ? "true" : "false")"
+                    data-role="Admin"
+                    data-demo-username="@adminUser"
+                    data-demo-password="@adminPass"
+                    data-portal="staff"
+                    data-kicker="Admin Login"
+                    data-title="Welcome Back"
+                    data-lead="Enter your administrator credentials to continue."
+                    data-submit-label="Login"
+                    data-btn-class="btn-admin">
+                <span class="residential-login-role-icon" aria-hidden="true"><i class="bi bi-person-gear"></i></span>
+                <span>
+                    <span class="residential-login-role-label">Admin Login</span>
+                    <span class="residential-login-role-hint">Operations, billing, and management</span>
+                </span>
             </button>
         </div>
     </aside>
 
-    <section class="login-panel">
-        <div class="login-card">
-            <p class="login-kicker" id="portal-login-kicker">Admin Portal</p>
-            <h1 id="portal-login-title">Admin sign in</h1>
-            <p class="login-lead" id="portal-login-lead">Sign in with administrator credentials.</p>
+    <section class="residential-login-panel">
+        <div class="residential-login-card">
+            <p class="residential-login-kicker" id="portal-login-kicker">@(string.Equals(selectedRole, "Resident", StringComparison.OrdinalIgnoreCase) ? "Residential Login" : "Admin Login")</p>
+            <h1 id="portal-login-title">Welcome Back</h1>
+            <p class="residential-login-lead" id="portal-login-lead">
+                @(string.Equals(selectedRole, "Resident", StringComparison.OrdinalIgnoreCase)
+                    ? "Enter your resident credentials to continue."
+                    : "Enter your administrator credentials to continue.")
+            </p>
 
             @if (Context.Request.Query.ContainsKey("sessionExpired"))
             {
-                <div class="alert alert-warning" role="alert">
+                <div class="alert alert-warning residential-login-alert" role="alert">
                     <i class="bi bi-exclamation-triangle me-2" aria-hidden="true"></i>
                     Your session expired, please try again.
                 </div>
             }
             @if (Context.Request.Query.ContainsKey("rateLimited"))
             {
-                <div class="alert alert-warning" role="alert">
+                <div class="alert alert-warning residential-login-alert" role="alert">
                     <i class="bi bi-exclamation-triangle me-2" aria-hidden="true"></i>
                     Too many login attempts. Please try again later.
                 </div>
             }
 
-            <form action="@staffAction" method="post" id="portal-login-form">
+            <form action="@(string.Equals(selectedRole, "Resident", StringComparison.OrdinalIgnoreCase) ? residentAction : staffAction)"
+                  method="post"
+                  id="portal-login-form">
                 @Html.AntiForgeryToken()
                 <div asp-validation-summary="ModelOnly" role="alert"></div>
-                <div class="mb-3">
-                    <label asp-for="Username" class="form-label"></label>
-                    <div class="input-icon-group">
+                <div class="residential-login-field">
+                    <label asp-for="Username"></label>
+                    <div class="residential-login-input">
                         <i class="bi bi-person" aria-hidden="true" id="portal-user-icon"></i>
                         <input asp-for="Username" class="form-control" autocomplete="username" autofocus />
                     </div>
                     <span asp-validation-for="Username" class="text-danger"></span>
                 </div>
-                <div class="mb-3">
-                    <label asp-for="Password" class="form-label"></label>
-                    <div class="input-icon-group has-toggle">
+                <div class="residential-login-field">
+                    <label asp-for="Password"></label>
+                    <div class="residential-login-input has-toggle">
                         <i class="bi bi-lock-fill" aria-hidden="true"></i>
                         <input asp-for="Password" class="form-control" autocomplete="current-password" />
                         <button type="button" class="password-toggle" data-password-toggle="Password" aria-label="Show password" aria-pressed="false">
@@ -130,12 +157,12 @@
                 <input type="hidden" name="returnUrl" value="@returnUrl" />
                 <input type="hidden" name="selectedRole" id="selected-role" value="@selectedRole" />
                 <input type="hidden" name="fromUnified" value="true" />
-                <button type="submit" class="btn btn-portal btn-admin w-100 mt-2" id="portal-login-submit">
-                    Login as Admin
+                <button type="submit" class="residential-login-submit @(string.Equals(selectedRole, "Resident", StringComparison.OrdinalIgnoreCase) ? "btn-resident" : "btn-admin")" id="portal-login-submit">
+                    Login
                 </button>
                 @if (demoEnabled)
                 {
-                    <p class="text-secondary small text-center mt-3 mb-0" id="portal-login-hint">
+                    <p class="residential-login-hint" id="portal-login-hint" @(string.Equals(selectedRole, "Resident", StringComparison.OrdinalIgnoreCase) ? "hidden" : null)>
                         Test password for staff portals: <strong>test</strong>
                     </p>
                 }
@@ -146,5 +173,5 @@
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
-    <script src="~/js/portal-role-login.js" asp-append-version="true"></script>
+    <script src="~/js/residential-login.js" asp-append-version="true"></script>
 }

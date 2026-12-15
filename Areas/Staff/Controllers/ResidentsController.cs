@@ -68,8 +68,9 @@ public class ResidentsController : Controller
 
     [HttpGet]
     [AuthorizePermission(StaffPermissions.ResidentsManage)]
-    public async Task<IActionResult> Index(string? q, string? occupancy, string? residencyType, CancellationToken cancellationToken)
+    public async Task<IActionResult> Index(string? q, string? occupancy, string? residencyType, string? zone, CancellationToken cancellationToken)
     {
+        var zoneOptions = await _settings.GetListValuesByKeyAsync(AppSettingKeys.Zone, cancellationToken);
         var query = _db.Residents.AsQueryable();
 
         if (!string.IsNullOrWhiteSpace(q))
@@ -90,6 +91,14 @@ public class ResidentsController : Controller
         if (!string.IsNullOrWhiteSpace(residencyType) && ResidentResidencyTypes.All.Contains(residencyType))
             query = query.Where(r => r.ResidencyType == residencyType);
 
+        if (!string.IsNullOrWhiteSpace(zone)
+            && zoneOptions.Any(z => string.Equals(z, zone.Trim(), StringComparison.OrdinalIgnoreCase)))
+        {
+            var selectedZone = zoneOptions.First(z =>
+                string.Equals(z, zone.Trim(), StringComparison.OrdinalIgnoreCase));
+            query = query.Where(r => r.PropertyZone == selectedZone);
+        }
+
         var residents = await query
             .OrderByDescending(r => r.CreatedAt)
             .Take(100)
@@ -105,6 +114,7 @@ public class ResidentsController : Controller
                 UnitNo = r.UnitNo,
                 Tower = r.Tower,
                 Block = r.Block,
+                PropertyZone = r.PropertyZone,
                 Occupancy = r.Occupancy,
                 ResidencyType = r.ResidencyType,
                 FamilyMemberCount = r.FamilyMembers.Count,
@@ -124,7 +134,9 @@ public class ResidentsController : Controller
             ActiveCount = activeCount,
             SearchQuery = q,
             OccupancyFilter = occupancy,
-            ResidencyTypeFilter = residencyType
+            ResidencyTypeFilter = residencyType,
+            ZoneFilter = zone,
+            ZoneOptions = zoneOptions
         };
 
         return View(model);
@@ -322,6 +334,11 @@ public class ResidentsController : Controller
         model.ZoneOptions = await _settings.GetListValuesByKeyAsync(AppSettingKeys.Zone, cancellationToken);
     }
 
+    private async Task PopulateEditOptionsAsync(EditResidentViewModel model, CancellationToken cancellationToken)
+    {
+        model.ZoneOptions = await _settings.GetListValuesByKeyAsync(AppSettingKeys.Zone, cancellationToken);
+    }
+
     [HttpGet]
     [AuthorizePermission(StaffPermissions.ResidentsManage)]
     public async Task<IActionResult> Edit(int id, string? tab, CancellationToken cancellationToken)
@@ -336,6 +353,7 @@ public class ResidentsController : Controller
 
         var model = ToEditModel(resident);
         model.ActiveTab = NormalizeEditTab(tab);
+        await PopulateEditOptionsAsync(model, cancellationToken);
         await PopulateRecentBillsAsync(model, cancellationToken);
         await PopulateDueBillsAsync(model, cancellationToken);
         return View(model);
@@ -347,6 +365,15 @@ public class ResidentsController : Controller
     public async Task<IActionResult> Edit(EditResidentViewModel model, CancellationToken cancellationToken)
     {
         model.ActiveTab = NormalizeEditTab(model.ActiveTab);
+        await PopulateEditOptionsAsync(model, cancellationToken);
+
+        if (!string.IsNullOrWhiteSpace(model.PropertyZone)
+            && model.ZoneOptions.Count > 0
+            && !model.ZoneOptions.Contains(model.PropertyZone.Trim(), StringComparer.OrdinalIgnoreCase))
+        {
+            ModelState.AddModelError(nameof(model.PropertyZone), "Select a Property Zone from the configuration list.");
+        }
+
         if (!ModelState.IsValid)
         {
             await PopulateFamilyMembersAsync(model, cancellationToken);
@@ -396,6 +423,13 @@ public class ResidentsController : Controller
             return View(model);
         }
 
+        var zone = string.IsNullOrWhiteSpace(model.PropertyZone) ? null : model.PropertyZone.Trim();
+        if (zone is not null && model.ZoneOptions.Count > 0)
+        {
+            zone = model.ZoneOptions.First(z =>
+                string.Equals(z, zone, StringComparison.OrdinalIgnoreCase));
+        }
+
         var userId = User.GetUserId();
         var wasActive = resident.IsActive;
         resident.ResidentName = model.ResidentName.Trim();
@@ -408,6 +442,7 @@ public class ResidentsController : Controller
         resident.UnitNo = model.UnitNo?.Trim();
         resident.Street = model.Street?.Trim();
         resident.Tower = model.Tower?.Trim();
+        resident.PropertyZone = zone;
         resident.Floor = model.Floor?.Trim();
         resident.Block = model.Block?.Trim();
         resident.Occupancy = model.Occupancy;
@@ -1105,6 +1140,7 @@ public class ResidentsController : Controller
             UnitNo = resident.UnitNo,
             Street = resident.Street,
             Tower = resident.Tower,
+            PropertyZone = resident.PropertyZone,
             Floor = resident.Floor,
             Block = resident.Block,
             Occupancy = resident.Occupancy,

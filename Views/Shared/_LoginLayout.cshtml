@@ -3,8 +3,9 @@
 <head>
     <partial name="_HeadAssets" />
     <title>@ViewData["Title"] - Residents Portal</title>
+    @await RenderSectionAsync("Styles", required: false)
 </head>
-<body class="login-page resident-login-page">
+<body class="login-page @(ViewData["LoginBodyClass"] as string ?? "resident-login-page")">
     @RenderBody()
     <partial name="_Scripts" />
     @await RenderSectionAsync("Scripts", required: false)

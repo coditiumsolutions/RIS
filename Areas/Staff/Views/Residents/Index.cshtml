@@ -26,7 +26,7 @@
 <section class="card portal-card">
     <div class="card-body">
         <form method="get" class="row g-3 mb-4">
-            <div class="col-md-4">
+            <div class="col-md-3">
                 <label for="q" class="form-label">Search</label>
                 <input type="search"
                        class="form-control portal-search-input"
@@ -36,7 +36,7 @@
                        placeholder="Name, Resident ID, username, unit, or mobile..."
                        enterkeyhint="search" />
             </div>
-            <div class="col-md-3">
+            <div class="col-md-2">
                 <label for="occupancy" class="form-label">Occupancy</label>
                 <select class="form-select" id="occupancy" name="occupancy">
                     <option value="">All</option>
@@ -53,13 +53,30 @@
                     }
                 </select>
             </div>
-            <div class="col-md-3">
+            <div class="col-md-2">
                 <label for="residencyType" class="form-label">Residency Type</label>
                 <select class="form-select" id="residencyType" name="residencyType">
                     <option value="">All</option>
                     @foreach (var value in ResidentResidencyTypes.All)
                     {
                         if (string.Equals(Model.ResidencyTypeFilter, value, StringComparison.Ordinal))
+                        {
+                            <option value="@value" selected>@value</option>
+                        }
+                        else
+                        {
+                            <option value="@value">@value</option>
+                        }
+                    }
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label for="zone" class="form-label">Area Zone</label>
+                <select class="form-select" id="zone" name="zone">
+                    <option value="">All</option>
+                    @foreach (var value in Model.ZoneOptions)
+                    {
+                        if (string.Equals(Model.ZoneFilter, value, StringComparison.OrdinalIgnoreCase))
                         {
                             <option value="@value" selected>@value</option>
                         }
@@ -85,6 +102,7 @@
                             <th scope="col" class="col-optional-tablet">Resident ID</th>
                             <th scope="col" class="col-optional-tablet">Username</th>
                             <th scope="col">Unit</th>
+                            <th scope="col">Area Zone</th>
                             <th scope="col" class="col-optional-tablet">Occupancy</th>
                             <th scope="col" class="col-optional-tablet">Type</th>
                             <th scope="col" class="col-optional-tablet">Family</th>
@@ -113,6 +131,7 @@
                                         <br /><small class="text-secondary">@TowerDisplay.Format(resident.Tower)</small>
                                     }
                                 </td>
+                                <td>@(string.IsNullOrWhiteSpace(resident.PropertyZone) ? "—" : resident.PropertyZone)</td>
                                 <td class="col-optional-tablet">
                                     @if (resident.Occupancy == ResidentOccupancies.Vacant)
                                     {

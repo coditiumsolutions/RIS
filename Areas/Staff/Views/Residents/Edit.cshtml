@@ -98,12 +98,25 @@
                         </div>
 
                         <div class="resident-form-row">
-                            <label asp-for="CustomerId"></label>
+                            <label asp-for="PropertyZone"></label>
                             <div class="resident-form-field">
-                                <span class="resident-form-value">@Text(Model.CustomerId)</span>
+                                <span class="resident-form-value">@Text(Model.PropertyZone)</span>
                                 <div class="resident-form-editor">
-                                    <input asp-for="CustomerId" class="form-control" autocomplete="off" maxlength="50" />
-                                    <span asp-validation-for="CustomerId" class="text-danger small"></span>
+                                    <select asp-for="PropertyZone" class="form-select">
+                                        <option value="">Select zone</option>
+                                        @foreach (var zone in Model.ZoneOptions)
+                                        {
+                                            if (string.Equals(Model.PropertyZone, zone, StringComparison.OrdinalIgnoreCase))
+                                            {
+                                                <option value="@zone" selected>@zone</option>
+                                            }
+                                            else
+                                            {
+                                                <option value="@zone">@zone</option>
+                                            }
+                                        }
+                                    </select>
+                                    <span asp-validation-for="PropertyZone" class="text-danger small"></span>
                                 </div>
                             </div>
                             <label asp-for="ResidentNo"></label>
@@ -115,6 +128,7 @@
                                 </div>
                             </div>
                         </div>
+                        <input type="hidden" asp-for="CustomerId" />
 
                         <div class="resident-form-row">
                             <label asp-for="Email"></label>
@@ -381,52 +395,6 @@
                         </button>
                     </div>
                 </form>
-                <script>
-                    (function () {
-                        var form = document.getElementById('add-due-bill-form');
-                        if (!form) return;
-
-                        function num(el) {
-                            var n = parseFloat((el && el.value) || '0');
-                            return Number.isFinite(n) ? n : 0;
-                        }
-
-                        function syncTotal() {
-                            var amountEl = form.querySelector('[data-due-bill-amount]');
-                            var discountEl = form.querySelector('[data-due-bill-discount]');
-                            var totalEl = form.querySelector('[data-due-bill-total]');
-                            if (!amountEl || !discountEl || !totalEl) return;
-                            var amount = num(amountEl);
-                            var discount = num(discountEl);
-                            if (discount > amount) {
-                                discount = amount;
-                                discountEl.value = discount.toFixed(2);
-                            }
-                            totalEl.value = Math.max(0, amount - discount).toFixed(2);
-                        }
-
-                        form.addEventListener('input', function (e) {
-                            var t = e.target;
-                            if (t && (t.hasAttribute('data-due-bill-amount') || t.hasAttribute('data-due-bill-discount'))) {
-                                syncTotal();
-                            }
-                        });
-                        form.addEventListener('change', function (e) {
-                            var t = e.target;
-                            if (t && (t.hasAttribute('data-due-bill-amount') || t.hasAttribute('data-due-bill-discount'))) {
-                                syncTotal();
-                            }
-                        });
-                        form.addEventListener('keyup', function (e) {
-                            var t = e.target;
-                            if (t && (t.hasAttribute('data-due-bill-amount') || t.hasAttribute('data-due-bill-discount'))) {
-                                syncTotal();
-                            }
-                        });
-                        form.addEventListener('submit', syncTotal);
-                        syncTotal();
-                    })();
-                </script>
             </div>
         </div>
 
@@ -759,109 +727,4 @@
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
-    <script>
-        (function () {
-            var type = document.getElementById('ResidencyType');
-            var box = document.getElementById('tenant-fields');
-            var form = document.querySelector('[data-resident-edit-form]');
-            var toggles = document.querySelectorAll('[data-edit-toggle]');
-            var toggleLabel = document.querySelector('[data-edit-toggle-label]');
-            var actions = document.querySelector('[data-edit-actions]');
-            var activeTabInput = document.getElementById('ActiveTab');
-            var activeTabFields = document.querySelectorAll('[data-active-tab-field]');
-
-            function syncTenant(clearOwners) {
-                if (!type || !box) return;
-                var isTenant = type.value === 'Tenant';
-                box.hidden = !isTenant;
-                if (!isTenant && clearOwners) {
-                    box.querySelectorAll('input').forEach(function (el) { el.value = ''; });
-                }
-            }
-
-            function formatReadValue(el) {
-                if (!el) return '—';
-                if (el.type === 'checkbox') return el.checked ? 'Yes' : 'No';
-                if (el.tagName === 'SELECT') {
-                    var opt = el.options[el.selectedIndex];
-                    return opt && opt.text ? opt.text : '—';
-                }
-                var value = (el.value || '').trim();
-                if (!value) return '—';
-                if (el.type === 'date' && /^\d{4}-\d{2}-\d{2}$/.test(value)) {
-                    var parts = value.split('-');
-                    var months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-                    return parts[2] + ' ' + months[parseInt(parts[1], 10) - 1] + ' ' + parts[0];
-                }
-                if (el.type === 'number') {
-                    var num = Number(value);
-                    return Number.isFinite(num) ? num.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : value;
-                }
-                return value;
-            }
-
-            function syncReadValues() {
-                if (!form) return;
-                form.querySelectorAll('.resident-form-field').forEach(function (field) {
-                    var valueEl = field.querySelector('.resident-form-value');
-                    var control = field.querySelector('input, select, textarea');
-                    if (!valueEl || !control) return;
-                    valueEl.textContent = formatReadValue(control);
-                });
-            }
-
-            function setMode(editing) {
-                if (!form) return;
-                if (!editing) syncReadValues();
-                form.classList.toggle('is-editing', editing);
-                form.classList.toggle('is-readonly', !editing);
-                if (actions) actions.hidden = !editing;
-                if (toggleLabel) toggleLabel.textContent = editing ? 'Read mode' : 'Edit';
-            }
-
-            function setActiveTab(tab) {
-                if (activeTabInput) activeTabInput.value = tab;
-                activeTabFields.forEach(function (el) { el.value = tab; });
-            }
-
-            (function showDueBillFlash() {
-                var flash = document.querySelector('[data-due-bill-flash]');
-                if (!flash || typeof Swal === 'undefined' || typeof Swal.fire !== 'function') return;
-                var kind = flash.getAttribute('data-due-bill-flash');
-                var message = flash.getAttribute('data-due-bill-message') || flash.textContent || '';
-                if (!message) return;
-                Swal.fire({
-                    icon: kind === 'success' ? 'success' : 'error',
-                    title: kind === 'success' ? 'Record Saved' : 'Not Saved',
-                    text: message,
-                    confirmButtonText: 'OK'
-                });
-            })();
-
-            if (type) {
-                type.addEventListener('change', function () { syncTenant(true); });
-                syncTenant(false);
-            }
-
-            toggles.forEach(function (toggle) {
-                toggle.addEventListener('click', function () {
-                    setMode(form.classList.contains('is-readonly'));
-                });
-            });
-
-            document.querySelectorAll('[data-bs-toggle="tab"]').forEach(function (btn) {
-                btn.addEventListener('shown.bs.tab', function (event) {
-                    var target = event.target.getAttribute('data-bs-target') || '';
-                    var tab = target.indexOf('family') >= 0 ? 'family'
-                        : target.indexOf('services') >= 0 ? 'services'
-                        : target.indexOf('billing') >= 0 ? 'billing'
-                        : 'details';
-                    setActiveTab(tab);
-                });
-            });
-
-            setMode(form && form.getAttribute('data-initial-mode') === 'edit');
-            setActiveTab('@activeTab');
-        })();
-    </script>
 }

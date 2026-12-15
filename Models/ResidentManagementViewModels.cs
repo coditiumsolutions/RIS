@@ -10,6 +10,8 @@ public class ResidentListViewModel
     public string? SearchQuery { get; set; }
     public string? OccupancyFilter { get; set; }
     public string? ResidencyTypeFilter { get; set; }
+    public string? ZoneFilter { get; set; }
+    public IReadOnlyList<string> ZoneOptions { get; set; } = [];
 }
 
 public class ResidentListItem
@@ -24,6 +26,7 @@ public class ResidentListItem
     public string? UnitNo { get; set; }
     public string? Tower { get; set; }
     public string? Block { get; set; }
+    public string? PropertyZone { get; set; }
     public string Occupancy { get; set; } = string.Empty;
     public string ResidencyType { get; set; } = string.Empty;
     public int FamilyMemberCount { get; set; }
@@ -195,6 +198,10 @@ public class EditResidentViewModel
     [Display(Name = "Tower")]
     public string? Tower { get; set; }
 
+    [StringLength(50, ErrorMessage = "Property Zone cannot exceed 50 characters.")]
+    [Display(Name = "Property Zone")]
+    public string? PropertyZone { get; set; }
+
     [StringLength(20, ErrorMessage = "Floor cannot exceed 20 characters.")]
     [Display(Name = "Floor")]
     public string? Floor { get; set; }
@@ -235,6 +242,9 @@ public class EditResidentViewModel
 
     [Display(Name = "Account Active")]
     public bool IsActive { get; set; }
+
+    /// <summary>Options from AppSettings ConfigKey = Zone.</summary>
+    public IReadOnlyList<string> ZoneOptions { get; set; } = [];
 
     [Range(0, 10_000_000, ErrorMessage = "Fixed billing amount must be zero or greater.")]
     [Display(Name = "Fixed Billing Amount")]

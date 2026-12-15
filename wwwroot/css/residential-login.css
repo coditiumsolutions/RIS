@@ -1,0 +1,408 @@
+/* Scoped exclusively to the unified login at /. Do not reuse these classes elsewhere. */
+
+body.login-page.residential-login-shell {
+  margin: 0;
+  padding: 0;
+  display: block;
+  width: 100vw;
+  height: 100vh;
+  min-height: 100vh;
+  overflow-x: hidden;
+  overflow-y: auto;
+  font-family: "Segoe UI", "Segoe UI Variable", system-ui, sans-serif;
+  color: #142b4a;
+  background: #f5f7fb;
+}
+
+body.login-page.residential-login-shell::before {
+  display: none;
+}
+
+.residential-login {
+  --rl-navy: #142b4a;
+  --rl-royal: #2563eb;
+  --rl-royal-deep: #1d4ed8;
+  --rl-bg: #f5f7fb;
+  --rl-white: #ffffff;
+  --rl-muted: #5b6b7c;
+  --rl-line: rgba(20, 43, 74, 0.1);
+  --rl-shadow: 0 10px 30px rgba(20, 43, 74, 0.1);
+  width: 100vw;
+  min-height: 100vh;
+  height: 100vh;
+  display: grid;
+  grid-template-columns: 55% 45%;
+  margin: 0;
+  padding: 0;
+}
+
+.residential-login-hero {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1.75rem;
+  min-height: 100%;
+  height: 100%;
+  padding: clamp(2rem, 4.5vw, 4rem) clamp(1.75rem, 4vw, 3.5rem);
+  color: var(--rl-white);
+  overflow: hidden;
+  background:
+    linear-gradient(145deg, rgba(20, 43, 74, 0.96) 0%, rgba(20, 43, 74, 0.88) 48%, rgba(37, 99, 235, 0.72) 100%),
+    radial-gradient(circle at 12% 18%, rgba(37, 99, 235, 0.35), transparent 28rem);
+}
+
+.residential-login-hero-media {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+}
+
+.residential-login-hero-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  opacity: 0.28;
+}
+
+.residential-login-hero-wash {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(160deg, rgba(20, 43, 74, 0.55), transparent 55%),
+    linear-gradient(0deg, rgba(20, 43, 74, 0.35), transparent 40%);
+}
+
+.residential-login-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.95rem;
+}
+
+.residential-login-brand-mark {
+  width: 3rem;
+  height: 3rem;
+  border-radius: 0.85rem;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(145deg, #3b82f6, var(--rl-royal));
+  color: var(--rl-white);
+  font-size: 1.35rem;
+  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.22);
+}
+
+.residential-login-brand-name {
+  margin: 0;
+  font-size: clamp(1.55rem, 2.4vw, 2rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+.residential-login-brand-tag {
+  margin: 0.25rem 0 0;
+  font-size: 0.9rem;
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.residential-login-copy {
+  max-width: 34rem;
+}
+
+.residential-login-copy h2 {
+  margin: 0 0 0.75rem;
+  font-size: clamp(1.85rem, 3vw, 2.45rem);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.18;
+}
+
+.residential-login-copy p {
+  margin: 0;
+  max-width: 32rem;
+  color: rgba(255, 255, 255, 0.86);
+  line-height: 1.6;
+  font-size: 1.02rem;
+}
+
+.residential-login-roles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  max-width: 36rem;
+  margin-top: 0.35rem;
+}
+
+.residential-login-role {
+  appearance: none;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--rl-white);
+  border-radius: 1rem;
+  padding: 1.15rem 1rem;
+  text-align: left;
+  cursor: pointer;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.85rem;
+  align-items: center;
+  box-shadow: 0 8px 20px rgba(8, 18, 36, 0.18);
+  transition: transform 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.residential-login-role:hover,
+.residential-login-role:focus-visible {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(147, 197, 253, 0.7);
+  transform: translateY(-2px);
+  box-shadow: 0 12px 26px rgba(8, 18, 36, 0.24);
+}
+
+.residential-login-role:focus-visible {
+  outline: 2px solid #93c5fd;
+  outline-offset: 2px;
+}
+
+.residential-login-role.is-active {
+  background: rgba(37, 99, 235, 0.42);
+  border-color: rgba(147, 197, 253, 0.95);
+  box-shadow: 0 0 0 1px rgba(147, 197, 253, 0.45), 0 12px 26px rgba(8, 18, 36, 0.24);
+}
+
+.residential-login-role-icon {
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 0.8rem;
+  display: grid;
+  place-items: center;
+  background: rgba(255, 255, 255, 0.14);
+  color: #bfdbfe;
+  font-size: 1.3rem;
+}
+
+.residential-login-role.is-active .residential-login-role-icon {
+  background: rgba(255, 255, 255, 0.2);
+  color: #fff;
+}
+
+.residential-login-role-label {
+  display: block;
+  font-weight: 700;
+  font-size: 1.02rem;
+  letter-spacing: -0.01em;
+}
+
+.residential-login-role-hint {
+  display: block;
+  margin-top: 0.2rem;
+  font-size: 0.8rem;
+  line-height: 1.35;
+  opacity: 0.8;
+}
+
+.residential-login-panel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100%;
+  height: 100%;
+  background: var(--rl-bg);
+  padding: clamp(1.75rem, 4vw, 3rem);
+}
+
+.residential-login-card {
+  width: min(100%, 26rem);
+  background: var(--rl-white);
+  border: 1px solid var(--rl-line);
+  border-radius: 1.15rem;
+  box-shadow: var(--rl-shadow);
+  padding: clamp(1.5rem, 3vw, 2.25rem);
+}
+
+.residential-login-kicker {
+  margin: 0 0 0.4rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--rl-royal);
+}
+
+.residential-login-card h1 {
+  margin: 0;
+  font-size: clamp(1.7rem, 2.3vw, 2rem);
+  font-weight: 700;
+  color: var(--rl-navy);
+  letter-spacing: -0.025em;
+}
+
+.residential-login-lead {
+  margin: 0.55rem 0 1.4rem;
+  color: var(--rl-muted);
+  line-height: 1.5;
+}
+
+.residential-login-field {
+  margin-bottom: 1rem;
+}
+
+.residential-login-field label {
+  display: block;
+  margin-bottom: 0.4rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--rl-navy);
+}
+
+.residential-login-input {
+  position: relative;
+}
+
+.residential-login-input > i {
+  position: absolute;
+  left: 0.95rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #7b8a9b;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.residential-login-input .form-control {
+  padding-left: 2.55rem;
+  min-height: 2.95rem;
+  border-radius: 0.75rem;
+  border: 1px solid rgba(20, 43, 74, 0.14);
+  background: #fff;
+  box-shadow: none;
+  color: var(--rl-navy);
+}
+
+.residential-login-input.has-toggle .form-control {
+  padding-right: 2.8rem;
+}
+
+.residential-login-input .form-control:focus {
+  border-color: rgba(37, 99, 235, 0.55);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+}
+
+.residential-login-input .password-toggle {
+  position: absolute;
+  right: 0.35rem;
+  top: 50%;
+  transform: translateY(-50%);
+  border: 0;
+  background: transparent;
+  color: #7b8a9b;
+  width: 2.35rem;
+  height: 2.35rem;
+  border-radius: 0.55rem;
+  display: grid;
+  place-items: center;
+}
+
+.residential-login-input .password-toggle:hover,
+.residential-login-input .password-toggle:focus-visible {
+  color: var(--rl-navy);
+  background: rgba(20, 43, 74, 0.06);
+}
+
+.residential-login-submit {
+  width: 100%;
+  min-height: 3rem;
+  margin-top: 0.45rem;
+  border: 0;
+  border-radius: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: #fff;
+  background: linear-gradient(160deg, #3b82f6, var(--rl-royal-deep));
+  box-shadow: 0 12px 24px rgba(37, 99, 235, 0.24);
+  transition: transform 0.18s ease, box-shadow 0.18s ease, filter 0.18s ease;
+}
+
+.residential-login-submit:hover,
+.residential-login-submit:focus-visible {
+  filter: brightness(1.04);
+  transform: translateY(-1px);
+  box-shadow: 0 14px 28px rgba(37, 99, 235, 0.3);
+}
+
+.residential-login-submit:focus-visible {
+  outline: 2px solid var(--rl-royal);
+  outline-offset: 2px;
+}
+
+.residential-login-hint {
+  margin: 1rem 0 0;
+  text-align: center;
+  color: var(--rl-muted);
+  font-size: 0.82rem;
+}
+
+.residential-login-alert {
+  margin-bottom: 1rem;
+}
+
+@media (max-width: 1199.98px) {
+  .residential-login {
+    grid-template-columns: 52% 48%;
+  }
+}
+
+@media (max-width: 991.98px) {
+  .residential-login {
+    grid-template-columns: 1fr;
+    height: auto;
+    min-height: 100vh;
+  }
+
+  .residential-login-hero,
+  .residential-login-panel {
+    height: auto;
+    min-height: auto;
+  }
+
+  .residential-login-hero {
+    padding-top: 2rem;
+    padding-bottom: 2rem;
+  }
+
+  .residential-login-panel {
+    padding-top: 1.75rem;
+    padding-bottom: 2.25rem;
+  }
+
+  .residential-login-card {
+    width: min(100%, 28rem);
+  }
+}
+
+@media (max-width: 575.98px) {
+  .residential-login-roles {
+    grid-template-columns: 1fr;
+  }
+
+  .residential-login-hero {
+    padding: 1.5rem 1.15rem;
+  }
+
+  .residential-login-panel {
+    padding: 1.25rem 1rem 1.75rem;
+  }
+
+  .residential-login-card {
+    padding: 1.25rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .residential-login-role,
+  .residential-login-submit {
+    transition: none;
+  }
+}
