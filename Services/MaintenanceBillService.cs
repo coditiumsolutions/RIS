@@ -163,12 +163,24 @@ public sealed class MaintenanceBillService
         if (created > 0)
             await _db.SaveChangesAsync(cancellationToken);
 
+        var serviceCharges = await ApplyServiceChargesAsync(
+            residents.Select(r => (r.Uid, r.CustomerId, r.ResidentNo)).ToList(),
+            month,
+            request.IssueDate,
+            request.DueDate,
+            request.LateChargePercent,
+            request.CreatedBy,
+            cancellationToken);
+        created += serviceCharges.Created;
+        totalBilled += serviceCharges.TotalBilled;
+
         return new BillGenerationResult(created, skipped, totalBilled);
     }
 
     /// <summary>
     /// For each selected resident, creates one payment bill per active due-bill template
     /// using Billing Setup (month, generation date, due date). Rows are stored in dbo.Bills.
+    /// Also creates a Service Charges row from unbilled complaint charges for that month.
     /// </summary>
     public async Task<DueBillGenerationResult> GenerateFromDueBillsAsync(
         DueBillGenerationRequest request,
@@ -215,6 +227,7 @@ public sealed class MaintenanceBillService
         var skippedExisting = 0;
         var skippedNoDueBills = 0;
         var totalBilled = 0m;
+        var chargeEligible = new List<(int Uid, string CustomerId, string? ResidentNo)>();
 
         foreach (var resident in residents)
         {
@@ -224,52 +237,188 @@ public sealed class MaintenanceBillService
                 continue;
             }
 
+            chargeEligible.Add((resident.Uid, resident.CustomerId, resident.ResidentNo));
+
             if (!dueByResident.TryGetValue(resident.Uid, out var templates) || templates.Count == 0)
             {
                 skippedNoDueBills++;
-                continue;
             }
-
-            foreach (var template in templates)
+            else
             {
-                if (existingKeys.Contains((resident.Uid, template.BillName)))
+                foreach (var template in templates)
                 {
-                    skippedExisting++;
-                    continue;
+                    if (existingKeys.Contains((resident.Uid, template.BillName)))
+                    {
+                        skippedExisting++;
+                        continue;
+                    }
+
+                    var reference = MaintenanceBillCalculator.ReferenceNo(resident.CustomerId, month, template.BillName);
+                    if (!usedRefs.Add(reference))
+                        reference = $"{reference}-{template.Uid}";
+
+                    var bill = new MaintenanceBill
+                    {
+                        ResidentId = resident.Uid,
+                        ResidentNo = string.IsNullOrWhiteSpace(resident.ResidentNo) ? resident.CustomerId : resident.ResidentNo,
+                        BillName = template.BillName,
+                        DueBillId = template.Uid,
+                        ReferenceNo = reference,
+                        IssueDate = request.IssueDate,
+                        DueDate = request.DueDate,
+                        Status = BillStatuses.Unpaid,
+                        CreatedAt = now,
+                        CreatedBy = request.CreatedBy
+                    };
+                    bill.ApplyBillingPeriod(month);
+
+                    arrearsLookup.TryGetValue((resident.Uid, template.BillName), out var arrears);
+                    MaintenanceBillCalculator.ApplyAmounts(bill, template.BillTotal, arrears, request.LateChargePercent);
+                    _db.MaintenanceBills.Add(bill);
+                    existingKeys.Add((resident.Uid, template.BillName));
+                    created++;
+                    totalBilled += bill.TotalWithinDue;
                 }
-
-                var reference = MaintenanceBillCalculator.ReferenceNo(resident.CustomerId, month, template.BillName);
-                if (!usedRefs.Add(reference))
-                    reference = $"{reference}-{template.Uid}";
-
-                var bill = new MaintenanceBill
-                {
-                    ResidentId = resident.Uid,
-                    ResidentNo = string.IsNullOrWhiteSpace(resident.ResidentNo) ? resident.CustomerId : resident.ResidentNo,
-                    BillName = template.BillName,
-                    DueBillId = template.Uid,
-                    ReferenceNo = reference,
-                    IssueDate = request.IssueDate,
-                    DueDate = request.DueDate,
-                    Status = BillStatuses.Unpaid,
-                    CreatedAt = now,
-                    CreatedBy = request.CreatedBy
-                };
-                bill.ApplyBillingPeriod(month);
-
-                arrearsLookup.TryGetValue((resident.Uid, template.BillName), out var arrears);
-                MaintenanceBillCalculator.ApplyAmounts(bill, template.BillTotal, arrears, request.LateChargePercent);
-                _db.MaintenanceBills.Add(bill);
-                existingKeys.Add((resident.Uid, template.BillName));
-                created++;
-                totalBilled += bill.TotalWithinDue;
             }
         }
 
         if (created > 0)
             await _db.SaveChangesAsync(cancellationToken);
 
+        var serviceCharges = await ApplyServiceChargesAsync(
+            chargeEligible,
+            month,
+            request.IssueDate,
+            request.DueDate,
+            request.LateChargePercent,
+            request.CreatedBy,
+            cancellationToken);
+        created += serviceCharges.Created;
+        totalBilled += serviceCharges.TotalBilled;
+
         return new DueBillGenerationResult(created, skippedExisting, skippedNoDueBills, residents.Count, totalBilled);
+    }
+
+    /// <summary>
+    /// Creates one Service Charges bill per resident for the billing month from unbilled
+    /// complaint charges, then links those complaints to the new bill.
+    /// </summary>
+    private async Task<(int Created, decimal TotalBilled)> ApplyServiceChargesAsync(
+        IReadOnlyList<(int Uid, string CustomerId, string? ResidentNo)> residents,
+        DateOnly month,
+        DateOnly issueDate,
+        DateOnly dueDate,
+        decimal lateChargePercent,
+        string? createdBy,
+        CancellationToken cancellationToken)
+    {
+        if (residents.Count == 0)
+            return (0, 0m);
+
+        var residentIds = residents.Select(r => r.Uid).ToList();
+        var year = month.Year;
+        var monthNumber = month.Month;
+
+        var pending = await _db.Complaints
+            .Where(c => residentIds.Contains(c.ResidentId)
+                && c.ServiceChargesBillId == null
+                && c.ChargeAmount != null
+                && c.ChargeAmount > 0
+                && c.ChargeBillingYear == year
+                && c.ChargeBillingMonth == monthNumber)
+            .Select(c => new { c.Uid, c.ResidentId, Amount = c.ChargeAmount!.Value })
+            .ToListAsync(cancellationToken);
+
+        if (pending.Count == 0)
+            return (0, 0m);
+
+        var sums = pending
+            .GroupBy(c => c.ResidentId)
+            .ToDictionary(g => g.Key, g => g.Sum(x => x.Amount));
+
+        var existingService = (await _db.MaintenanceBills
+                .Where(b => b.BillMonth == month
+                    && residentIds.Contains(b.ResidentId)
+                    && b.BillName == DueBillNames.ServiceCharges)
+                .Select(b => b.ResidentId)
+                .ToListAsync(cancellationToken))
+            .ToHashSet();
+
+        var usedRefs = (await _db.MaintenanceBills
+                .Select(b => b.ReferenceNo)
+                .ToListAsync(cancellationToken))
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        var arrearsRows = await _db.MaintenanceBills
+            .Where(b => residentIds.Contains(b.ResidentId)
+                && b.BillMonth < month
+                && b.Status == BillStatuses.Unpaid
+                && b.BillName == DueBillNames.ServiceCharges)
+            .GroupBy(b => b.ResidentId)
+            .Select(g => new { ResidentId = g.Key, Total = g.Sum(b => b.Amount) })
+            .ToListAsync(cancellationToken);
+        var arrearsLookup = arrearsRows.ToDictionary(x => x.ResidentId, x => x.Total);
+
+        var now = DateTime.UtcNow;
+        var created = 0;
+        var totalBilled = 0m;
+        var billByResident = new Dictionary<int, MaintenanceBill>();
+
+        foreach (var resident in residents)
+        {
+            if (!sums.TryGetValue(resident.Uid, out var amount) || amount <= 0)
+                continue;
+            if (existingService.Contains(resident.Uid))
+                continue;
+
+            var reference = MaintenanceBillCalculator.ReferenceNo(resident.CustomerId, month, DueBillNames.ServiceCharges);
+            if (!usedRefs.Add(reference))
+                reference = $"{reference}-{resident.Uid}";
+
+            var bill = new MaintenanceBill
+            {
+                ResidentId = resident.Uid,
+                ResidentNo = string.IsNullOrWhiteSpace(resident.ResidentNo) ? resident.CustomerId : resident.ResidentNo,
+                BillName = DueBillNames.ServiceCharges,
+                ReferenceNo = reference,
+                IssueDate = issueDate,
+                DueDate = dueDate,
+                Status = BillStatuses.Unpaid,
+                CreatedAt = now,
+                CreatedBy = createdBy
+            };
+            bill.ApplyBillingPeriod(month);
+            arrearsLookup.TryGetValue(resident.Uid, out var arrears);
+            MaintenanceBillCalculator.ApplyAmounts(bill, amount, arrears, lateChargePercent);
+            _db.MaintenanceBills.Add(bill);
+            billByResident[resident.Uid] = bill;
+            created++;
+            totalBilled += bill.TotalWithinDue;
+        }
+
+        if (created == 0)
+            return (0, 0m);
+
+        await _db.SaveChangesAsync(cancellationToken);
+
+        var complaintIdsByResident = pending
+            .GroupBy(c => c.ResidentId)
+            .ToDictionary(g => g.Key, g => g.Select(x => x.Uid).ToList());
+
+        foreach (var (residentId, bill) in billByResident)
+        {
+            if (!complaintIdsByResident.TryGetValue(residentId, out var complaintIds))
+                continue;
+
+            var complaints = await _db.Complaints
+                .Where(c => complaintIds.Contains(c.Uid) && c.ServiceChargesBillId == null)
+                .ToListAsync(cancellationToken);
+            foreach (var complaint in complaints)
+                complaint.ServiceChargesBillId = bill.Id;
+        }
+
+        await _db.SaveChangesAsync(cancellationToken);
+        return (created, totalBilled);
     }
 
     public async Task<OperatorBillingProfile> GetOrCreateOperatorProfileAsync(CancellationToken cancellationToken)
@@ -325,7 +474,7 @@ public sealed class MaintenanceBillService
         var month = MaintenanceBillCalculator.FirstOfMonth(billMonth);
         var ids = residentIds.Where(id => id > 0).Distinct().ToList();
         var today = _timeZone.Today;
-        var billOrder = DueBillNames.All
+        var billOrder = DueBillNames.PrintOrder
             .Select((name, index) => (name, index))
             .ToDictionary(x => x.name, x => x.index, StringComparer.OrdinalIgnoreCase);
 
@@ -403,14 +552,17 @@ public sealed class MaintenanceBillService
         var from = bill.BillMonth.AddMonths(-6);
         var previous = await _db.MaintenanceBills
             .AsNoTracking()
-            .Where(b => b.ResidentId == bill.ResidentId && b.BillMonth >= from && b.BillMonth < bill.BillMonth)
+            .Where(b => b.ResidentId == bill.ResidentId
+                && b.BillName == bill.BillName
+                && b.BillMonth >= from
+                && b.BillMonth < bill.BillMonth)
             .ToListAsync(cancellationToken);
 
         var history = new List<BillHistoryRow>();
         for (var i = 1; i <= 6; i++)
         {
             var m = bill.BillMonth.AddMonths(-i);
-            var row = previous.SingleOrDefault(b => b.BillMonth == m);
+            var row = previous.FirstOrDefault(b => b.BillMonth == m);
             history.Add(new BillHistoryRow(m, row?.Amount ?? 0m, row is { IsPaid: true } ? (row.PaidAmount ?? row.Amount) : 0m));
         }
 

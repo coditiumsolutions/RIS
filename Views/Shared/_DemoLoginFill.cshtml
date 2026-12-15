@@ -1,7 +1,7 @@
 @model string
 @inject Microsoft.Extensions.Configuration.IConfiguration Configuration
 @{
-    var enabled = Configuration.GetValue("DemoLogin:Enabled", true);
+    var enabled = !string.Equals(Configuration["DemoLogin:Enabled"], "false", StringComparison.OrdinalIgnoreCase);
     // Use a complete credential pair (username + password from the same source).
     string? username = null;
     string? password = null;

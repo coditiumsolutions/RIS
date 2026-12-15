@@ -10,14 +10,15 @@ using ResidentPortal.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Configure Data Protection to persist keys across app restarts
+// Persist Data Protection keys under the app folder so IIS app-pool identities
+// do not depend on C:\Data\RIS (that path often fails after republish → 500.30).
 var keysPath = builder.Configuration["DataProtection:KeysPath"];
-if (string.IsNullOrWhiteSpace(keysPath) && OperatingSystem.IsWindows())
+if (string.IsNullOrWhiteSpace(keysPath))
 {
-    keysPath = @"C:\Data\RIS\keys";
+    keysPath = Path.Combine(builder.Environment.ContentRootPath, "App_Data", "keys");
 }
 
-if (!string.IsNullOrWhiteSpace(keysPath))
+try
 {
     var keysDir = new DirectoryInfo(keysPath);
     if (!keysDir.Exists)
@@ -27,8 +28,9 @@ if (!string.IsNullOrWhiteSpace(keysPath))
         .SetApplicationName("RIS")
         .PersistKeysToFileSystem(keysDir);
 }
-else
+catch (Exception ex)
 {
+    Console.Error.WriteLine($"DataProtection key store unavailable at '{keysPath}': {ex.Message}. Using ephemeral keys.");
     builder.Services.AddDataProtection()
         .SetApplicationName("RIS");
 }
@@ -271,11 +273,16 @@ builder.Services.AddAntiforgery(options =>
     options.Cookie.Path = "/";
 });
 
-builder.Services.AddControllersWithViews(options =>
+var mvcBuilder = builder.Services.AddControllersWithViews(options =>
 {
     options.Filters.Add(new Microsoft.AspNetCore.Mvc.AutoValidateAntiforgeryTokenAttribute());
     options.Filters.Add<MustChangePasswordFilter>();
 });
+if (builder.Environment.IsDevelopment())
+{
+    // Views/CSS edits apply without a manual rebuild while developing.
+    mvcBuilder.AddRazorRuntimeCompilation();
+}
 
 // Configure HSTS: 1 year with includeSubDomains (QA-021)
 builder.Services.AddHsts(options =>

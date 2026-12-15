@@ -17,12 +17,18 @@ public class ComplaintsController : Controller
     private readonly ApplicationDbContext _db;
     private readonly ComplaintWorkflow _workflow;
     private readonly ComplaintQueryService _queries;
+    private readonly AppSettingsService _settings;
 
-    public ComplaintsController(ApplicationDbContext db, ComplaintWorkflow workflow, ComplaintQueryService queries)
+    public ComplaintsController(
+        ApplicationDbContext db,
+        ComplaintWorkflow workflow,
+        ComplaintQueryService queries,
+        AppSettingsService settings)
     {
         _db = db;
         _workflow = workflow;
         _queries = queries;
+        _settings = settings;
     }
 
     [HttpGet]
@@ -75,10 +81,24 @@ public class ComplaintsController : Controller
 
     [HttpGet]
     [AuthorizePermission(StaffPermissions.ComplaintsView)]
-    public async Task<IActionResult> Details(int id, CancellationToken cancellationToken)
+    public async Task<IActionResult> Details(int id, string? returnUrl, CancellationToken cancellationToken)
     {
         var entity = await _queries.GetDetailsEntityAsync(id, cancellationToken);
-        return entity is null ? NotFound() : View(ResidentPortal.Controllers.ComplaintsController.MapDetails(entity, false));
+        if (entity is null)
+            return NotFound();
+
+        var model = ResidentPortal.Controllers.ComplaintsController.MapDetails(entity, false);
+        model.ReturnUrl = NormalizeReturnUrl(returnUrl);
+        if (model.CanEditCharge && model.ChargeForm.ChargeBillingYear is null)
+        {
+            var profile = await _db.OperatorBillingProfiles.AsNoTracking()
+                .SingleOrDefaultAsync(p => p.Id == OperatorBillingProfile.SingletonId, cancellationToken);
+            var month = profile?.BillingMonth ?? new DateOnly(DateTime.UtcNow.Year, DateTime.UtcNow.Month, 1);
+            model.ChargeForm.ChargeBillingYear = month.Year;
+            model.ChargeForm.ChargeBillingMonth = month.Month;
+        }
+
+        return View(model);
     }
 
     [HttpGet]
@@ -167,12 +187,47 @@ public class ComplaintsController : Controller
             actor => _workflow.AddNoteAsync(model.ComplaintId, model.Note, actor, ct), ct);
     }
 
+    [HttpPost, ValidateAntiForgeryToken]
+    [AuthorizePermission(StaffPermissions.ComplaintsManage)]
+    public async Task<IActionResult> SetCharge(SetComplaintChargeViewModel model, CancellationToken ct)
+    {
+        var returnUrl = NormalizeReturnUrl(model.ReturnUrl);
+        if (!ModelState.IsValid)
+        {
+            TempData["Error"] = ModelState.Values.SelectMany(v => v.Errors)
+                .Select(e => e.ErrorMessage)
+                .FirstOrDefault(m => !string.IsNullOrWhiteSpace(m))
+                ?? "Invalid service charge.";
+            return RedirectToAction(nameof(Details), new { id = model.ComplaintId, returnUrl });
+        }
+
+        var actor = await BuildActorAsync(ct);
+        var (ok, error) = await _workflow.SetChargeAsync(
+            model.ComplaintId,
+            model.ChargeAmount,
+            model.ChargeBillingYear,
+            model.ChargeBillingMonth,
+            actor,
+            ct);
+        TempData[ok ? "Success" : "Error"] = ok ? "Service charge saved." : error;
+
+        if (ok && !string.IsNullOrWhiteSpace(returnUrl))
+            return Redirect(returnUrl);
+
+        return RedirectToAction(nameof(Details), new { id = model.ComplaintId, returnUrl });
+    }
+
+    private string? NormalizeReturnUrl(string? returnUrl) =>
+        !string.IsNullOrWhiteSpace(returnUrl) && Url.IsLocalUrl(returnUrl) ? returnUrl : null;
+
     private async Task PopulateCreateAsync(StaffCreateComplaintViewModel model, CancellationToken cancellationToken)
     {
         model.Categories = await _db.ComplaintCategories.AsNoTracking()
             .Where(c => c.IsActive)
             .OrderBy(c => c.SortOrder).ThenBy(c => c.Name)
             .ToListAsync(cancellationToken);
+
+        model.ProjectOptions = await _settings.GetListValuesByKeyAsync(AppSettingKeys.Projects, cancellationToken);
 
         model.Residents = await _db.Residents.AsNoTracking()
             .Where(r => r.IsActive)
@@ -187,12 +242,12 @@ public class ComplaintsController : Controller
             .ToListAsync(cancellationToken);
     }
 
-    private async Task<IActionResult> StaffAction(int id, Func<ComplaintActor, Task<(bool Ok, string? Error)>> action, CancellationToken ct)
+    private async Task<IActionResult> StaffAction(int id, Func<ComplaintActor, Task<(bool Ok, string? Error)>> action, CancellationToken ct, string? returnUrl = null)
     {
         var actor = await BuildActorAsync(ct);
         var (ok, error) = await action(actor);
         TempData[ok ? "Success" : "Error"] = ok ? "Complaint updated." : error;
-        return RedirectToAction(nameof(Details), new { id });
+        return RedirectToAction(nameof(Details), new { id, returnUrl = NormalizeReturnUrl(returnUrl) });
     }
 
     private async Task<ComplaintActor> BuildActorAsync(CancellationToken ct)

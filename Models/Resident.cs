@@ -28,6 +28,9 @@ public class Resident
 
     public string? Tower { get; set; }
 
+    /// <summary>Property zone from AppSettings ConfigKey = Zone (e.g. Plaza-1).</summary>
+    public string? PropertyZone { get; set; }
+
     public string? Floor { get; set; }
 
     public string? Block { get; set; }

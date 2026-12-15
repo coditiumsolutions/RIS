@@ -3,22 +3,21 @@
 @{
     ViewData["Title"] = "Portal Login";
     Layout = "_LoginLayout";
-    var demoEnabled = Configuration.GetValue("DemoLogin:Enabled", true);
+    var demoEnabled = !string.Equals(Configuration["DemoLogin:Enabled"], "false", StringComparison.OrdinalIgnoreCase);
     string? Cred(string role, string field) =>
         demoEnabled ? Configuration[$"DemoLogin:{role}:{field}"] : null;
 
     var adminUser = Cred("Admin", "Username");
     var adminPass = Cred("Admin", "Password");
-    var staffUser = Cred("Staff", "Username");
-    var staffPass = Cred("Staff", "Password");
-    var receptionUser = Cred("Receptionist", "Username");
-    var receptionPass = Cred("Receptionist", "Password");
     var residentUser = Cred("Resident", "Username");
     var residentPass = Cred("Resident", "Password");
 
     var selectedRole = (ViewData["SelectedRole"] as string)?.Trim();
     if (string.IsNullOrWhiteSpace(selectedRole))
         selectedRole = Context.Request.Query["role"].FirstOrDefault() ?? "Admin";
+    if (!string.Equals(selectedRole, "Admin", StringComparison.OrdinalIgnoreCase)
+        && !string.Equals(selectedRole, "Resident", StringComparison.OrdinalIgnoreCase))
+        selectedRole = "Admin";
 
     var staffAction = Url.Action("Index", "Account", new { area = "Staff" }) ?? "/Staff";
     var residentAction = Url.Action("Index", "Home", new { area = "" }) ?? "/";
@@ -38,9 +37,15 @@
                     <span>Choose who you are signing in as</span>
                 </div>
             </div>
-            <p class="login-portal-badge">One login for every portal</p>
             <h2>Select a portal</h2>
-            <p>Click Admin, Staff, Receptionist, or Residents. The sign-in form on the right updates for that portal.</p>
+            <p>Click Admin or Residents. The sign-in form on the right updates for that portal.</p>
+            <figure class="login-hero-visual">
+                <img src="~/images/login-residents-portal.jpg"
+                     asp-append-version="true"
+                     alt="Residents Portal — community living, visitors, bills, and secure access"
+                     width="640"
+                     height="480" />
+            </figure>
         </div>
 
         <div class="login-role-tiles" role="tablist" aria-label="Portal roles">
@@ -59,38 +64,6 @@
                     data-btn-class="btn-admin">
                 <i class="bi bi-person-gear" aria-hidden="true"></i>
                 <span>Admin</span>
-            </button>
-            <button type="button"
-                    class="login-hero-tile login-role-tile @(string.Equals(selectedRole, "Staff", StringComparison.OrdinalIgnoreCase) ? "is-active" : null)"
-                    role="tab"
-                    aria-selected="@(string.Equals(selectedRole, "Staff", StringComparison.OrdinalIgnoreCase) ? "true" : "false")"
-                    data-role="Staff"
-                    data-demo-username="@staffUser"
-                    data-demo-password="@staffPass"
-                    data-portal="staff"
-                    data-kicker="Staff Portal"
-                    data-title="Staff sign in"
-                    data-lead="Sign in with staff credentials."
-                    data-submit-label="Login as Staff"
-                    data-btn-class="btn-admin">
-                <i class="bi bi-people-fill" aria-hidden="true"></i>
-                <span>Staff</span>
-            </button>
-            <button type="button"
-                    class="login-hero-tile login-role-tile @(string.Equals(selectedRole, "Receptionist", StringComparison.OrdinalIgnoreCase) ? "is-active" : null)"
-                    role="tab"
-                    aria-selected="@(string.Equals(selectedRole, "Receptionist", StringComparison.OrdinalIgnoreCase) ? "true" : "false")"
-                    data-role="Receptionist"
-                    data-demo-username="@receptionUser"
-                    data-demo-password="@receptionPass"
-                    data-portal="staff"
-                    data-kicker="Reception Portal"
-                    data-title="Receptionist sign in"
-                    data-lead="Sign in with receptionist credentials."
-                    data-submit-label="Login as Receptionist"
-                    data-btn-class="btn-admin">
-                <i class="bi bi-display" aria-hidden="true"></i>
-                <span>Receptionist</span>
             </button>
             <button type="button"
                     class="login-hero-tile login-role-tile @(string.Equals(selectedRole, "Resident", StringComparison.OrdinalIgnoreCase) ? "is-active" : null)"

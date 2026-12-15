@@ -6,6 +6,21 @@ public static class BillStatuses
     public const string Paid = "Paid";
 }
 
+public static class PaymentMethods
+{
+    public const string Cash = "Cash";
+    public const string BankTransfer = "Bank Transfer";
+    public const string Cheque = "Cheque";
+    public const string Card = "Card";
+    public const string Online = "Online";
+    public const string Other = "Other";
+
+    public static readonly IReadOnlyList<string> All =
+    [
+        Cash, BankTransfer, Cheque, Card, Online, Other
+    ];
+}
+
 /// <summary>
 /// One payment bill row in dbo.Bills for a resident and bill type (Maintenance, Electricity, …).
 /// BillMonth is always the first day of the billing month; BillingYear / BillingMonthNumber mirror it.
@@ -56,6 +71,9 @@ public class MaintenanceBill
 
     /// <summary>Payment date when marked paid.</summary>
     public DateOnly? PaidAt { get; set; }
+
+    /// <summary>How the payment was received (Cash, Bank Transfer, …).</summary>
+    public string? PaymentMethod { get; set; }
 
     public string? PaidRemarks { get; set; }
 

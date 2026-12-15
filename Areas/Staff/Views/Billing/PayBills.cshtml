@@ -1,0 +1,151 @@
+@using System.Globalization
+@model PayBillsViewModel
+@{
+    ViewData["Title"] = "Pay Bills";
+    var inv = CultureInfo.InvariantCulture;
+    var today = TimeZone.Today;
+    string Money(decimal value) => value % 1 == 0 ? value.ToString("N0", inv) : value.ToString("N2", inv);
+}
+
+<div class="page-header page-header-compact">
+    <div>
+        <h1 class="page-heading">Pay Bills</h1>
+        <p class="page-subtitle">One Bill payment by resident and billing month — pays every bill line for that month.</p>
+        <p class="page-meta" aria-label="Pay bills totals">
+            <span>Residents <strong>@Model.RowCount</strong></span>
+            <span class="page-meta-sep" aria-hidden="true">·</span>
+            <span>Outstanding <strong class="text-danger">@Money(Model.TotalOutstanding)</strong></span>
+        </p>
+    </div>
+</div>
+
+@if (TempData["Success"] is string successMsg)
+{
+    <div class="alert alert-success" role="status">@successMsg</div>
+}
+@if (TempData["Error"] is string errorMsg)
+{
+    <div class="alert alert-danger" role="alert">@errorMsg</div>
+}
+
+<section class="card portal-card">
+    <div class="card-body">
+        <form method="get" asp-area="Staff" asp-controller="Billing" asp-action="PayBills" class="row g-3 mb-4">
+            <div class="col-md-2">
+                <label for="month" class="form-label">Month</label>
+                <select class="form-select" id="month" name="month">
+                    <option value="">All months</option>
+                    @foreach (var m in Model.Months)
+                    {
+                        var key = m.ToString("yyyy-MM", inv);
+                        <option value="@key" selected="@(string.Equals(Model.Month, key, StringComparison.Ordinal))">@m.ToString("MMM yyyy", inv)</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label for="status" class="form-label">Status</label>
+                <select class="form-select" id="status" name="status">
+                    @foreach (var s in new[] { "Unpaid", "Overdue", "Paid", "All" })
+                    {
+                        var selected = s == "All"
+                            ? string.IsNullOrWhiteSpace(Model.StatusFilter)
+                            : string.Equals(Model.StatusFilter, s, StringComparison.OrdinalIgnoreCase);
+                        <option value="@s" selected="@selected">@s</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label for="tower" class="form-label">Tower</label>
+                <select class="form-select" id="tower" name="tower">
+                    <option value="">All towers</option>
+                    @foreach (var t in Model.Towers)
+                    {
+                        <option value="@t" selected="@(string.Equals(Model.TowerFilter, t, StringComparison.Ordinal))">@t</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label for="q" class="form-label">Resident No / Name</label>
+                <input type="search" class="form-control portal-search-input" id="q" name="q" value="@Model.SearchQuery"
+                       placeholder="Resident No or name" enterkeyhint="search" />
+            </div>
+            <div class="col-md-2 d-flex align-items-end">
+                <button type="submit" class="btn btn-portal btn-admin w-100">Filter</button>
+            </div>
+        </form>
+
+        @if (Model.Rows.Any())
+        {
+            <div class="table-responsive">
+                <table class="table align-middle">
+                    <thead>
+                        <tr>
+                            <th scope="col">Month</th>
+                            <th scope="col">Resident</th>
+                            <th scope="col">Unit</th>
+                            <th scope="col" class="text-end">Bill lines</th>
+                            <th scope="col" class="text-end">Unpaid</th>
+                            <th scope="col" class="text-end">Payable</th>
+                            <th scope="col">Status</th>
+                            <th scope="col" class="text-end">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var row in Model.Rows)
+                        {
+                            var monthKey = row.BillMonth.ToString("yyyy-MM", inv);
+                            var payUrl = Url.Action("Pay", "Billing", new { area = "Staff", residentId = row.ResidentId, month = monthKey });
+                            var isPaid = row.UnpaidCount == 0;
+                            var isOverdue = !isPaid && row.EarliestDueDate is not null && row.EarliestDueDate < today;
+                            var badge = isPaid ? "text-bg-success" : isOverdue ? "text-bg-danger" : "text-bg-warning";
+                            var statusText = isPaid ? "Paid" : isOverdue ? "Overdue" : "Unpaid";
+                            <tr class="@(isPaid ? null : "table-row-link")"
+                                @(isPaid ? null : Html.Raw($"data-href=\"{payUrl}\" role=\"link\" tabindex=\"0\" title=\"Open One Bill payment\""))>
+                                <td>@row.BillMonth.ToString("MMM yyyy", inv)</td>
+                                <td>
+                                    @row.ResidentName
+                                    @if (!string.IsNullOrWhiteSpace(row.ResidentNo))
+                                    {
+                                        <br /><small class="text-secondary">@row.ResidentNo</small>
+                                    }
+                                </td>
+                                <td>
+                                    @(row.UnitNo ?? "-")
+                                    @if (!string.IsNullOrWhiteSpace(row.Tower))
+                                    {
+                                        <br /><small class="text-secondary">@TowerDisplay.Format(row.Tower)</small>
+                                    }
+                                </td>
+                                <td class="text-end">@row.BillCount</td>
+                                <td class="text-end">@row.UnpaidCount</td>
+                                <td class="text-end">@Money(row.TotalPayable)</td>
+                                <td><span class="badge @badge">@statusText</span></td>
+                                <td class="text-end">
+                                    @if (!isPaid && Model.CanCollect)
+                                    {
+                                        <a class="btn btn-sm btn-portal btn-admin" href="@payUrl"
+                                           onclick="event.stopPropagation()">
+                                            <i class="bi bi-cash-coin me-1" aria-hidden="true"></i> Pay
+                                        </a>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-secondary small">—</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            @if (Model.Truncated)
+            {
+                <p class="text-secondary small mb-0">Showing the first @Model.Rows.Count of @Model.RowCount residents. Narrow the filters to see the rest.</p>
+            }
+        }
+        else
+        {
+            <p class="text-secondary mb-0">No resident months match the current filters.</p>
+        }
+    </div>
+</section>

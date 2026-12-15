@@ -20,7 +20,6 @@
 <div class="page-header page-header-compact">
     <div>
         <h1 class="page-heading">Complaints</h1>
-        <p class="page-subtitle">Search, triage, and update resident complaints.</p>
     </div>
     <div class="d-flex gap-2 flex-wrap">
         @if (canManage)
@@ -97,16 +96,8 @@
                 </select>
             </div>
             <div class="col-md-2">
-                <label class="form-label" for="UnitFilter">Unit</label>
-                <input class="form-control complaint-filter-input" id="UnitFilter" name="UnitFilter" value="@Model.UnitFilter" />
-            </div>
-            <div class="col-md-2">
-                <label class="form-label" for="ResidentFilter">Resident</label>
-                <input class="form-control complaint-filter-input" id="ResidentFilter" name="ResidentFilter" value="@Model.ResidentFilter" />
-            </div>
-            <div class="col-md-2">
-                <label class="form-label" for="WorkerFilter">Worker</label>
-                <input class="form-control complaint-filter-input" id="WorkerFilter" name="WorkerFilter" value="@Model.WorkerFilter" />
+                <label class="form-label" for="ResidentNoFilter">Resident No</label>
+                <input class="form-control complaint-filter-input" id="ResidentNoFilter" name="ResidentNoFilter" value="@Model.ResidentNoFilter" placeholder="e.g. RES0001" />
             </div>
             <div class="col-md-2">
                 <label class="form-label" for="FromDate">From</label>
@@ -125,14 +116,6 @@
 
 <section class="card portal-card">
     <div class="card-body">
-        @if (canManage)
-        {
-            <div class="d-flex flex-wrap gap-2 align-items-center justify-content-between mb-3 pb-3 border-bottom">
-                <a class="btn btn-portal btn-admin" asp-area="@area" asp-controller="Complaints" asp-action="Create">
-                    <i class="bi bi-plus-lg me-1" aria-hidden="true"></i> Add Complaints
-                </a>
-            </div>
-        }
         @if (Model.Items.Any())
         {
             <div class="table-responsive">
@@ -144,6 +127,7 @@
                             <th>Category</th>
                             <th>Priority</th>
                             <th>Status</th>
+                            <th>Service charge</th>
                             <th>Worker</th>
                             <th>Created</th>
                             <th></th>
@@ -164,9 +148,17 @@
                                         <span class="badge text-bg-danger ms-1">Overdue</span>
                                     }
                                 </td>
+                                <td>@(item.ChargeAmount is > 0 ? item.ChargeAmount.Value.ToString("N2") : "—")</td>
                                 <td>@(item.WorkerName ?? "—")</td>
                                 <td>@TimeZone.FormatDateTime(item.CreatedAtUtc, "dd MMM yyyy")</td>
-                                <td><a class="btn btn-sm btn-outline-secondary" asp-area="@area" asp-controller="Complaints" asp-action="Details" asp-route-id="@item.Uid">Open</a></td>
+                                <td>
+                                    <a class="btn btn-sm btn-outline-secondary"
+                                       asp-area="@area"
+                                       asp-controller="Complaints"
+                                       asp-action="Details"
+                                       asp-route-id="@item.Uid"
+                                       asp-route-returnUrl="@(Context.Request.Path + Context.Request.QueryString)">Open</a>
+                                </td>
                             </tr>
                         }
                     </tbody>

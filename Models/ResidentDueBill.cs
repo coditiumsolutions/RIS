@@ -10,9 +10,18 @@ public static class DueBillNames
     public const string Water = "Water";
     public const string Grocery = "Grocery";
 
+    /// <summary>Generated from complaint charges — not a recurring due-bill template.</summary>
+    public const string ServiceCharges = "Service Charges";
+
     public static readonly IReadOnlyList<string> All =
     [
         Electricity, Maintenance, Gas, CableNet, Services, Water, Grocery
+    ];
+
+    /// <summary>Display order for composite / One Bill print lines.</summary>
+    public static readonly IReadOnlyList<string> PrintOrder =
+    [
+        Electricity, Maintenance, Gas, CableNet, Services, ServiceCharges, Water, Grocery
     ];
 }
 

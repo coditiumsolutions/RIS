@@ -91,6 +91,17 @@ public class ComplaintWorkflow
         if (category is null)
             return (false, "Please select a valid category.", null);
 
+        var allowedProjects = await _settings.GetListValuesByKeyAsync(AppSettingKeys.Projects, ct);
+        var selectedProjects = (model.SelectedProjects ?? [])
+            .Select(p => p.Trim())
+            .Where(p => !string.IsNullOrWhiteSpace(p))
+            .Where(p => allowedProjects.Contains(p, StringComparer.OrdinalIgnoreCase))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        var projectsValue = selectedProjects.Count == 0
+            ? null
+            : AppSettingsService.JoinListValues(selectedProjects);
+
         var now = DateTime.UtcNow;
         var slaHours = await GetSlaHoursAsync(model.Priority, ct);
         var complaint = new Complaint
@@ -100,6 +111,7 @@ public class ComplaintWorkflow
             Priority = model.Priority,
             Description = model.Description.Trim(),
             PreferredVisitTime = string.IsNullOrWhiteSpace(model.PreferredVisitTime) ? null : model.PreferredVisitTime.Trim(),
+            Projects = projectsValue,
             Status = ComplaintStatus.Initiated,
             SlaDueAtUtc = now.AddHours(slaHours),
             CreatedAtUtc = now,
@@ -218,6 +230,57 @@ public class ComplaintWorkflow
             return (false, "Complaint not found.");
 
         AddHistory(complaint, actor, complaint.Status, complaint.Status, note.Trim());
+        complaint.UpdatedAtUtc = DateTime.UtcNow;
+        await _db.SaveChangesAsync(ct);
+        return (true, null);
+    }
+
+    public async Task<(bool Ok, string? Error)> SetChargeAsync(
+        int complaintId,
+        decimal? chargeAmount,
+        int? billingYear,
+        int? billingMonth,
+        ComplaintActor actor,
+        CancellationToken ct)
+    {
+        var complaint = await LoadAsync(complaintId, ct);
+        if (complaint is null)
+            return (false, "Complaint not found.");
+
+        if (complaint.ServiceChargesBillId is not null)
+            return (false, "This charge is already included on a Service Charges bill and cannot be changed.");
+
+        var amount = chargeAmount.GetValueOrDefault();
+        if (amount < 0)
+            return (false, "Charge amount cannot be negative.");
+
+        if (amount == 0)
+        {
+            complaint.ChargeAmount = null;
+            complaint.ChargeBillingYear = null;
+            complaint.ChargeBillingMonth = null;
+            AddHistory(complaint, actor, complaint.Status, complaint.Status, "Service charge cleared.");
+        }
+        else
+        {
+            if (billingYear is null || billingMonth is null)
+                return (false, "Billing month and year are required when a charge is set.");
+            if (billingMonth is < 1 or > 12)
+                return (false, "Billing month must be between 1 and 12.");
+            if (billingYear is < 2000 or > 2100)
+                return (false, "Billing year is out of range.");
+
+            complaint.ChargeAmount = Math.Round(amount, 2, MidpointRounding.AwayFromZero);
+            complaint.ChargeBillingYear = billingYear;
+            complaint.ChargeBillingMonth = billingMonth;
+            AddHistory(
+                complaint,
+                actor,
+                complaint.Status,
+                complaint.Status,
+                $"Service charge set to {complaint.ChargeAmount:N2} for {billingYear}-{billingMonth:00}.");
+        }
+
         complaint.UpdatedAtUtc = DateTime.UtcNow;
         await _db.SaveChangesAsync(ct);
         return (true, null);

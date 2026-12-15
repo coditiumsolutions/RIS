@@ -39,11 +39,11 @@ public class CreateResidentViewModel
     [Display(Name = "Full Name")]
     public string ResidentName { get; set; } = string.Empty;
 
-    [Required(ErrorMessage = "Customer ID is required.")]
+    /// <summary>Optional on create UI — defaults to Resident No when blank.</summary>
     [StringLength(50, ErrorMessage = "Customer ID cannot exceed 50 characters.")]
-    [RegularExpression(@"^[A-Za-z0-9_-]+$", ErrorMessage = "Customer ID can only contain letters, numbers, hyphens, and underscores.")]
+    [RegularExpression(@"^([A-Za-z0-9_-]+)?$", ErrorMessage = "Customer ID can only contain letters, numbers, hyphens, and underscores.")]
     [Display(Name = "Customer ID")]
-    public string CustomerId { get; set; } = string.Empty;
+    public string? CustomerId { get; set; }
 
     [StringLength(50, ErrorMessage = "Resident No cannot exceed 50 characters.")]
     [RegularExpression(@"^[A-Za-z0-9_-]*$", ErrorMessage = "Resident No can only contain letters, numbers, hyphens, and underscores.")]
@@ -96,6 +96,10 @@ public class CreateResidentViewModel
     [Display(Name = "Tower")]
     public string? Tower { get; set; }
 
+    [StringLength(50, ErrorMessage = "Property Zone cannot exceed 50 characters.")]
+    [Display(Name = "Property Zone")]
+    public string? PropertyZone { get; set; }
+
     [StringLength(20, ErrorMessage = "Floor cannot exceed 20 characters.")]
     [Display(Name = "Floor")]
     public string? Floor { get; set; }
@@ -133,6 +137,9 @@ public class CreateResidentViewModel
 
     [Display(Name = "Status")]
     public string Status { get; set; } = "Active";
+
+    /// <summary>Options from AppSettings ConfigKey = Zone.</summary>
+    public IReadOnlyList<string> ZoneOptions { get; set; } = [];
 }
 
 public class EditResidentViewModel

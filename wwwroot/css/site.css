@@ -311,6 +311,21 @@ a:hover {
   gap: 0.75rem;
 }
 
+.login-hero-visual {
+  margin: 1.25rem 0 0;
+}
+
+.login-hero-visual img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 220px;
+  object-fit: cover;
+  border-radius: 0.9rem;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: 0 12px 28px rgba(8, 18, 36, 0.28);
+}
+
 .login-role-tiles {
   margin-top: 2rem;
   display: grid;
@@ -561,20 +576,24 @@ button.login-role-tile.is-active {
   min-width: 0;
 }
 
-.app-header-resident-no {
+.app-header-resident-identity {
   justify-self: center;
   text-align: center;
   color: #fff;
-  font-size: 0.92rem;
-  font-weight: 600;
-  letter-spacing: 0.02em;
+  font-size: clamp(0.95rem, 1.4vw, 1.12rem);
+  font-weight: 650;
+  letter-spacing: 0.01em;
   white-space: nowrap;
-  line-height: 1.2;
+  line-height: 1.25;
+  max-width: min(52vw, 28rem);
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.app-header-resident-no strong {
+.app-header-resident-identity .app-header-resident-no-part {
   font-weight: 750;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.02em;
+  color: #ffc900;
 }
 
 .app-header-primary-inner > .app-user-menu {
@@ -762,6 +781,46 @@ button.login-role-tile.is-active {
   display: none;
 }
 
+.sidebar-resident-identity {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.35rem;
+  margin: 0.2rem 0 0.85rem;
+  padding: 0.55rem 0.55rem 1.15rem;
+  border-bottom: 1px solid rgba(255, 220, 140, 0.38);
+}
+
+.sidebar-resident-name {
+  display: block;
+  width: 100%;
+  font-size: 1.2rem;
+  font-weight: 750;
+  color: #ffc900;
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sidebar-resident-no {
+  display: block;
+  width: 100%;
+  margin: 0 0 0.35rem;
+  font-size: 1.05rem;
+  font-weight: 650;
+  color: rgba(255, 255, 255, 0.9);
+  letter-spacing: 0.02em;
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.app-body.sidebar-collapsed .sidebar-resident-identity {
+  display: none;
+}
+
 .header-quick-nav {
   display: flex;
   flex-wrap: nowrap;
@@ -897,7 +956,7 @@ button.login-role-tile.is-active {
 }
 
 .portal-resident .app-sidebar {
-  background: #000;
+  background: #142b4a;
   border-right-color: rgba(255, 255, 255, 0.06);
   color: #e6f4f4;
 }
@@ -908,9 +967,9 @@ button.login-role-tile.is-active {
 }
 
 .portal-resident .app-header-primary {
-  background: #000;
+  background: #142b4a;
   color: #fff;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.28);
+  box-shadow: 0 2px 10px rgba(20, 43, 74, 0.35);
 }
 
 .portal-reception .app-header-primary::after {
@@ -954,8 +1013,9 @@ button.login-role-tile.is-active {
   font-size: 0.88rem;
 }
 
-.portal-resident .app-sidebar-nav > a:first-child {
-  margin-top: 0.35rem;
+.portal-resident .app-sidebar-nav > a.dashboard-first,
+.portal-resident .app-sidebar-nav > a:nth-of-type(1) {
+  margin-top: 0.15rem;
 }
 
 .portal-reception .app-sidebar-nav > a:first-child {
@@ -964,14 +1024,24 @@ button.login-role-tile.is-active {
 
 .portal-resident .app-sidebar-nav > a,
 .portal-resident .app-sidebar-nav > .nav-group,
-.portal-resident .app-sidebar-nav > form,
+.portal-resident .app-sidebar-nav > form {
+  border-bottom: 1px solid rgba(255, 220, 140, 0.38);
+}
+
+.portal-resident .app-sidebar-nav .nav-group-items > a {
+  border-bottom: 1px solid rgba(255, 220, 140, 0.28);
+}
+
 .portal-reception .app-sidebar-nav > a,
 .portal-reception .app-sidebar-nav > .nav-group,
 .portal-reception .app-sidebar-nav > form {
   border-bottom: 1px solid rgba(255, 255, 255, 0.12);
 }
 
-.portal-resident .app-sidebar-nav > :last-child,
+.portal-resident .app-sidebar-nav > :last-child {
+  border-bottom: 1px solid rgba(255, 220, 140, 0.38);
+}
+
 .portal-reception .app-sidebar-nav > :last-child {
   border-bottom: 0;
 }
@@ -1011,13 +1081,15 @@ button.login-role-tile.is-active {
 
 .portal-admin .app-sidebar-nav {
   gap: 0;
+  font-size: 0.84rem;
 }
 
 .portal-admin .app-sidebar-nav a,
 .portal-admin .app-sidebar-nav button.nav-link-btn {
   color: #e6f4f4;
   border-radius: 0;
-  border-bottom: 1px solid #ffc900;
+  border-bottom: 1px solid rgba(255, 220, 140, 0.38);
+  font-size: 0.84rem;
 }
 
 .portal-admin .app-sidebar-nav .nav-group {
@@ -1025,7 +1097,19 @@ button.login-role-tile.is-active {
 }
 
 .portal-admin .app-sidebar-nav .nav-group-items > a {
-  border-bottom: 1px solid #ffc900;
+  border-bottom: 1px solid rgba(255, 220, 140, 0.28);
+  color: #9ec9c9;
+  font-size: 0.8rem;
+}
+
+.portal-admin .app-sidebar-nav .nav-group-items > a:hover,
+.portal-admin .app-sidebar-nav .nav-group-items > a.active {
+  color: #dff6f6;
+}
+
+.portal-admin .app-sidebar-nav .nav-group-items > a i {
+  color: rgba(255, 201, 0, 0.72);
+  font-size: 0.85rem;
 }
 
 .portal-reception .app-sidebar-nav a,
@@ -1194,18 +1278,29 @@ button.login-role-tile.is-active {
   padding: 0.15rem 0 0.35rem 0.55rem;
 }
 
-.portal-resident .nav-group-items > a {
+.portal-resident .app-sidebar-nav .nav-group-items > a {
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-  font-size: 0.92rem;
+  font-size: 0.88rem;
   padding-left: 0.85rem;
+  color: #9eb6d9;
 }
 
-.portal-resident .nav-group-items > a:last-child {
+.portal-resident .app-sidebar-nav .nav-group-items > a:hover,
+.portal-resident .app-sidebar-nav .nav-group-items > a.active {
+  color: #e8eef7;
+}
+
+.portal-resident .app-sidebar-nav .nav-group-items > a i {
+  color: rgba(255, 201, 0, 0.72);
+  font-size: 0.95rem;
+}
+
+.portal-resident .app-sidebar-nav .nav-group-items > a:last-child {
   border-bottom: 0;
 }
 
 .portal-admin .nav-group-items > a {
-  font-size: 0.92rem;
+  font-size: 0.8rem;
   padding-left: 0.95rem;
 }
 
@@ -1302,8 +1397,13 @@ button.login-role-tile.is-active {
   margin-bottom: 0.75rem;
 }
 
+.page-header-compact .page-heading {
+  font-size: clamp(1.15rem, 1.6vw, 1.35rem);
+}
+
 .page-header-compact .page-subtitle {
   margin-top: 0.15rem;
+  font-size: 0.9rem;
 }
 
 .billing-tabs {
@@ -1604,6 +1704,20 @@ button.login-role-tile.is-active {
   border: 0;
 }
 
+.portal-admin .generate-bills-grid,
+.portal-admin .generate-bills-grid .table,
+.portal-admin .generate-bills-grid .table > :not(caption) > * > * {
+  background-color: #fff !important;
+  --bs-table-bg: #fff;
+  --bs-table-bg-type: #fff;
+  --bs-table-striped-bg: #fff;
+}
+
+.portal-admin .generate-bills-grid tr.generate-bills-row-disabled > * {
+  background-color: #fff !important;
+  color: var(--rp-muted);
+}
+
 .portal-admin tr.table-secondary > *,
 .portal-reception tr.table-secondary > * {
   --bs-table-bg-type: #f3f3f3;
@@ -1628,6 +1742,24 @@ button.login-role-tile.is-active {
   .portal-reception tr.table-secondary > .table-actions {
     background: #f3f3f3;
   }
+}
+
+.services-bills-table {
+  font-size: 0.84rem;
+}
+
+.services-bills-table th,
+.services-bills-table td {
+  padding-top: 0.45rem;
+  padding-bottom: 0.45rem;
+}
+
+.services-bills-table .badge {
+  font-size: 0.72rem;
+}
+
+.services-bills-table .table-action-btn {
+  font-size: 0.78rem;
 }
 
 .alert {
@@ -1791,6 +1923,10 @@ button.login-role-tile.is-active {
     min-height: 8.75rem;
   }
 
+  .project-card-media {
+    min-height: 0;
+  }
+
   .project-card-title {
     white-space: normal;
     display: -webkit-box;
@@ -1856,6 +1992,82 @@ button.login-role-tile.is-active {
 
 .project-card:focus-visible {
   box-shadow: 0 6px 18px rgba(20, 43, 74, 0.1), 0 0 0 0.2rem rgba(36, 87, 167, 0.22);
+}
+
+.project-card-media {
+  height: auto;
+  min-height: 0;
+  padding: 0;
+  gap: 0;
+  justify-content: flex-start;
+  background: #fff;
+}
+
+.project-card-media-frame {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  background: #f3f5f8;
+}
+
+.project-card-media-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.25s ease;
+}
+
+.project-card-media:hover .project-card-media-img,
+.project-card-media:focus .project-card-media-img {
+  transform: scale(1.04);
+}
+
+.project-card-media .project-card-copy {
+  padding: 0.95rem 1.05rem 1.1rem;
+  background: #fff;
+}
+
+.project-card-media .project-card-title,
+.project-card-media .project-card-subtitle {
+  white-space: normal;
+}
+
+.portal-resident .project-card-media,
+.portal-resident .project-card-media.card-tone-1,
+.portal-resident .project-card-media.card-tone-2,
+.portal-resident .project-card-media.card-tone-3,
+.portal-resident .project-card-media.card-tone-4,
+.portal-resident .project-card-media.card-tone-5,
+.portal-resident .project-card-media.card-tone-6,
+.portal-resident .project-card-media.card-tone-7,
+.portal-resident .project-card-media.card-tone-8 {
+  background: #fff;
+  color: inherit;
+}
+
+.portal-resident .project-card-media .project-card-title,
+.portal-resident .project-card-media.card-tone-1 .project-card-title,
+.portal-resident .project-card-media.card-tone-2 .project-card-title,
+.portal-resident .project-card-media.card-tone-3 .project-card-title,
+.portal-resident .project-card-media.card-tone-4 .project-card-title,
+.portal-resident .project-card-media.card-tone-5 .project-card-title,
+.portal-resident .project-card-media.card-tone-6 .project-card-title,
+.portal-resident .project-card-media.card-tone-7 .project-card-title,
+.portal-resident .project-card-media.card-tone-8 .project-card-title {
+  color: var(--rp-primary);
+}
+
+.portal-resident .project-card-media .project-card-subtitle,
+.portal-resident .project-card-media.card-tone-1 .project-card-subtitle,
+.portal-resident .project-card-media.card-tone-2 .project-card-subtitle,
+.portal-resident .project-card-media.card-tone-3 .project-card-subtitle,
+.portal-resident .project-card-media.card-tone-4 .project-card-subtitle,
+.portal-resident .project-card-media.card-tone-5 .project-card-subtitle,
+.portal-resident .project-card-media.card-tone-6 .project-card-subtitle,
+.portal-resident .project-card-media.card-tone-7 .project-card-subtitle,
+.portal-resident .project-card-media.card-tone-8 .project-card-subtitle {
+  color: var(--rp-muted);
 }
 
 .project-card-primary {
@@ -2370,6 +2582,15 @@ button.login-role-tile.is-active {
     border-radius: 0.7rem;
   }
 
+  .project-card-media {
+    min-height: 0;
+    padding: 0;
+  }
+
+  .project-card-media .project-card-copy {
+    padding: 0.85rem 0.95rem 1rem;
+  }
+
   .project-card-icon {
     width: 3rem;
     height: 3rem;
@@ -2863,6 +3084,126 @@ tr.table-row-link:focus-visible {
 
 .resident-edit-tabs .nav-link {
   font-weight: 600;
+}
+
+.resident-create-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.resident-create-table th,
+.resident-create-table td {
+  padding: 0.28rem 0.5rem;
+  vertical-align: middle;
+  border-bottom: 1px solid #000;
+}
+
+.resident-create-table th {
+  width: 14%;
+  color: #000;
+  font-weight: 400;
+  font-size: 0.9rem;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.resident-create-table th label {
+  margin: 0;
+  color: #000;
+  font-weight: 400;
+  font-size: 0.9rem;
+}
+
+.resident-create-table td {
+  width: 36%;
+}
+
+.resident-create-table .form-control,
+.resident-create-table .form-select {
+  width: 75%;
+  max-width: 75%;
+  min-height: 1.9rem;
+  padding: 0.2rem 0.45rem;
+  font-size: 0.88rem;
+  line-height: 1.25;
+  color: #003366;
+  font-weight: 600;
+  border-color: #9bb4d0;
+  background: #f7fbff;
+}
+
+.resident-create-table .resident-create-dropdown,
+.resident-create-table select.form-select {
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  padding-right: 1.75rem;
+  background-image:
+    linear-gradient(45deg, transparent 50%, #003366 50%),
+    linear-gradient(135deg, #003366 50%, transparent 50%),
+    linear-gradient(to right, #f7fbff, #f7fbff);
+  background-position:
+    calc(100% - 14px) calc(50% - 2px),
+    calc(100% - 9px) calc(50% - 2px),
+    0 0;
+  background-size: 5px 5px, 5px 5px, 100% 100%;
+  background-repeat: no-repeat;
+  cursor: pointer;
+}
+
+.resident-create-table .text-danger {
+  display: block;
+  margin-top: 0.1rem;
+  line-height: 1.2;
+  font-size: 0.75rem;
+}
+
+.resident-create-table .form-control::placeholder {
+  color: #6f8fb3;
+  font-weight: 500;
+}
+
+.resident-create-table .form-control:focus,
+.resident-create-table .form-select:focus {
+  color: #003366;
+  border-color: #2457a7;
+  box-shadow: 0 0 0 0.2rem rgba(36, 87, 167, 0.18);
+}
+
+.resident-create-tenant {
+  margin-top: 0.35rem;
+}
+
+@media (max-width: 991.98px) {
+  .resident-create-table,
+  .resident-create-table tbody,
+  .resident-create-table tr,
+  .resident-create-table th,
+  .resident-create-table td {
+    display: block;
+    width: 100%;
+  }
+
+  .resident-create-table th {
+    padding-bottom: 0.2rem;
+    border-bottom: 0;
+  }
+
+  .resident-create-table td {
+    padding-top: 0.2rem;
+  }
+
+  .resident-create-table tr {
+    border-bottom: 1px solid #000;
+    padding: 0.35rem 0;
+  }
+
+  .resident-create-table .form-control,
+  .resident-create-table .form-select {
+    width: 100%;
+    max-width: 100%;
+  }
 }
 
 .resident-form-grid {

@@ -53,20 +53,12 @@ public class ComplaintQueryService
             query = query.Where(c => c.Priority == filter.PriorityFilter);
         if (filter.CategoryFilter is > 0)
             query = query.Where(c => c.CategoryId == filter.CategoryFilter);
-        if (!string.IsNullOrWhiteSpace(filter.UnitFilter))
+        if (!string.IsNullOrWhiteSpace(filter.ResidentNoFilter))
         {
-            var unit = filter.UnitFilter.Trim().ToLower();
-            query = query.Where(c => c.Resident.UnitNo != null && c.Resident.UnitNo.ToLower().Contains(unit));
-        }
-        if (!string.IsNullOrWhiteSpace(filter.ResidentFilter))
-        {
-            var name = filter.ResidentFilter.Trim().ToLower();
-            query = query.Where(c => c.Resident.ResidentName.ToLower().Contains(name));
-        }
-        if (!string.IsNullOrWhiteSpace(filter.WorkerFilter))
-        {
-            var worker = filter.WorkerFilter.Trim().ToLower();
-            query = query.Where(c => c.WorkerName != null && c.WorkerName.ToLower().Contains(worker));
+            var residentNo = filter.ResidentNoFilter.Trim().ToLower();
+            query = query.Where(c =>
+                (c.Resident.ResidentNo != null && c.Resident.ResidentNo.ToLower().Contains(residentNo))
+                || c.Resident.CustomerId.ToLower().Contains(residentNo));
         }
         if (filter.FromDate is not null)
         {
@@ -92,6 +84,7 @@ public class ComplaintQueryService
                 ResidentName = c.Resident.ResidentName,
                 ResidentUnit = c.Resident.UnitNo,
                 WorkerName = c.WorkerName,
+                ChargeAmount = c.ChargeAmount,
                 CreatedAtUtc = c.CreatedAtUtc,
                 SlaDueAtUtc = c.SlaDueAtUtc,
                 IsOverdue = c.SlaDueAtUtc != null && c.SlaDueAtUtc < now

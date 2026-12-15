@@ -36,7 +36,7 @@ public class HomeController : Controller
         if (HttpMethods.IsHead(Request.Method))
             return Ok();
 
-        // "/" shows Resident Portal login for anonymous users; signed-in residents keep the home grid.
+        // "/" shows unified Admin/Residents login for anonymous users; signed-in residents keep the home grid.
         if (await ResidentIsSignedInAsync())
         {
             ViewData["Title"] = "Home";
@@ -44,8 +44,9 @@ public class HomeController : Controller
         }
 
         ViewData["ReturnUrl"] = returnUrl;
-        ViewData["Title"] = "Residents Portal Login";
-        return View("ResidentLogin", new LoginViewModel());
+        ViewData["Title"] = "Portal Login";
+        ViewData["SelectedRole"] = Request.Query["role"].FirstOrDefault() ?? "Resident";
+        return View("Login", new LoginViewModel());
     }
 
     [AllowAnonymous]
@@ -62,10 +63,9 @@ public class HomeController : Controller
 
         ViewData["ReturnUrl"] = returnUrl;
         ViewData["SelectedRole"] = "Resident";
-        ViewData["Title"] = fromUnified ? "Portal Login" : "Residents Portal Login";
+        ViewData["Title"] = "Portal Login";
 
-        IActionResult FailView() =>
-            fromUnified ? View("Login", model) : View("ResidentLogin", model);
+        IActionResult FailView() => View("Login", model);
 
         if (!ModelState.IsValid)
             return FailView();

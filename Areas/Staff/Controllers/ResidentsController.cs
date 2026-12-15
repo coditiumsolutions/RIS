@@ -21,6 +21,7 @@ public class ResidentsController : Controller
     private readonly ResidentLookupService _lookup;
     private readonly BusinessTimeZone _timeZone;
     private readonly MaintenanceBillService _bills;
+    private readonly AppSettingsService _settings;
 
     public ResidentsController(
         ApplicationDbContext db,
@@ -28,7 +29,8 @@ public class ResidentsController : Controller
         AuditLogger audit,
         ResidentLookupService lookup,
         BusinessTimeZone timeZone,
-        MaintenanceBillService bills)
+        MaintenanceBillService bills,
+        AppSettingsService settings)
     {
         _db = db;
         _passwords = passwords;
@@ -36,6 +38,7 @@ public class ResidentsController : Controller
         _lookup = lookup;
         _timeZone = timeZone;
         _bills = bills;
+        _settings = settings;
     }
 
     /// <summary>
@@ -218,9 +221,11 @@ public class ResidentsController : Controller
 
     [HttpGet]
     [AuthorizePermission(StaffPermissions.ResidentsManage)]
-    public IActionResult Create()
+    public async Task<IActionResult> Create(CancellationToken cancellationToken)
     {
-        return View(new CreateResidentViewModel());
+        var model = new CreateResidentViewModel();
+        await PopulateCreateOptionsAsync(model, cancellationToken);
+        return View(model);
     }
 
     [HttpPost]
@@ -228,6 +233,15 @@ public class ResidentsController : Controller
     [AuthorizePermission(StaffPermissions.ResidentsManage)]
     public async Task<IActionResult> Create(CreateResidentViewModel model, CancellationToken cancellationToken)
     {
+        await PopulateCreateOptionsAsync(model, cancellationToken);
+
+        if (!string.IsNullOrWhiteSpace(model.PropertyZone)
+            && model.ZoneOptions.Count > 0
+            && !model.ZoneOptions.Contains(model.PropertyZone.Trim(), StringComparer.OrdinalIgnoreCase))
+        {
+            ModelState.AddModelError(nameof(model.PropertyZone), "Select a Property Zone from the configuration list.");
+        }
+
         if (!ModelState.IsValid)
             return View(model);
 
@@ -236,15 +250,6 @@ public class ResidentsController : Controller
         if (existingUser)
         {
             ModelState.AddModelError(nameof(model.Username), "This username is already taken.");
-            return View(model);
-        }
-
-        var customerId = model.CustomerId.Trim();
-        var customerTaken = await _db.Residents.AnyAsync(
-            r => r.CustomerId.ToLower() == customerId.ToLower(), cancellationToken);
-        if (customerTaken)
-        {
-            ModelState.AddModelError(nameof(model.CustomerId), "This Customer ID is already assigned to another resident.");
             return View(model);
         }
 
@@ -257,6 +262,23 @@ public class ResidentsController : Controller
         {
             ModelState.AddModelError(nameof(model.ResidentNo), "This Resident No is already assigned to another resident.");
             return View(model);
+        }
+
+        // Customer ID is no longer on the create form — default it to Resident No.
+        var customerId = string.IsNullOrWhiteSpace(model.CustomerId) ? residentNo : model.CustomerId.Trim();
+        var customerTaken = await _db.Residents.AnyAsync(
+            r => r.CustomerId.ToLower() == customerId.ToLower(), cancellationToken);
+        if (customerTaken)
+        {
+            ModelState.AddModelError(nameof(model.ResidentNo), "This Resident No / Customer ID is already assigned to another resident.");
+            return View(model);
+        }
+
+        var zone = string.IsNullOrWhiteSpace(model.PropertyZone) ? null : model.PropertyZone.Trim();
+        if (zone is not null && model.ZoneOptions.Count > 0)
+        {
+            zone = model.ZoneOptions.First(z =>
+                string.Equals(z, zone, StringComparison.OrdinalIgnoreCase));
         }
 
         var userId = User.GetUserId();
@@ -273,6 +295,7 @@ public class ResidentsController : Controller
             UnitNo = model.UnitNo?.Trim(),
             Street = model.Street?.Trim(),
             Tower = model.Tower?.Trim(),
+            PropertyZone = zone,
             Floor = model.Floor?.Trim(),
             Block = model.Block?.Trim(),
             Occupancy = model.Occupancy,
@@ -292,6 +315,11 @@ public class ResidentsController : Controller
 
         TempData["Success"] = $"Resident {resident.ResidentName} has been created. They must change their password on first login. You can add family members below.";
         return RedirectToAction(nameof(Edit), new { id = resident.Uid });
+    }
+
+    private async Task PopulateCreateOptionsAsync(CreateResidentViewModel model, CancellationToken cancellationToken)
+    {
+        model.ZoneOptions = await _settings.GetListValuesByKeyAsync(AppSettingKeys.Zone, cancellationToken);
     }
 
     [HttpGet]

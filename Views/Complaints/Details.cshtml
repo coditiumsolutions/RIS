@@ -63,6 +63,21 @@
                         <dt>Decline reason</dt>
                         <dd class="text-danger">@Model.DeclineReason</dd>
                     }
+                    <dt>Service charge</dt>
+                    <dd>
+                        @if (Model.ChargeAmount is > 0)
+                        {
+                            @Model.ChargeAmount.Value.ToString("N2")
+                            @if (Model.ChargeBillingYear is not null && Model.ChargeBillingMonth is not null)
+                            {
+                                <span class="text-muted"> · billed for @Model.ChargeBillingYear-@Model.ChargeBillingMonth.Value.ToString("00")</span>
+                            }
+                        }
+                        else
+                        {
+                            <span class="text-muted">None</span>
+                        }
+                    </dd>
                 </dl>
 
                 @if (Model.CanCancel)

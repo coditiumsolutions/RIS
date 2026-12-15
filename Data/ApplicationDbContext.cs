@@ -64,6 +64,7 @@ public class ApplicationDbContext : DbContext
             entity.Property(e => e.UnitNo).HasMaxLength(50);
             entity.Property(e => e.Street).HasMaxLength(150);
             entity.Property(e => e.Tower).HasMaxLength(50);
+            entity.Property(e => e.PropertyZone).HasMaxLength(50);
             entity.Property(e => e.Floor).HasColumnName("Floor").HasMaxLength(20);
             entity.Property(e => e.Block).HasMaxLength(50);
             entity.Property(e => e.Occupancy).HasMaxLength(20).IsRequired().HasDefaultValue("Residing");
@@ -146,6 +147,7 @@ public class ApplicationDbContext : DbContext
             entity.Property(e => e.Status).HasMaxLength(20).IsRequired().HasDefaultValue(BillStatuses.Unpaid);
             entity.Property(e => e.PaidAmount).HasColumnType("decimal(12,2)");
             entity.Property(e => e.PaidAt).HasColumnType("date");
+            entity.Property(e => e.PaymentMethod).HasMaxLength(40);
             entity.Property(e => e.PaidRemarks).HasMaxLength(300);
             entity.Property(e => e.CreatedAt).HasColumnType("datetime2").HasDefaultValueSql("SYSUTCDATETIME()");
             entity.Property(e => e.CreatedBy).HasMaxLength(150);
@@ -291,6 +293,7 @@ public class ApplicationDbContext : DbContext
             entity.Property(e => e.Priority).HasMaxLength(20).IsRequired();
             entity.Property(e => e.Description).HasMaxLength(2000).IsRequired();
             entity.Property(e => e.PreferredVisitTime).HasMaxLength(200);
+            entity.Property(e => e.Projects).HasMaxLength(1000);
             entity.Property(e => e.Status).HasColumnName("Status").HasMaxLength(30).HasDefaultValue(ComplaintStatus.Initiated);
             entity.Property(e => e.DeclineReason).HasMaxLength(500);
             entity.Property(e => e.WorkerName).HasMaxLength(150);
@@ -301,10 +304,16 @@ public class ApplicationDbContext : DbContext
             entity.Property(e => e.SlaDueAtUtc).HasColumnType("datetime2");
             entity.Property(e => e.CreatedAtUtc).HasColumnType("datetime2").HasDefaultValueSql("SYSUTCDATETIME()");
             entity.Property(e => e.UpdatedAtUtc).HasColumnType("datetime2").HasDefaultValueSql("SYSUTCDATETIME()");
+            entity.Property(e => e.ChargeAmount).HasColumnType("decimal(12,2)");
             entity.HasOne(e => e.Category).WithMany(c => c.Complaints).HasForeignKey(e => e.CategoryId);
+            entity.HasOne<MaintenanceBill>().WithMany().HasForeignKey(e => e.ServiceChargesBillId)
+                .OnDelete(DeleteBehavior.SetNull);
             entity.HasIndex(e => e.ResidentId);
             entity.HasIndex(e => e.Status);
             entity.HasIndex(e => e.CreatedAtUtc);
+            entity.HasIndex(e => new { e.ResidentId, e.ChargeBillingYear, e.ChargeBillingMonth })
+                .HasDatabaseName("IX_Complaints_ServiceChargesPending")
+                .HasFilter("[ChargeAmount] IS NOT NULL AND [ChargeAmount] > 0 AND [ServiceChargesBillId] IS NULL");
         });
 
         modelBuilder.Entity<ComplaintHistory>(entity =>

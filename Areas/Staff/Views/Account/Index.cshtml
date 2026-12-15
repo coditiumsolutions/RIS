@@ -3,7 +3,7 @@
 @{
     ViewData["Title"] = "Staff Portal Login";
     Layout = "_StaffLoginLayout";
-    var demoEnabled = Configuration.GetValue("DemoLogin:Enabled", true);
+    var demoEnabled = !string.Equals(Configuration["DemoLogin:Enabled"], "false", StringComparison.OrdinalIgnoreCase);
     var adminUser = demoEnabled ? Configuration["DemoLogin:Admin:Username"] : null;
     var adminPass = demoEnabled ? Configuration["DemoLogin:Admin:Password"] : null;
     var staffUser = demoEnabled ? Configuration["DemoLogin:Staff:Username"] : null;

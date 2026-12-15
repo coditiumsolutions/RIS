@@ -18,6 +18,10 @@ public class Complaint
     public string Priority { get; set; } = ComplaintPriority.Normal;
     public string Description { get; set; } = string.Empty;
     public string? PreferredVisitTime { get; set; }
+
+    /// <summary>Comma-separated selected project names from AppSettings ConfigKey Projects.</summary>
+    public string? Projects { get; set; }
+
     public string Status { get; set; } = ComplaintStatus.Initiated;
     public string? DeclineReason { get; set; }
     public string? WorkerName { get; set; }
@@ -28,6 +32,17 @@ public class Complaint
     public DateTime? SlaDueAtUtc { get; set; }
     public DateTime CreatedAtUtc { get; set; }
     public DateTime UpdatedAtUtc { get; set; }
+
+    /// <summary>Optional service charge; null or 0 means no charge.</summary>
+    public decimal? ChargeAmount { get; set; }
+
+    public int? ChargeBillingYear { get; set; }
+
+    /// <summary>Calendar month 1–12 for the charge billing period.</summary>
+    public int? ChargeBillingMonth { get; set; }
+
+    /// <summary>Set when the charge is included on a Service Charges bill.</summary>
+    public int? ServiceChargesBillId { get; set; }
 
     public Resident Resident { get; set; } = null!;
     public ComplaintCategory Category { get; set; } = null!;

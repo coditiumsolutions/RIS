@@ -2,7 +2,7 @@
 @model GenerateResidentBillsViewModel
 @{
     ViewData["Title"] = "Generate Bills";
-    var selected = new HashSet<int>(Model.SelectedResidentIds ?? []);
+    var selected = new HashSet<int>(Model.SelectedResidentIds ?? Enumerable.Empty<int>());
     var inv = CultureInfo.InvariantCulture;
     var periodLabel = MaintenanceBillCalculator.TryParseMonth(Model.BillingMonth, out var billingPeriod)
         ? billingPeriod.ToString("MMMM yyyy", inv)
@@ -85,7 +85,7 @@ else if (TempData["Success"] is string successMsg)
 
             @if (Model.Residents.Any())
             {
-                <div class="table-responsive">
+                <div class="table-responsive generate-bills-grid">
                     <table class="table align-middle mb-0">
                         <thead>
                             <tr>
@@ -107,7 +107,7 @@ else if (TempData["Success"] is string successMsg)
                             @foreach (var row in Model.Residents)
                             {
                                 var isChecked = row.CanGenerate && (selected.Count == 0 || selected.Contains(row.ResidentId));
-                                <tr class="@(!row.CanGenerate ? "table-secondary" : null)">
+                                <tr class="@(!row.CanGenerate ? "generate-bills-row-disabled" : null)">
                                     <td>
                                         @if (row.CanGenerate)
                                         {

@@ -486,10 +486,13 @@ $RECYCLE.BIN/
 # Local database credentials. Do not commit.
 db.txt
 secrets.json
+deploy.secrets.ps1
+live_ris_*/
 
 
 # Local development config and credentials
 appsettings.Development.json
+appsettings.Production.json
 **/appsettings.*.local.json
 
 
@@ -500,6 +503,7 @@ App_Data/
 cookies.txt
 page.html
 live_ris/
+logs-portal-*.txt
 
 # Publish archives
 *.rar

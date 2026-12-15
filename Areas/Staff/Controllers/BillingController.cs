@@ -95,10 +95,9 @@ public class BillingController : Controller
         {
             var term = q.Trim().ToLower();
             query = query.Where(b =>
-                b.ReferenceNo.ToLower().Contains(term) ||
                 b.Resident.ResidentName.ToLower().Contains(term) ||
-                b.Resident.CustomerId.ToLower().Contains(term) ||
-                (b.Resident.UnitNo != null && b.Resident.UnitNo.ToLower().Contains(term)));
+                (b.Resident.ResidentNo != null && b.Resident.ResidentNo.ToLower().Contains(term)) ||
+                b.Resident.CustomerId.ToLower().Contains(term));
         }
 
         var totals = await query
@@ -125,6 +124,7 @@ public class BillingController : Controller
                 BillName = b.BillName,
                 ResidentId = b.ResidentId,
                 ResidentName = b.Resident.ResidentName,
+                ResidentNo = b.ResidentNo ?? b.Resident.ResidentNo ?? b.Resident.CustomerId,
                 Tower = b.Resident.Tower,
                 UnitNo = b.Resident.UnitNo,
                 DueDate = b.DueDate,
@@ -258,9 +258,8 @@ public class BillingController : Controller
             var term = q.Trim().ToLower();
             query = query.Where(b =>
                 b.Resident.ResidentName.ToLower().Contains(term) ||
-                b.Resident.CustomerId.ToLower().Contains(term) ||
                 (b.Resident.ResidentNo != null && b.Resident.ResidentNo.ToLower().Contains(term)) ||
-                (b.Resident.UnitNo != null && b.Resident.UnitNo.ToLower().Contains(term)));
+                b.Resident.CustomerId.ToLower().Contains(term));
         }
 
         var customers = await query
@@ -356,6 +355,275 @@ public class BillingController : Controller
 
     [HttpGet]
     [AuthorizePermission(StaffPermissions.BillingCollect)]
+    public async Task<IActionResult> PayBills(
+        string? month,
+        string? status,
+        string? tower,
+        string? q,
+        CancellationToken cancellationToken)
+    {
+        var today = _timeZone.Today;
+        // Default to unpaid months so staff land on residents who still need collection.
+        var statusFilter = string.IsNullOrWhiteSpace(status) ? "Unpaid" : status.Trim();
+        if (string.Equals(statusFilter, "All", StringComparison.OrdinalIgnoreCase))
+            statusFilter = string.Empty;
+
+        var query = _db.MaintenanceBills.AsNoTracking().AsQueryable();
+
+        if (TryParseMonth(month, out var monthStart))
+            query = query.Where(b => b.BillMonth == monthStart);
+
+        if (!string.IsNullOrWhiteSpace(tower))
+            query = query.Where(b => b.Resident.Tower == tower);
+
+        if (!string.IsNullOrWhiteSpace(q))
+        {
+            var term = q.Trim().ToLower();
+            query = query.Where(b =>
+                b.Resident.ResidentName.ToLower().Contains(term) ||
+                (b.Resident.ResidentNo != null && b.Resident.ResidentNo.ToLower().Contains(term)) ||
+                (b.ResidentNo != null && b.ResidentNo.ToLower().Contains(term)) ||
+                b.Resident.CustomerId.ToLower().Contains(term));
+        }
+
+        var grouped = await query
+            .GroupBy(b => new
+            {
+                b.ResidentId,
+                b.BillMonth,
+                b.Resident.ResidentName,
+                ResidentNo = b.ResidentNo ?? b.Resident.ResidentNo ?? b.Resident.CustomerId,
+                b.Resident.UnitNo,
+                b.Resident.Tower
+            })
+            .Select(g => new
+            {
+                g.Key.ResidentId,
+                g.Key.BillMonth,
+                g.Key.ResidentName,
+                g.Key.ResidentNo,
+                g.Key.UnitNo,
+                g.Key.Tower,
+                BillCount = g.Count(),
+                UnpaidCount = g.Count(b => b.Status == BillStatuses.Unpaid),
+                TotalPayable = g.Where(b => b.Status == BillStatuses.Unpaid)
+                    .Sum(b => b.DueDate < today ? b.TotalAfterDue : b.TotalWithinDue),
+                EarliestDueDate = g.Where(b => b.Status == BillStatuses.Unpaid)
+                    .Select(b => (DateOnly?)b.DueDate)
+                    .Min()
+            })
+            .ToListAsync(cancellationToken);
+
+        if (string.Equals(statusFilter, "Unpaid", StringComparison.OrdinalIgnoreCase))
+            grouped = grouped.Where(r => r.UnpaidCount > 0).ToList();
+        else if (string.Equals(statusFilter, "Paid", StringComparison.OrdinalIgnoreCase))
+            grouped = grouped.Where(r => r.UnpaidCount == 0).ToList();
+        else if (string.Equals(statusFilter, "Overdue", StringComparison.OrdinalIgnoreCase))
+            grouped = grouped.Where(r => r.UnpaidCount > 0 && r.EarliestDueDate is not null && r.EarliestDueDate < today).ToList();
+
+        var ordered = grouped
+            .OrderByDescending(r => r.BillMonth)
+            .ThenBy(r => r.Tower)
+            .ThenBy(r => r.UnitNo)
+            .ThenBy(r => r.ResidentName)
+            .ToList();
+
+        var rows = ordered.Take(MaxRows).Select(r => new PayBillMonthRow
+        {
+            ResidentId = r.ResidentId,
+            ResidentName = r.ResidentName,
+            ResidentNo = r.ResidentNo,
+            UnitNo = r.UnitNo,
+            Tower = r.Tower,
+            BillMonth = r.BillMonth,
+            BillCount = r.BillCount,
+            UnpaidCount = r.UnpaidCount,
+            TotalPayable = r.TotalPayable,
+            EarliestDueDate = r.EarliestDueDate
+        }).ToList();
+
+        var months = await _db.MaintenanceBills.AsNoTracking()
+            .Select(b => b.BillMonth).Distinct().OrderByDescending(m => m).ToListAsync(cancellationToken);
+        var towers = await _db.Residents.AsNoTracking()
+            .Where(r => r.Tower != null && r.Tower != "")
+            .Select(r => r.Tower!).Distinct().OrderBy(t => t).ToListAsync(cancellationToken);
+
+        ViewData["Title"] = "Pay Bills";
+        return View(new PayBillsViewModel
+        {
+            Rows = rows,
+            Months = months,
+            Towers = towers,
+            Month = month,
+            StatusFilter = string.IsNullOrWhiteSpace(statusFilter) ? string.Empty : statusFilter,
+            TowerFilter = tower,
+            SearchQuery = q,
+            RowCount = ordered.Count,
+            TotalOutstanding = ordered.Sum(r => r.TotalPayable),
+            Truncated = ordered.Count > rows.Count,
+            CanCollect = User.HasPermission(StaffPermissions.BillingCollect)
+        });
+    }
+
+    [HttpGet]
+    [AuthorizePermission(StaffPermissions.BillingCollect)]
+    public async Task<IActionResult> Pay(int residentId, string? month, CancellationToken cancellationToken)
+    {
+        if (!TryParseMonth(month, out var billMonth))
+            return RedirectToAction(nameof(PayBills));
+
+        var model = await BuildPayMonthAsync(residentId, billMonth, cancellationToken);
+        if (model is null)
+            return NotFound();
+
+        if (model.UnpaidCount == 0)
+        {
+            TempData["Success"] = $"All bills for {model.ResidentName} · {model.BillMonthLabel} are already paid.";
+            return RedirectToAction(nameof(PayBills), new { month = model.BillMonthKey });
+        }
+
+        model.PaidAmount = model.TotalPayable;
+        model.PaidAt = _timeZone.Today;
+        model.PaymentMethod = PaymentMethods.Cash;
+        return View(model);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [AuthorizePermission(StaffPermissions.BillingCollect)]
+    public async Task<IActionResult> Pay(int residentId, string? month, PayMonthViewModel model, CancellationToken cancellationToken)
+    {
+        if (!TryParseMonth(month, out var billMonth))
+            return RedirectToAction(nameof(PayBills));
+
+        var unpaid = await _db.MaintenanceBills
+            .Include(b => b.Resident)
+            .Where(b => b.ResidentId == residentId
+                        && b.BillMonth == billMonth
+                        && b.Status == BillStatuses.Unpaid)
+            .OrderBy(b => b.BillName)
+            .ToListAsync(cancellationToken);
+
+        if (unpaid.Count == 0)
+        {
+            TempData["Success"] = "All bills for this resident and month are already paid.";
+            return RedirectToAction(nameof(PayBills), new { month = billMonth.ToString("yyyy-MM", CultureInfo.InvariantCulture) });
+        }
+
+        ValidatePaymentMethod(model);
+        if (!ModelState.IsValid)
+        {
+            var again = await BuildPayMonthAsync(residentId, billMonth, cancellationToken);
+            if (again is null)
+                return NotFound();
+            again.PaidAmount = model.PaidAmount;
+            again.PaidAt = model.PaidAt;
+            again.PaymentMethod = model.PaymentMethod;
+            again.Remarks = model.Remarks;
+            return View(again);
+        }
+
+        var today = _timeZone.Today;
+        var received = decimal.Round(model.PaidAmount!.Value, 2);
+        var paidAt = model.PaidAt!.Value;
+        var method = model.PaymentMethod!.Trim();
+        var remarks = string.IsNullOrWhiteSpace(model.Remarks) ? null : model.Remarks.Trim();
+        var monthLabel = billMonth.ToString("MMMM yyyy", CultureInfo.InvariantCulture);
+        var totalDue = unpaid.Sum(b => b.PayableNow(today));
+        var residentName = unpaid[0].Resident.ResidentName;
+
+        // One Bill payment: settle every unpaid line for this resident + billing month/year.
+        foreach (var bill in unpaid)
+        {
+            bill.Status = BillStatuses.Paid;
+            bill.PaidAmount = bill.PayableNow(today);
+            bill.PaidAt = paidAt;
+            bill.PaymentMethod = method;
+            bill.PaidRemarks = string.Join(" | ", new[]
+            {
+                remarks,
+                $"One Bill payment {monthLabel} (received {received:N0} for {unpaid.Count} bill(s))"
+            }.Where(x => !string.IsNullOrWhiteSpace(x)));
+            if (bill.PaidRemarks is { Length: > 300 })
+                bill.PaidRemarks = bill.PaidRemarks[..300];
+        }
+
+        await _db.SaveChangesAsync(cancellationToken);
+        await _audit.WriteAsync(
+            User.GetStaffUserType() ?? "Admin",
+            User.GetUserId(),
+            $"One Bill payment for {residentName} · {monthLabel}: marked {unpaid.Count} bill(s) paid via {method} (received {received:0.##}, due {totalDue:0.##})",
+            cancellationToken);
+
+        TempData["Success"] = $"Payment recorded for {residentName} · {monthLabel}. {unpaid.Count} bill(s) marked paid.";
+        return RedirectToAction(nameof(PayBills), new { month = billMonth.ToString("yyyy-MM", CultureInfo.InvariantCulture) });
+    }
+
+    private async Task<PayMonthViewModel?> BuildPayMonthAsync(int residentId, DateOnly billMonth, CancellationToken cancellationToken)
+    {
+        var today = _timeZone.Today;
+        var bills = await _db.MaintenanceBills.AsNoTracking()
+            .Include(b => b.Resident)
+            .Where(b => b.ResidentId == residentId && b.BillMonth == billMonth)
+            .ToListAsync(cancellationToken);
+        if (bills.Count == 0)
+            return null;
+
+        var resident = bills[0].Resident;
+        var unpaid = bills.Where(b => !b.IsPaid).ToList();
+        var order = DueBillNames.PrintOrder
+            .Select((name, index) => (name, index))
+            .ToDictionary(x => x.name, x => x.index, StringComparer.OrdinalIgnoreCase);
+
+        var lines = bills
+            .OrderBy(b => order.TryGetValue(b.BillName, out var i) ? i : 100)
+            .ThenBy(b => b.BillName)
+            .Select(b => new PayBillLineItem
+            {
+                Id = b.Id,
+                BillName = b.BillName,
+                ReferenceNo = b.ReferenceNo,
+                Amount = b.Amount,
+                Arrears = b.Arrears,
+                TotalWithinDue = b.TotalWithinDue,
+                TotalAfterDue = b.TotalAfterDue,
+                PayableNow = b.IsPaid ? (b.PaidAmount ?? b.Amount) : b.PayableNow(today),
+                DueDate = b.DueDate,
+                Status = b.DisplayStatus(today)
+            })
+            .ToList();
+
+        return new PayMonthViewModel
+        {
+            ResidentId = residentId,
+            ResidentName = resident.ResidentName,
+            ResidentNo = bills[0].ResidentNo ?? resident.ResidentNo ?? resident.CustomerId,
+            UnitNo = resident.UnitNo,
+            Tower = resident.Tower,
+            BillMonth = billMonth,
+            BillMonthLabel = billMonth.ToString("MMMM yyyy", CultureInfo.InvariantCulture),
+            BillMonthKey = billMonth.ToString("yyyy-MM", CultureInfo.InvariantCulture),
+            Lines = lines,
+            TotalPayable = unpaid.Sum(b => b.PayableNow(today)),
+            UnpaidCount = unpaid.Count
+        };
+    }
+
+    private void ValidatePaymentMethod(PayMonthViewModel model)
+    {
+        if (string.IsNullOrWhiteSpace(model.PaymentMethod)
+            || !PaymentMethods.All.Contains(model.PaymentMethod.Trim(), StringComparer.OrdinalIgnoreCase))
+        {
+            ModelState.AddModelError(nameof(model.PaymentMethod), "Choose a valid payment method.");
+            return;
+        }
+
+        model.PaymentMethod = PaymentMethods.All.First(m =>
+            string.Equals(m, model.PaymentMethod.Trim(), StringComparison.OrdinalIgnoreCase));
+    }
+
+    [HttpGet]
+    [AuthorizePermission(StaffPermissions.BillingCollect)]
     public async Task<IActionResult> MarkPaid(int id, CancellationToken cancellationToken)
     {
         var bill = await _db.MaintenanceBills.AsNoTracking().Include(b => b.Resident)
@@ -369,9 +637,10 @@ public class BillingController : Controller
         }
 
         var today = _timeZone.Today;
-        var model = ToMarkPaid(bill);
+        var model = ToPayBill(bill, today);
         model.PaidAmount = bill.PayableNow(today);
         model.PaidAt = today;
+        model.PaymentMethod = PaymentMethods.Cash;
         return View(model);
     }
 
@@ -391,21 +660,46 @@ public class BillingController : Controller
             return RedirectToBillList(bill);
         }
 
+        ValidatePaymentMethod(model);
         if (!ModelState.IsValid)
         {
-            var again = ToMarkPaid(bill);
+            var again = ToPayBill(bill, _timeZone.Today);
             again.PaidAmount = model.PaidAmount;
             again.PaidAt = model.PaidAt;
+            again.PaymentMethod = model.PaymentMethod;
             again.Remarks = model.Remarks;
             return View(again);
         }
 
+        var result = await ApplyPaymentAsync(bill, model, cancellationToken);
+        TempData["Success"] = result.Message;
+        return RedirectToBillList(bill);
+    }
+
+    private void ValidatePaymentMethod(MarkPaidViewModel model)
+    {
+        if (string.IsNullOrWhiteSpace(model.PaymentMethod)
+            || !PaymentMethods.All.Contains(model.PaymentMethod.Trim(), StringComparer.OrdinalIgnoreCase))
+        {
+            ModelState.AddModelError(nameof(model.PaymentMethod), "Choose a valid payment method.");
+            return;
+        }
+
+        model.PaymentMethod = PaymentMethods.All.First(m =>
+            string.Equals(m, model.PaymentMethod.Trim(), StringComparison.OrdinalIgnoreCase));
+    }
+
+    private async Task<(string Message, int SettledEarlier)> ApplyPaymentAsync(
+        MaintenanceBill bill,
+        MarkPaidViewModel model,
+        CancellationToken cancellationToken)
+    {
         var received = decimal.Round(model.PaidAmount!.Value, 2);
         var paidAt = model.PaidAt!.Value;
+        var method = model.PaymentMethod!.Trim();
         var remarks = string.IsNullOrWhiteSpace(model.Remarks) ? null : model.Remarks.Trim();
 
-        // A bill that carries arrears: when the full amount (including arrears) is received, the earlier
-        // unpaid bills of the same type are settled too. Each bill keeps only its own share of the payment.
+        // When the full amount including arrears is received, settle earlier unpaid bills of the same type.
         var earlierUnpaid = await _db.MaintenanceBills
             .Where(b => b.ResidentId == bill.ResidentId
                         && b.BillName == bill.BillName
@@ -421,6 +715,7 @@ public class BillingController : Controller
                 earlier.Status = BillStatuses.Paid;
                 earlier.PaidAmount = earlier.Amount;
                 earlier.PaidAt = paidAt;
+                earlier.PaymentMethod = method;
                 earlier.PaidRemarks = $"Settled with bill {bill.ReferenceNo}";
             }
             settledArrears = arrearsDue;
@@ -429,6 +724,7 @@ public class BillingController : Controller
         bill.Status = BillStatuses.Paid;
         bill.PaidAmount = received - settledArrears;
         bill.PaidAt = paidAt;
+        bill.PaymentMethod = method;
         bill.PaidRemarks = settledArrears > 0
             ? string.Join(" | ", new[] { remarks, $"Received {received:N0} incl. arrears {settledArrears:N0}" }.Where(x => x != null))
             : remarks;
@@ -439,19 +735,19 @@ public class BillingController : Controller
         await _audit.WriteAsync(
             User.GetStaffUserType() ?? "Admin",
             User.GetUserId(),
-            $"Marked bill {bill.ReferenceNo} paid (received {received:0.##}{(settledArrears > 0 ? $", settled {earlierUnpaid.Count} earlier bill(s)" : "")}) for {bill.Resident.ResidentName}",
+            $"Paid bill {bill.ReferenceNo} via {method} (received {received:0.##}{(settledArrears > 0 ? $", settled {earlierUnpaid.Count} earlier bill(s)" : "")}) for {bill.Resident.ResidentName}",
             cancellationToken);
 
-        TempData["Success"] = settledArrears > 0
-            ? $"Bill {bill.ReferenceNo} marked as paid. {earlierUnpaid.Count} earlier unpaid bill(s) were settled with it."
-            : $"Bill {bill.ReferenceNo} marked as paid.";
-        return RedirectToBillList(bill);
+        var message = settledArrears > 0
+            ? $"Payment recorded for {bill.ReferenceNo}. {earlierUnpaid.Count} earlier unpaid bill(s) were settled with it."
+            : $"Payment recorded for {bill.ReferenceNo}.";
+        return (message, earlierUnpaid.Count);
     }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
     [AuthorizePermission(StaffPermissions.BillingManage)]
-    public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
+    public async Task<IActionResult> Delete(int id, string? returnUrl, CancellationToken cancellationToken)
     {
         var bill = await _db.MaintenanceBills.Include(b => b.Resident)
             .SingleOrDefaultAsync(b => b.Id == id, cancellationToken);
@@ -461,8 +757,14 @@ public class BillingController : Controller
         if (bill.IsPaid)
         {
             TempData["Error"] = "Paid bills cannot be deleted.";
-            return RedirectToBillList(bill);
+            return RedirectAfterBillDelete(bill, returnUrl);
         }
+
+        var linkedComplaints = await _db.Complaints
+            .Where(c => c.ServiceChargesBillId == bill.Id)
+            .ToListAsync(cancellationToken);
+        foreach (var complaint in linkedComplaints)
+            complaint.ServiceChargesBillId = null;
 
         _db.MaintenanceBills.Remove(bill);
         await _db.SaveChangesAsync(cancellationToken);
@@ -473,6 +775,13 @@ public class BillingController : Controller
             cancellationToken);
 
         TempData["Success"] = $"Bill {bill.ReferenceNo} deleted.";
+        return RedirectAfterBillDelete(bill, returnUrl);
+    }
+
+    private IActionResult RedirectAfterBillDelete(MaintenanceBill bill, string? returnUrl)
+    {
+        if (!string.IsNullOrWhiteSpace(returnUrl) && Url.IsLocalUrl(returnUrl))
+            return Redirect(returnUrl);
         return RedirectToBillList(bill);
     }
 
@@ -490,15 +799,23 @@ public class BillingController : Controller
         _ => nameof(Index)
     };
 
-    private static MarkPaidViewModel ToMarkPaid(MaintenanceBill bill) => new()
+    private static MarkPaidViewModel ToPayBill(MaintenanceBill bill, DateOnly today) => new()
     {
         Id = bill.Id,
         ReferenceNo = bill.ReferenceNo,
         ResidentName = bill.Resident.ResidentName,
+        ResidentNo = bill.ResidentNo ?? bill.Resident.ResidentNo ?? bill.Resident.CustomerId,
+        BillName = bill.BillName,
         BillMonthLabel = bill.BillMonth.ToString("MMMM yyyy", CultureInfo.InvariantCulture),
+        UnitNo = bill.Resident.UnitNo,
+        Tower = bill.Resident.Tower,
+        Amount = bill.Amount,
+        Arrears = bill.Arrears,
+        LateCharge = bill.LateCharge,
         TotalWithinDue = bill.TotalWithinDue,
         TotalAfterDue = bill.TotalAfterDue,
-        DueDate = bill.DueDate
+        DueDate = bill.DueDate,
+        PayableNow = bill.PayableNow(today)
     };
 
     private static bool TryParseMonth(string? value, out DateOnly month) =>

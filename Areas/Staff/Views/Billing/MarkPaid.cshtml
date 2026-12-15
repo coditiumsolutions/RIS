@@ -3,27 +3,30 @@
 @{
     ViewData["Title"] = "Mark Bill Paid";
     var inv = CultureInfo.InvariantCulture;
+    string Money(decimal value) => value % 1 == 0 ? value.ToString("N0", inv) : value.ToString("N2", inv);
 }
 
 <div class="page-header">
     <div>
         <h1 class="page-heading">Mark Bill Paid</h1>
-        <p class="page-subtitle">@Model.ResidentName · @Model.BillMonthLabel · @Model.ReferenceNo</p>
+        <p class="page-subtitle">@Model.ResidentName · @Model.BillName · @Model.BillMonthLabel · @Model.ReferenceNo</p>
     </div>
-    <a class="btn btn-outline-portal" asp-area="Staff" asp-controller="Billing" asp-action="Index">Back to Billing</a>
+    <a class="btn btn-outline-portal" asp-area="Staff" asp-controller="Billing" asp-action="PayBills">Back to Pay Bills</a>
 </div>
 
 <div class="row">
-    <div class="col-lg-6">
+    <div class="col-lg-7">
         <section class="card portal-card">
             <div class="card-body">
                 <dl class="profile-list mb-4">
                     <dt>Payable within due date</dt>
-                    <dd>@Model.TotalWithinDue.ToString("N0", inv)</dd>
+                    <dd>@Money(Model.TotalWithinDue)</dd>
                     <dt>Payable after due date</dt>
-                    <dd>@Model.TotalAfterDue.ToString("N0", inv)</dd>
+                    <dd>@Money(Model.TotalAfterDue)</dd>
                     <dt>Due date</dt>
                     <dd>@Model.DueDate.ToString("dd MMM yyyy", inv)</dd>
+                    <dt>Amount due now</dt>
+                    <dd><strong>@Money(Model.PayableNow)</strong></dd>
                 </dl>
                 <form asp-area="Staff" asp-controller="Billing" asp-action="MarkPaid" asp-route-id="@Model.Id" method="post" novalidate>
                     <div class="row g-3">
@@ -38,6 +41,24 @@
                             <input type="date" id="PaidAt" name="PaidAt" class="form-control"
                                    value="@Model.PaidAt?.ToString("yyyy-MM-dd", inv)" required />
                             <span asp-validation-for="PaidAt" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="PaymentMethod" class="form-label">Payment method</label>
+                            <select class="form-select" id="PaymentMethod" name="PaymentMethod" required>
+                                <option value="">Select method</option>
+                                @foreach (var method in PaymentMethods.All)
+                                {
+                                    if (string.Equals(Model.PaymentMethod, method, StringComparison.OrdinalIgnoreCase))
+                                    {
+                                        <option value="@method" selected>@method</option>
+                                    }
+                                    else
+                                    {
+                                        <option value="@method">@method</option>
+                                    }
+                                }
+                            </select>
+                            <span asp-validation-for="PaymentMethod" class="text-danger small"></span>
                         </div>
                         <div class="col-12">
                             <label for="Remarks" class="form-label">Remarks</label>

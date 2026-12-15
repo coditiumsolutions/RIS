@@ -1,0 +1,135 @@
+@using System.Globalization
+@model PayMonthViewModel
+@{
+    ViewData["Title"] = "Pay One Bill";
+    var inv = CultureInfo.InvariantCulture;
+    string Money(decimal value) => value % 1 == 0 ? value.ToString("N0", inv) : value.ToString("N2", inv);
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-heading">Pay One Bill</h1>
+        <p class="page-subtitle">
+            @Model.ResidentName
+            @if (!string.IsNullOrWhiteSpace(Model.ResidentNo))
+            {
+                <span class="text-secondary">· @Model.ResidentNo</span>
+            }
+            · @Model.BillMonthLabel
+        </p>
+    </div>
+    <a class="btn btn-outline-portal" asp-area="Staff" asp-controller="Billing" asp-action="PayBills"
+       asp-route-month="@Model.BillMonthKey">Back to Pay Bills</a>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <section class="card portal-card">
+            <div class="card-body">
+                <h2 class="h6 text-uppercase text-secondary mb-3">Bill lines for @Model.BillMonthLabel</h2>
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th scope="col">Bill</th>
+                                <th scope="col">Reference</th>
+                                <th scope="col" class="text-end">Amount</th>
+                                <th scope="col" class="text-end">Payable</th>
+                                <th scope="col">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var line in Model.Lines)
+                            {
+                                <tr>
+                                    <td>@line.BillName</td>
+                                    <td><small>@line.ReferenceNo</small></td>
+                                    <td class="text-end">@Money(line.Amount)</td>
+                                    <td class="text-end">@Money(line.PayableNow)</td>
+                                    <td>
+                                        <span class="badge @(line.Status == BillStatuses.Paid ? "text-bg-success" : line.Status == "Overdue" ? "text-bg-danger" : "text-bg-warning")">
+                                            @line.Status
+                                        </span>
+                                    </td>
+                                </tr>
+                            }
+                            <tr>
+                                <th scope="row" colspan="3">Total due now (@Model.UnpaidCount unpaid)</th>
+                                <th class="text-end">@Money(Model.TotalPayable)</th>
+                                <td></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p class="form-text mt-3 mb-0">
+                    Paying this One Bill marks <strong>all unpaid bill lines</strong> for this resident and month as paid.
+                </p>
+            </div>
+        </section>
+    </div>
+    <div class="col-lg-5">
+        <section class="card portal-card">
+            <div class="card-body">
+                <h2 class="h6 text-uppercase text-secondary mb-3">Record payment</h2>
+                <dl class="profile-list mb-4">
+                    <dt>Unit</dt>
+                    <dd>
+                        @(Model.UnitNo ?? "-")
+                        @if (!string.IsNullOrWhiteSpace(Model.Tower))
+                        {
+                            <span class="text-secondary"> · @TowerDisplay.Format(Model.Tower)</span>
+                        }
+                    </dd>
+                    <dt>Amount due now</dt>
+                    <dd><strong>@Money(Model.TotalPayable)</strong></dd>
+                </dl>
+                <form asp-area="Staff" asp-controller="Billing" asp-action="Pay"
+                      asp-route-residentId="@Model.ResidentId" asp-route-month="@Model.BillMonthKey"
+                      method="post" novalidate>
+                    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+                    <div class="row g-3">
+                        <div class="col-12">
+                            <label for="PaidAmount" class="form-label">Pay amount (PKR)</label>
+                            <input type="number" id="PaidAmount" name="PaidAmount" class="form-control" min="0.01" step="0.01"
+                                   value="@Model.PaidAmount?.ToString("0.##", inv)" required />
+                            <span asp-validation-for="PaidAmount" class="text-danger small"></span>
+                        </div>
+                        <div class="col-12">
+                            <label for="PaidAt" class="form-label">Payment date</label>
+                            <input type="date" id="PaidAt" name="PaidAt" class="form-control"
+                                   value="@Model.PaidAt?.ToString("yyyy-MM-dd", inv)" required />
+                            <span asp-validation-for="PaidAt" class="text-danger small"></span>
+                        </div>
+                        <div class="col-12">
+                            <label for="PaymentMethod" class="form-label">Payment method</label>
+                            <select class="form-select" id="PaymentMethod" name="PaymentMethod" required>
+                                <option value="">Select method</option>
+                                @foreach (var method in PaymentMethods.All)
+                                {
+                                    if (string.Equals(Model.PaymentMethod, method, StringComparison.OrdinalIgnoreCase))
+                                    {
+                                        <option value="@method" selected>@method</option>
+                                    }
+                                    else
+                                    {
+                                        <option value="@method">@method</option>
+                                    }
+                                }
+                            </select>
+                            <span asp-validation-for="PaymentMethod" class="text-danger small"></span>
+                        </div>
+                        <div class="col-12">
+                            <label for="Remarks" class="form-label">Remarks</label>
+                            <input type="text" id="Remarks" name="Remarks" class="form-control" maxlength="300"
+                                   value="@Model.Remarks" placeholder="Slip no, cheque no, notes…" />
+                            <span asp-validation-for="Remarks" class="text-danger small"></span>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-portal btn-admin mt-4">
+                        <i class="bi bi-cash-coin me-1" aria-hidden="true"></i> Pay this bill
+                    </button>
+                </form>
+            </div>
+        </section>
+    </div>
+</div>

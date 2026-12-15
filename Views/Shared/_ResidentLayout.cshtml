@@ -16,6 +16,27 @@
     var otherLinksOpen = otherLinkControllers.Any(name =>
         string.Equals(controller, name, StringComparison.OrdinalIgnoreCase));
     var displayName = User.Identity?.Name ?? "Resident";
+    var residentNo = User.GetResidentNo();
+    var userId = User.GetUserId();
+    if (userId is int uid)
+    {
+        var info = Db.Residents.AsNoTracking()
+            .Where(r => r.Uid == uid)
+            .Select(r => new { r.ResidentName, r.ResidentNo, r.CustomerId })
+            .FirstOrDefault();
+        if (info is not null)
+        {
+            if (!string.IsNullOrWhiteSpace(info.ResidentName))
+                displayName = info.ResidentName;
+            if (string.IsNullOrWhiteSpace(residentNo))
+            {
+                residentNo = !string.IsNullOrWhiteSpace(info.ResidentNo)
+                    ? info.ResidentNo!
+                    : info.CustomerId;
+            }
+        }
+    }
+
     var initials = string.Concat(displayName
         .Split(' ', StringSplitOptions.RemoveEmptyEntries)
         .Take(2)
@@ -23,22 +44,6 @@
     if (string.IsNullOrWhiteSpace(initials))
     {
         initials = "R";
-    }
-
-    var residentNo = User.GetResidentNo();
-    if (string.IsNullOrWhiteSpace(residentNo))
-    {
-        var userId = User.GetUserId();
-        if (userId is int uid)
-        {
-            var info = Db.Residents.AsNoTracking()
-                .Where(r => r.Uid == uid)
-                .Select(r => new { r.ResidentNo, r.CustomerId })
-                .FirstOrDefault();
-            residentNo = !string.IsNullOrWhiteSpace(info?.ResidentNo)
-                ? info!.ResidentNo!
-                : info?.CustomerId;
-        }
     }
 }
 <!DOCTYPE html>
@@ -53,21 +58,21 @@
             <div class="app-header-primary-inner">
                 <a class="app-brand" asp-area="" asp-controller="Home" asp-action="Index">
                     <div class="brand-mark" aria-hidden="true"><i class="bi bi-buildings"></i></div>
-                    <div class="app-brand-copy">
+                    <div class="app-brand-copy app-brand-copy-inline">
                         <strong>RIS</strong>
                         <span>Residents Portal</span>
                     </div>
                 </a>
-                @if (!string.IsNullOrWhiteSpace(residentNo))
-                {
-                    <div class="app-header-resident-no" title="Resident number">
-                        Res No: <strong>@residentNo</strong>
-                    </div>
-                }
-                else
-                {
-                    <div class="app-header-resident-no" aria-hidden="true"></div>
-                }
+                <div class="app-header-resident-identity" title="@(string.IsNullOrWhiteSpace(residentNo) ? displayName : $"{displayName} ({residentNo})")">
+                    @if (!string.IsNullOrWhiteSpace(residentNo))
+                    {
+                        <span>@displayName <span class="app-header-resident-no-part">(@residentNo)</span></span>
+                    }
+                    else
+                    {
+                        <span>@displayName</span>
+                    }
+                </div>
                 <div class="dropdown app-user-menu">
                     <button class="dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Account menu">
                         <span class="app-avatar" aria-hidden="true">@initials</span>
@@ -154,15 +159,15 @@
                         </button>
                         <div id="resident-other-links" class="nav-group-items" @(otherLinksOpen ? null : "hidden")>
                             <a class="@Active("Visitors")" asp-area="" asp-controller="Visitors" asp-action="Index">
-                                <i class="bi bi-people" aria-hidden="true"></i>
+                                <i class="bi bi-dot" aria-hidden="true"></i>
                                 <span class="app-sidebar-label">My Visitors</span>
                             </a>
                             <a class="@Active("GatePass")" asp-area="" asp-controller="GatePass" asp-action="Index">
-                                <i class="bi bi-door-open" aria-hidden="true"></i>
+                                <i class="bi bi-dot" aria-hidden="true"></i>
                                 <span class="app-sidebar-label">Gate Pass</span>
                             </a>
                             <a class="@Active("Notifications")" asp-area="" asp-controller="Notifications" asp-action="Index">
-                                <i class="bi bi-bell" aria-hidden="true"></i>
+                                <i class="bi bi-dot" aria-hidden="true"></i>
                                 <span class="app-sidebar-label">Notifications</span>
                             </a>
                         </div>

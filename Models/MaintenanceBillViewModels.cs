@@ -102,6 +102,8 @@ public class BillListItem
 
     public string ResidentName { get; set; } = string.Empty;
 
+    public string? ResidentNo { get; set; }
+
     public string? Tower { get; set; }
 
     public string? UnitNo { get; set; }
@@ -170,13 +172,29 @@ public class MarkPaidViewModel
 
     public string ResidentName { get; set; } = string.Empty;
 
+    public string? ResidentNo { get; set; }
+
+    public string BillName { get; set; } = DueBillNames.Maintenance;
+
     public string BillMonthLabel { get; set; } = string.Empty;
+
+    public string? UnitNo { get; set; }
+
+    public string? Tower { get; set; }
+
+    public decimal Amount { get; set; }
+
+    public decimal Arrears { get; set; }
+
+    public decimal LateCharge { get; set; }
 
     public decimal TotalWithinDue { get; set; }
 
     public decimal TotalAfterDue { get; set; }
 
     public DateOnly DueDate { get; set; }
+
+    public decimal PayableNow { get; set; }
 
     [Required(ErrorMessage = "Enter the amount received.")]
     [Range(0.01, 10_000_000, ErrorMessage = "Amount must be greater than zero.")]
@@ -185,8 +203,122 @@ public class MarkPaidViewModel
     [Required(ErrorMessage = "Choose the payment date.")]
     public DateOnly? PaidAt { get; set; }
 
+    [Required(ErrorMessage = "Choose the payment method.")]
+    [StringLength(40)]
+    public string? PaymentMethod { get; set; }
+
     [StringLength(300)]
     public string? Remarks { get; set; }
+}
+
+public class PayBillMonthRow
+{
+    public int ResidentId { get; set; }
+
+    public string ResidentName { get; set; } = string.Empty;
+
+    public string? ResidentNo { get; set; }
+
+    public string? UnitNo { get; set; }
+
+    public string? Tower { get; set; }
+
+    public DateOnly BillMonth { get; set; }
+
+    public int BillCount { get; set; }
+
+    public int UnpaidCount { get; set; }
+
+    public decimal TotalPayable { get; set; }
+
+    public DateOnly? EarliestDueDate { get; set; }
+}
+
+public class PayBillLineItem
+{
+    public int Id { get; set; }
+
+    public string BillName { get; set; } = string.Empty;
+
+    public string ReferenceNo { get; set; } = string.Empty;
+
+    public decimal Amount { get; set; }
+
+    public decimal Arrears { get; set; }
+
+    public decimal TotalWithinDue { get; set; }
+
+    public decimal TotalAfterDue { get; set; }
+
+    public decimal PayableNow { get; set; }
+
+    public DateOnly DueDate { get; set; }
+
+    public string Status { get; set; } = BillStatuses.Unpaid;
+}
+
+public class PayMonthViewModel
+{
+    public int ResidentId { get; set; }
+
+    public string ResidentName { get; set; } = string.Empty;
+
+    public string? ResidentNo { get; set; }
+
+    public string? UnitNo { get; set; }
+
+    public string? Tower { get; set; }
+
+    public DateOnly BillMonth { get; set; }
+
+    public string BillMonthLabel { get; set; } = string.Empty;
+
+    public string BillMonthKey { get; set; } = string.Empty;
+
+    public IReadOnlyList<PayBillLineItem> Lines { get; set; } = [];
+
+    public decimal TotalPayable { get; set; }
+
+    public int UnpaidCount { get; set; }
+
+    [Required(ErrorMessage = "Enter the amount received.")]
+    [Range(0.01, 10_000_000, ErrorMessage = "Amount must be greater than zero.")]
+    public decimal? PaidAmount { get; set; }
+
+    [Required(ErrorMessage = "Choose the payment date.")]
+    public DateOnly? PaidAt { get; set; }
+
+    [Required(ErrorMessage = "Choose the payment method.")]
+    [StringLength(40)]
+    public string? PaymentMethod { get; set; }
+
+    [StringLength(300)]
+    public string? Remarks { get; set; }
+}
+
+public class PayBillsViewModel
+{
+    public IReadOnlyList<PayBillMonthRow> Rows { get; set; } = [];
+
+    public IReadOnlyList<string> Towers { get; set; } = [];
+
+    public IReadOnlyList<DateOnly> Months { get; set; } = [];
+
+    public string? Month { get; set; }
+
+    public string? StatusFilter { get; set; } = "Unpaid";
+
+    public string? TowerFilter { get; set; }
+
+    public string? SearchQuery { get; set; }
+
+    public int RowCount { get; set; }
+
+    public decimal TotalOutstanding { get; set; }
+
+    public bool Truncated { get; set; }
+
+    public bool CanCollect { get; set; }
 }
 
 public class MyBillItem

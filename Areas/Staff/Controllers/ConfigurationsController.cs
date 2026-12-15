@@ -53,6 +53,14 @@ public class ConfigurationsController : Controller
         await _appSettings.SetSettingAsync(AppSettingKeys.ComplaintSlaUrgentHours, model.SlaUrgentHours.ToString(), cancellationToken);
         await _appSettings.SetSettingAsync(AppSettingKeys.ComplaintSlaNormalHours, model.SlaNormalHours.ToString(), cancellationToken);
         await _appSettings.SetSettingAsync(AppSettingKeys.ComplaintSlaLowHours, model.SlaLowHours.ToString(), cancellationToken);
+        await _appSettings.SetSettingAsync(
+            AppSettingKeys.Projects,
+            AppSettingsService.JoinListValues(AppSettingsService.SplitListValues(model.ProjectsConfigValue)),
+            cancellationToken);
+        await _appSettings.SetSettingAsync(
+            AppSettingKeys.Zone,
+            AppSettingsService.JoinListValues(AppSettingsService.SplitListValues(model.ZoneConfigValue)),
+            cancellationToken);
 
         TempData["Success"] = "Configuration saved.";
         return RedirectToAction(nameof(Index));
@@ -137,6 +145,8 @@ public class ConfigurationsController : Controller
             SlaUrgentHours = await ReadHoursAsync(AppSettingKeys.ComplaintSlaUrgentHours, 24, ct),
             SlaNormalHours = await ReadHoursAsync(AppSettingKeys.ComplaintSlaNormalHours, 72, ct),
             SlaLowHours = await ReadHoursAsync(AppSettingKeys.ComplaintSlaLowHours, 168, ct),
+            ProjectsConfigValue = await _appSettings.GetSettingAsync(AppSettingKeys.Projects, ct),
+            ZoneConfigValue = await _appSettings.GetSettingAsync(AppSettingKeys.Zone, ct),
             SmsNotificationsEnabled = sms.Enabled,
             SmsProviderName = sms.ProviderName,
             SmsApiBaseUrl = sms.ApiBaseUrl,

@@ -365,7 +365,17 @@
         window.location.href = href;
       }
     };
-    row.addEventListener("click", go);
+    const openMode = (row.getAttribute("data-open-mode") || "click").toLowerCase();
+    if (openMode === "dblclick") {
+      row.addEventListener("dblclick", go);
+    } else {
+      row.addEventListener("click", (event) => {
+        if (event.target.closest("a, button, input, select, textarea, label, form")) {
+          return;
+        }
+        go();
+      });
+    }
     row.addEventListener("keydown", (event) => {
       if (event.key === "Enter" || event.key === " ") {
         event.preventDefault();

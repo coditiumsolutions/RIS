@@ -1,6 +1,6 @@
 @model EditResidentViewModel
 @{
-    ViewData["Title"] = "Edit Resident";
+    ViewData["Title"] = "Resident";
     var activeTab = string.IsNullOrWhiteSpace(Model.ActiveTab) ? "details" : Model.ActiveTab;
     var openEdit = !ViewData.ModelState.IsValid;
     var flashSuccess = TempData["Success"] as string;
@@ -10,7 +10,7 @@
 
 <div class="page-header">
     <div>
-        <h1 class="page-heading">Edit Resident</h1>
+        <h1 class="page-heading">@(openEdit ? "Edit Resident" : "Resident")</h1>
         <p class="page-subtitle">@Model.ResidentName</p>
     </div>
     <div class="d-flex flex-wrap gap-2">
@@ -21,6 +21,9 @@
         <a class="btn btn-portal btn-admin" asp-area="Staff" asp-controller="Residents" asp-action="PrintCards" asp-route-id="@Model.Uid"
            target="_blank" rel="noopener">
             <i class="bi bi-printer me-1" aria-hidden="true"></i> Print Card
+        </a>
+        <a class="btn btn-outline-secondary" asp-area="Staff" asp-controller="Residents" asp-action="ResetPassword" asp-route-id="@Model.Uid">
+            <i class="bi bi-key me-1" aria-hidden="true"></i> Reset Password
         </a>
     </div>
 </div>
@@ -284,8 +287,9 @@
                 <button type="submit" class="btn btn-portal btn-admin">
                     <i class="bi bi-check-circle me-1" aria-hidden="true"></i> Save Changes
                 </button>
-                <a asp-area="Staff" asp-controller="Residents" asp-action="ResetPassword" asp-route-id="@Model.Uid" class="btn btn-outline-secondary ms-2">Reset Password</a>
-                <a asp-area="Staff" asp-controller="Residents" asp-action="Index" class="btn btn-outline-secondary ms-2">Cancel</a>
+                <button type="button" class="btn btn-outline-secondary ms-2" data-edit-toggle>
+                    Cancel
+                </button>
             </div>
         </form>
     </div>
@@ -521,7 +525,7 @@
         @if (Model.RecentBills.Any())
         {
             <div class="table-responsive">
-                <table class="table align-middle">
+                <table class="table align-middle services-bills-table">
                     <thead>
                         <tr>
                             <th>Resident ID</th>
@@ -529,7 +533,6 @@
                             <th>Billing Month</th>
                             <th>Billing Year</th>
                             <th class="text-end">Amount</th>
-                            <th>Due Date</th>
                             <th>Payment Status</th>
                             <th>Payment Date</th>
                             <th class="table-actions">Actions</th>
@@ -545,7 +548,6 @@
                                 <td>@CultureInfo.InvariantCulture.DateTimeFormat.GetMonthName(bill.BillingMonthNumber > 0 ? bill.BillingMonthNumber : bill.BillMonth.Month)</td>
                                 <td>@(bill.BillingYear > 0 ? bill.BillingYear : bill.BillMonth.Year)</td>
                                 <td class="text-end">@bill.Amount.ToString("N2")</td>
-                                <td>@bill.DueDate.ToString("dd MMM yyyy")</td>
                                 <td>
                                     @if (bill.Status == BillStatuses.Paid)
                                     {
@@ -562,12 +564,30 @@
                                 </td>
                                 <td>@(bill.PaidAt?.ToString("dd MMM yyyy") ?? "—")</td>
                                 <td class="table-actions">
-                                    <a asp-area="Staff" asp-controller="Billing" asp-action="Print" asp-route-id="@bill.Id"
-                                       class="btn btn-sm btn-outline-secondary table-action-btn" title="View / Print"
-                                       target="_blank" rel="noopener">
-                                        <i class="bi bi-printer" aria-hidden="true"></i>
-                                        <span class="table-action-label">View</span>
-                                    </a>
+                                    <div class="d-flex flex-wrap gap-1">
+                                        <a asp-area="Staff" asp-controller="Billing" asp-action="Print" asp-route-id="@bill.Id"
+                                           class="btn btn-sm btn-outline-secondary table-action-btn" title="View / Print"
+                                           target="_blank" rel="noopener">
+                                            <i class="bi bi-printer" aria-hidden="true"></i>
+                                            <span class="table-action-label">View</span>
+                                        </a>
+                                        @if (bill.Status != BillStatuses.Paid)
+                                        {
+                                            <form asp-area="Staff" asp-controller="Billing" asp-action="Delete" method="post" class="d-inline"
+                                                  data-confirm-title="Delete bill?"
+                                                  data-confirm-text="Delete unpaid @bill.BillName bill for @CultureInfo.InvariantCulture.DateTimeFormat.GetMonthName(bill.BillingMonthNumber > 0 ? bill.BillingMonthNumber : bill.BillMonth.Month) @(bill.BillingYear > 0 ? bill.BillingYear : bill.BillMonth.Year)?"
+                                                  data-confirm-ok="Delete"
+                                                  data-confirm-icon="warning">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="id" value="@bill.Id" />
+                                                <input type="hidden" name="returnUrl" value="@(Url.Action("Edit", "Residents", new { area = "Staff", id = Model.Uid, tab = "services" }))" />
+                                                <button type="submit" class="btn btn-sm btn-outline-danger table-action-btn" title="Delete bill">
+                                                    <i class="bi bi-trash" aria-hidden="true"></i>
+                                                    <span class="table-action-label">Delete</span>
+                                                </button>
+                                            </form>
+                                        }
+                                    </div>
                                 </td>
                             </tr>
                         }
@@ -744,7 +764,7 @@
             var type = document.getElementById('ResidencyType');
             var box = document.getElementById('tenant-fields');
             var form = document.querySelector('[data-resident-edit-form]');
-            var toggle = document.querySelector('[data-edit-toggle]');
+            var toggles = document.querySelectorAll('[data-edit-toggle]');
             var toggleLabel = document.querySelector('[data-edit-toggle-label]');
             var actions = document.querySelector('[data-edit-actions]');
             var activeTabInput = document.getElementById('ActiveTab');
@@ -823,11 +843,11 @@
                 syncTenant(false);
             }
 
-            if (toggle) {
+            toggles.forEach(function (toggle) {
                 toggle.addEventListener('click', function () {
                     setMode(form.classList.contains('is-readonly'));
                 });
-            }
+            });
 
             document.querySelectorAll('[data-bs-toggle="tab"]').forEach(function (btn) {
                 btn.addEventListener('shown.bs.tab', function (event) {

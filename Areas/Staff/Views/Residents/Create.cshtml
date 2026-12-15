@@ -3,163 +3,187 @@
     ViewData["Title"] = "Add Resident";
 }
 
-<div class="page-header">
+<div class="page-header page-header-compact">
     <div>
         <h1 class="page-heading">Add Resident</h1>
-        <p class="page-subtitle">Create a new resident account.</p>
     </div>
 </div>
 
-<div class="row">
-    <div class="col-lg-8">
-        <section class="card portal-card">
-            <div class="card-body">
-                <form asp-area="Staff" asp-controller="Residents" asp-action="Create" method="post" novalidate>
-                    <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+<section class="card portal-card">
+    <div class="card-body">
+        <form asp-area="Staff" asp-controller="Residents" asp-action="Create" method="post" novalidate class="resident-create-form">
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
 
-                    <h2 class="h6 text-secondary mb-3">Account Information</h2>
-                    <div class="row g-3">
-                        <div class="col-md-6">
-                            <label asp-for="ResidentName" class="form-label"></label>
+            <table class="resident-create-table">
+                <tbody>
+                    <tr>
+                        <th scope="row"><label asp-for="ResidentName"></label></th>
+                        <td>
                             <input asp-for="ResidentName" class="form-control" autofocus />
                             <span asp-validation-for="ResidentName" class="text-danger small"></span>
-                        </div>
-                        <div class="col-md-6">
-                            <label asp-for="Username" class="form-label"></label>
+                        </td>
+                        <th scope="row"><label asp-for="Username"></label></th>
+                        <td>
                             <input asp-for="Username" class="form-control" autocomplete="off" />
                             <span asp-validation-for="Username" class="text-danger small"></span>
-                        </div>
-                        <div class="col-md-6">
-                            <label asp-for="CustomerId" class="form-label"></label>
-                            <input asp-for="CustomerId" class="form-control" autocomplete="off" maxlength="50" />
-                            <div class="form-text">Required. Letters, numbers, hyphens, and underscores only. Used to link bills and statements.</div>
-                            <span asp-validation-for="CustomerId" class="text-danger small"></span>
-                        </div>
-                        <div class="col-md-6">
-                            <label asp-for="ResidentNo" class="form-label"></label>
-                            <input asp-for="ResidentNo" class="form-control" autocomplete="off" maxlength="50" placeholder="Auto: RES0001 (leave blank to assign)" />
-                            <div class="form-text">Optional. Defaults to Customer ID when left blank.</div>
+                        </td>
+                    </tr>
+                    <tr>
+                        <th scope="row"><label asp-for="PropertyZone"></label></th>
+                        <td>
+                            <select asp-for="PropertyZone" class="form-select resident-create-dropdown">
+                                <option value="">Select zone</option>
+                                @foreach (var zone in Model.ZoneOptions)
+                                {
+                                    if (string.Equals(Model.PropertyZone, zone, StringComparison.OrdinalIgnoreCase))
+                                    {
+                                        <option value="@zone" selected>@zone</option>
+                                    }
+                                    else
+                                    {
+                                        <option value="@zone">@zone</option>
+                                    }
+                                }
+                            </select>
+                            <span asp-validation-for="PropertyZone" class="text-danger small"></span>
+                        </td>
+                        <th scope="row"><label asp-for="ResidentNo"></label></th>
+                        <td>
+                            <input asp-for="ResidentNo" class="form-control" autocomplete="off" maxlength="50" placeholder="Auto when blank" />
                             <span asp-validation-for="ResidentNo" class="text-danger small"></span>
-                        </div>
-                        <div class="col-md-6">
-                            <label asp-for="Password" class="form-label"></label>
+                        </td>
+                    </tr>
+                    <tr>
+                        <th scope="row"><label asp-for="Password"></label></th>
+                        <td>
                             <input asp-for="Password" class="form-control" autocomplete="new-password" />
                             <span asp-validation-for="Password" class="text-danger small"></span>
-                            <div class="form-text">Minimum 8 characters. User will be required to change this on first login.</div>
-                        </div>
-                        <div class="col-md-6">
-                            <label asp-for="ConfirmPassword" class="form-label"></label>
+                        </td>
+                        <th scope="row"><label asp-for="ConfirmPassword"></label></th>
+                        <td>
                             <input asp-for="ConfirmPassword" class="form-control" autocomplete="new-password" />
                             <span asp-validation-for="ConfirmPassword" class="text-danger small"></span>
-                        </div>
-                        <div class="col-md-6">
-                            <label asp-for="Email" class="form-label"></label>
+                        </td>
+                    </tr>
+                    <tr>
+                        <th scope="row"><label asp-for="Email"></label></th>
+                        <td>
                             <input asp-for="Email" class="form-control" type="email" />
                             <span asp-validation-for="Email" class="text-danger small"></span>
-                        </div>
-                    </div>
-
-                    <h2 class="h6 text-secondary mb-3 mt-4">Contact Information</h2>
-                    <div class="row g-3">
-                        <div class="col-md-6">
-                            <label asp-for="Mobile" class="form-label"></label>
+                        </td>
+                        <th scope="row"><label asp-for="Mobile"></label></th>
+                        <td>
                             <input asp-for="Mobile" class="form-control" type="tel" placeholder="03XXXXXXXXX" />
-                            <div class="form-text">Required. Pakistani mobile format: 03XXXXXXXXX.</div>
                             <span asp-validation-for="Mobile" class="text-danger small"></span>
-                        </div>
-                        <div class="col-md-6">
-                            <label asp-for="Mobile2" class="form-label"></label>
+                        </td>
+                    </tr>
+                    <tr>
+                        <th scope="row"><label asp-for="Mobile2"></label></th>
+                        <td>
                             <input asp-for="Mobile2" class="form-control" type="tel" />
                             <span asp-validation-for="Mobile2" class="text-danger small"></span>
-                        </div>
-                    </div>
-
-                    <h2 class="h6 text-secondary mb-3 mt-4">Residence Details</h2>
-                    <div class="row g-3">
-                        <div class="col-md-4">
-                            <label asp-for="UnitNo" class="form-label"></label>
+                        </td>
+                        <th scope="row"></th>
+                        <td></td>
+                    </tr>
+                    <tr>
+                        <th scope="row"><label asp-for="UnitNo"></label></th>
+                        <td>
                             <input asp-for="UnitNo" class="form-control" />
                             <span asp-validation-for="UnitNo" class="text-danger small"></span>
-                        </div>
-                        <div class="col-md-4">
-                            <label asp-for="Tower" class="form-label"></label>
+                        </td>
+                        <th scope="row"><label asp-for="Tower"></label></th>
+                        <td>
                             <input asp-for="Tower" class="form-control" />
                             <span asp-validation-for="Tower" class="text-danger small"></span>
-                        </div>
-                        <div class="col-md-4">
-                            <label asp-for="Block" class="form-label"></label>
+                        </td>
+                    </tr>
+                    <tr>
+                        <th scope="row"><label asp-for="Block"></label></th>
+                        <td>
                             <input asp-for="Block" class="form-control" />
                             <span asp-validation-for="Block" class="text-danger small"></span>
-                        </div>
-                        <div class="col-md-4">
-                            <label asp-for="Floor" class="form-label"></label>
+                        </td>
+                        <th scope="row"><label asp-for="Floor"></label></th>
+                        <td>
                             <input asp-for="Floor" class="form-control" />
                             <span asp-validation-for="Floor" class="text-danger small"></span>
-                        </div>
-                        <div class="col-md-8">
-                            <label asp-for="Street" class="form-label"></label>
+                        </td>
+                    </tr>
+                    <tr>
+                        <th scope="row"><label asp-for="Street"></label></th>
+                        <td>
                             <input asp-for="Street" class="form-control" />
                             <span asp-validation-for="Street" class="text-danger small"></span>
-                        </div>
-                        <div class="col-md-4">
-                            <label asp-for="Occupancy" class="form-label"></label>
-                            <select asp-for="Occupancy" class="form-select" asp-items="@(new SelectList(ResidentOccupancies.All))">
-                            </select>
-                            <span asp-validation-for="Occupancy" class="text-danger small"></span>
-                        </div>
-                        <div class="col-md-4">
-                            <label asp-for="ResidencyType" class="form-label"></label>
-                            <select asp-for="ResidencyType" class="form-select" asp-items="@(new SelectList(ResidentResidencyTypes.All))">
-                            </select>
-                            <span asp-validation-for="ResidencyType" class="text-danger small"></span>
-                        </div>
-                        <div class="col-md-4">
-                            <label asp-for="Status" class="form-label"></label>
-                            <select asp-for="Status" class="form-select" asp-items="@(new SelectList(ResidentStatuses.All))">
-                            </select>
-                            <span asp-validation-for="Status" class="text-danger small"></span>
-                        </div>
-                        <div class="col-md-4">
-                            <label asp-for="MoveInDate" class="form-label"></label>
+                        </td>
+                        <th scope="row"><label asp-for="MoveInDate"></label></th>
+                        <td>
                             <input asp-for="MoveInDate" class="form-control" type="date" />
                             <span asp-validation-for="MoveInDate" class="text-danger small"></span>
-                        </div>
-                    </div>
+                        </td>
+                    </tr>
+                    <tr>
+                        <th scope="row"><label asp-for="Occupancy"></label></th>
+                        <td>
+                            <select asp-for="Occupancy" class="form-select" asp-items="@(new SelectList(ResidentOccupancies.All))"></select>
+                            <span asp-validation-for="Occupancy" class="text-danger small"></span>
+                        </td>
+                        <th scope="row"><label asp-for="ResidencyType"></label></th>
+                        <td>
+                            <select asp-for="ResidencyType" class="form-select" asp-items="@(new SelectList(ResidentResidencyTypes.All))" id="ResidencyType"></select>
+                            <span asp-validation-for="ResidencyType" class="text-danger small"></span>
+                        </td>
+                    </tr>
+                    <tr>
+                        <th scope="row"><label asp-for="Status"></label></th>
+                        <td>
+                            <select asp-for="Status" class="form-select" asp-items="@(new SelectList(ResidentStatuses.All))"></select>
+                            <span asp-validation-for="Status" class="text-danger small"></span>
+                        </td>
+                        <th scope="row"></th>
+                        <td></td>
+                    </tr>
+                </tbody>
+            </table>
 
-                    <div id="tenant-fields" class="row g-3 mt-1" hidden>
-                        <div class="col-12">
-                            <p class="form-text mb-0">For tenants, optionally record the unit owner and lease end date.</p>
-                        </div>
-                        <div class="col-md-4">
-                            <label asp-for="OwnerName" class="form-label"></label>
-                            <input asp-for="OwnerName" class="form-control" />
-                            <span asp-validation-for="OwnerName" class="text-danger small"></span>
-                        </div>
-                        <div class="col-md-4">
-                            <label asp-for="OwnerContact" class="form-label"></label>
-                            <input asp-for="OwnerContact" class="form-control" placeholder="Phone or email" />
-                            <span asp-validation-for="OwnerContact" class="text-danger small"></span>
-                        </div>
-                        <div class="col-md-4">
-                            <label asp-for="LeaseEndDate" class="form-label"></label>
-                            <input asp-for="LeaseEndDate" class="form-control" type="date" />
-                            <span asp-validation-for="LeaseEndDate" class="text-danger small"></span>
-                        </div>
-                    </div>
-
-                    <p class="form-text mt-4 mb-0">Family members can be added after the resident is created.</p>
-                    <div class="mt-3">
-                        <button type="submit" class="btn btn-portal btn-admin">
-                            <i class="bi bi-person-plus me-1" aria-hidden="true"></i> Create Resident
-                        </button>
-                        <a asp-area="Staff" asp-controller="Residents" asp-action="Index" class="btn btn-outline-secondary ms-2">Cancel</a>
-                    </div>
-                </form>
+            <div id="tenant-fields" class="resident-create-tenant" hidden>
+                <table class="resident-create-table">
+                    <tbody>
+                        <tr>
+                            <th scope="row"><label asp-for="OwnerName"></label></th>
+                            <td>
+                                <input asp-for="OwnerName" class="form-control" />
+                                <span asp-validation-for="OwnerName" class="text-danger small"></span>
+                            </td>
+                            <th scope="row"><label asp-for="OwnerContact"></label></th>
+                            <td>
+                                <input asp-for="OwnerContact" class="form-control" placeholder="Phone or email" />
+                                <span asp-validation-for="OwnerContact" class="text-danger small"></span>
+                            </td>
+                        </tr>
+                        <tr>
+                            <th scope="row"><label asp-for="LeaseEndDate"></label></th>
+                            <td>
+                                <input asp-for="LeaseEndDate" class="form-control" type="date" />
+                                <span asp-validation-for="LeaseEndDate" class="text-danger small"></span>
+                            </td>
+                            <th scope="row"></th>
+                            <td></td>
+                        </tr>
+                    </tbody>
+                </table>
             </div>
-        </section>
-    </div>
-</div>
 
+            <p class="form-text mt-3 mb-0">Family members can be added after the resident is created.</p>
+            <div class="mt-3">
+                <button type="submit" class="btn btn-portal btn-admin">
+                    <i class="bi bi-person-plus me-1" aria-hidden="true"></i> Create Resident
+                </button>
+                <a asp-area="Staff" asp-controller="Residents" asp-action="Index" class="btn btn-outline-secondary ms-2">Cancel</a>
+            </div>
+        </form>
+    </div>
+</section>
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />

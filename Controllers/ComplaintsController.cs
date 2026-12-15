@@ -15,11 +15,13 @@ public class ComplaintsController : Controller
 {
     private readonly ApplicationDbContext _db;
     private readonly ComplaintWorkflow _workflow;
+    private readonly AppSettingsService _settings;
 
-    public ComplaintsController(ApplicationDbContext db, ComplaintWorkflow workflow)
+    public ComplaintsController(ApplicationDbContext db, ComplaintWorkflow workflow, AppSettingsService settings)
     {
         _db = db;
         _workflow = workflow;
+        _settings = settings;
     }
 
     [HttpGet]
@@ -42,6 +44,7 @@ public class ComplaintsController : Controller
                 Priority = c.Priority,
                 Status = c.Status,
                 DescriptionPreview = c.Description.Length > 120 ? c.Description.Substring(0, 120) + "…" : c.Description,
+                ChargeAmount = c.ChargeAmount,
                 CreatedAtUtc = c.CreatedAtUtc,
                 SlaDueAtUtc = c.SlaDueAtUtc,
                 IsOverdue = c.SlaDueAtUtc != null && c.SlaDueAtUtc < now
@@ -61,7 +64,8 @@ public class ComplaintsController : Controller
 
         return View(new CreateComplaintViewModel
         {
-            Categories = await ActiveCategoriesAsync(cancellationToken)
+            Categories = await ActiveCategoriesAsync(cancellationToken),
+            ProjectOptions = await ProjectOptionsAsync(cancellationToken)
         });
     }
 
@@ -75,6 +79,7 @@ public class ComplaintsController : Controller
             return RedirectToLogin();
 
         model.Categories = await ActiveCategoriesAsync(cancellationToken);
+        model.ProjectOptions = await ProjectOptionsAsync(cancellationToken);
         if (!ModelState.IsValid)
             return View(model);
 
@@ -142,6 +147,8 @@ public class ComplaintsController : Controller
             Status = complaint.Status,
             Description = complaint.Description,
             PreferredVisitTime = complaint.PreferredVisitTime,
+            Projects = complaint.Projects,
+            SelectedProjects = AppSettingsService.SplitListValues(complaint.Projects),
             DeclineReason = complaint.DeclineReason,
             WorkerName = complaint.WorkerName,
             WorkerPhone = complaint.WorkerPhone,
@@ -153,6 +160,11 @@ public class ComplaintsController : Controller
             SlaDueAtUtc = complaint.SlaDueAtUtc,
             IsOverdue = ComplaintWorkflow.IsOverdue(complaint, now),
             CanCancel = canCancel,
+            CanEditCharge = complaint.ServiceChargesBillId is null,
+            ChargeAmount = complaint.ChargeAmount,
+            ChargeBillingYear = complaint.ChargeBillingYear,
+            ChargeBillingMonth = complaint.ChargeBillingMonth,
+            ServiceChargesBillId = complaint.ServiceChargesBillId,
             History = complaint.History
                 .OrderBy(h => h.CreatedAtUtc)
                 .Select(h => new ComplaintHistoryItemViewModel
@@ -175,7 +187,14 @@ public class ComplaintsController : Controller
                 WorkerName = complaint.WorkerName ?? string.Empty,
                 WorkerPhone = complaint.WorkerPhone
             },
-            NoteForm = new NoteComplaintViewModel { ComplaintId = complaint.Uid }
+            NoteForm = new NoteComplaintViewModel { ComplaintId = complaint.Uid },
+            ChargeForm = new SetComplaintChargeViewModel
+            {
+                ComplaintId = complaint.Uid,
+                ChargeAmount = complaint.ChargeAmount,
+                ChargeBillingYear = complaint.ChargeBillingYear,
+                ChargeBillingMonth = complaint.ChargeBillingMonth
+            }
         };
     }
 
@@ -184,6 +203,9 @@ public class ComplaintsController : Controller
             .Where(c => c.IsActive)
             .OrderBy(c => c.SortOrder).ThenBy(c => c.Name)
             .ToListAsync(ct);
+
+    private Task<IReadOnlyList<string>> ProjectOptionsAsync(CancellationToken ct) =>
+        _settings.GetListValuesByKeyAsync(AppSettingKeys.Projects, ct);
 
     private async Task<int?> RequireResidentIdAsync()
     {

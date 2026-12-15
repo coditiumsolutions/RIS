@@ -68,6 +68,22 @@
                         </div>
                     </div>
 
+                    <h2 class="h5 mt-4 mb-3">Projects</h2>
+                    <div class="mb-3">
+                        <label asp-for="ProjectsConfigValue" class="form-label"></label>
+                        <textarea asp-for="ProjectsConfigValue" class="form-control" rows="5"
+                                  placeholder="Residential, Sports City, Paradise"></textarea>
+                        <div class="form-text">Config key <code>Projects</code>. Separate values with commas or new lines. Used by the complaint Project multi-select.</div>
+                    </div>
+
+                    <h2 class="h5 mt-4 mb-3">Property Zones</h2>
+                    <div class="mb-3">
+                        <label asp-for="ZoneConfigValue" class="form-label"></label>
+                        <textarea asp-for="ZoneConfigValue" class="form-control" rows="4"
+                                  placeholder="Plaza-1, Plaza-2, Plaza-Blue, Plaza-Green"></textarea>
+                        <div class="form-text">Config key <code>Zone</code>. Separate values with commas or new lines. Used by Add Resident Property Zone.</div>
+                    </div>
+
                     <h2 class="h5 mt-4 mb-3">Complaint SLA (hours)</h2>
                     <div class="row g-3">
                         <div class="col-md-4">

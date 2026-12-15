@@ -12,6 +12,7 @@ public class ComplaintListItemViewModel
     public string ResidentName { get; set; } = string.Empty;
     public string? ResidentUnit { get; set; }
     public string? WorkerName { get; set; }
+    public decimal? ChargeAmount { get; set; }
     public DateTime CreatedAtUtc { get; set; }
     public DateTime? SlaDueAtUtc { get; set; }
     public bool IsOverdue { get; set; }
@@ -23,9 +24,7 @@ public class ComplaintListViewModel
     public string? StatusFilter { get; set; }
     public string? PriorityFilter { get; set; }
     public int? CategoryFilter { get; set; }
-    public string? UnitFilter { get; set; }
-    public string? ResidentFilter { get; set; }
-    public string? WorkerFilter { get; set; }
+    public string? ResidentNoFilter { get; set; }
     public DateOnly? FromDate { get; set; }
     public DateOnly? ToDate { get; set; }
     public IReadOnlyList<ComplaintCategory> Categories { get; set; } = [];
@@ -52,6 +51,11 @@ public class CreateComplaintViewModel
     [StringLength(200)]
     [Display(Name = "Preferred visit time (optional)")]
     public string? PreferredVisitTime { get; set; }
+
+    [Display(Name = "Project")]
+    public List<string> SelectedProjects { get; set; } = [];
+
+    public IReadOnlyList<string> ProjectOptions { get; set; } = [];
 
     public IReadOnlyList<ComplaintCategory> Categories { get; set; } = [];
 }
@@ -89,6 +93,8 @@ public class ComplaintDetailsViewModel
     public string Status { get; set; } = string.Empty;
     public string Description { get; set; } = string.Empty;
     public string? PreferredVisitTime { get; set; }
+    public string? Projects { get; set; }
+    public IReadOnlyList<string> SelectedProjects { get; set; } = [];
     public string? DeclineReason { get; set; }
     public string? WorkerName { get; set; }
     public string? WorkerPhone { get; set; }
@@ -100,12 +106,19 @@ public class ComplaintDetailsViewModel
     public DateTime? SlaDueAtUtc { get; set; }
     public bool IsOverdue { get; set; }
     public bool CanCancel { get; set; }
+    public bool CanEditCharge { get; set; }
+    public string? ReturnUrl { get; set; }
+    public decimal? ChargeAmount { get; set; }
+    public int? ChargeBillingYear { get; set; }
+    public int? ChargeBillingMonth { get; set; }
+    public int? ServiceChargesBillId { get; set; }
     public IReadOnlyList<ComplaintHistoryItemViewModel> History { get; set; } = [];
     public IReadOnlyList<ComplaintPhotoItemViewModel> Photos { get; set; } = [];
 
     public DeclineComplaintViewModel DeclineForm { get; set; } = new();
     public AssignComplaintViewModel AssignForm { get; set; } = new();
     public NoteComplaintViewModel NoteForm { get; set; } = new();
+    public SetComplaintChargeViewModel ChargeForm { get; set; } = new();
 }
 
 public class DeclineComplaintViewModel
@@ -144,6 +157,37 @@ public class NoteComplaintViewModel
     [StringLength(1000)]
     [Display(Name = "Note")]
     public string Note { get; set; } = string.Empty;
+}
+
+public class SetComplaintChargeViewModel : IValidatableObject
+{
+    public int ComplaintId { get; set; }
+
+    public string? ReturnUrl { get; set; }
+
+    [Display(Name = "Service charge")]
+    [Range(0, 999999999.99)]
+    public decimal? ChargeAmount { get; set; }
+
+    [Display(Name = "Billing year")]
+    [Range(2000, 2100)]
+    public int? ChargeBillingYear { get; set; }
+
+    [Display(Name = "Billing month")]
+    [Range(1, 12)]
+    public int? ChargeBillingMonth { get; set; }
+
+    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+    {
+        var amount = ChargeAmount ?? 0m;
+        if (amount > 0)
+        {
+            if (ChargeBillingYear is null)
+                yield return new ValidationResult("Billing year is required when a charge is set.", [nameof(ChargeBillingYear)]);
+            if (ChargeBillingMonth is null)
+                yield return new ValidationResult("Billing month is required when a charge is set.", [nameof(ChargeBillingMonth)]);
+        }
+    }
 }
 
 public class ComplaintCategoryEditViewModel
@@ -205,6 +249,16 @@ public class AdminConfigurationViewModel
     [Display(Name = "Low SLA (hours)")]
     [Range(1, 8760)]
     public int SlaLowHours { get; set; } = 168;
+
+    [Display(Name = "Projects")]
+    [StringLength(2000)]
+    [DataType(DataType.MultilineText)]
+    public string? ProjectsConfigValue { get; set; }
+
+    [Display(Name = "Property Zones")]
+    [StringLength(2000)]
+    [DataType(DataType.MultilineText)]
+    public string? ZoneConfigValue { get; set; }
 
     [Display(Name = "Enable SMS notifications")]
     public bool SmsNotificationsEnabled { get; set; }

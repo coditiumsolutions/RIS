@@ -46,6 +46,7 @@
                             <th>Category</th>
                             <th>Priority</th>
                             <th>Status</th>
+                            <th>Service charge</th>
                             <th>Submitted</th>
                             <th></th>
                         </tr>
@@ -64,6 +65,7 @@
                                         <span class="badge text-bg-danger ms-1">Overdue</span>
                                     }
                                 </td>
+                                <td>@(item.ChargeAmount is > 0 ? item.ChargeAmount.Value.ToString("N2") : "—")</td>
                                 <td>@TimeZone.FormatDateTime(item.CreatedAtUtc, "dd MMM yyyy, HH:mm")</td>
                                 <td><a class="btn btn-sm btn-outline-secondary" asp-action="Details" asp-route-id="@item.Uid">Details</a></td>
                             </tr>

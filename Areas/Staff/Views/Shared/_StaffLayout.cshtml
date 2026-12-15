@@ -26,14 +26,30 @@
     var showComplaints = User.HasPermission(StaffPermissions.ComplaintsView);
     var showResidents = User.HasPermission(StaffPermissions.ResidentsManage);
     var showBilling = User.HasPermission(StaffPermissions.BillingView);
+    var showBillingCollect = User.HasPermission(StaffPermissions.BillingCollect);
     var showUsers = User.HasPermission(StaffPermissions.StaffManage);
     var showConfig = User.HasPermission(StaffPermissions.SettingsManage);
     var showBillingSetup = User.HasPermission(StaffPermissions.BillingManage);
     var showNotifications = User.HasPermission(StaffPermissions.NotificationsView);
     var showGatePass = User.HasPermission(StaffPermissions.GatePassView);
     var showSetups = true;
+    var showModules = showVisitors || showWalkIn || showGatePass || showNotifications || showSetups;
 
     var homeController = showDashboard ? "Dashboard" : showDesk ? "Desk" : "Password";
+    var modulesController = showVisitors || showWalkIn
+        ? "Visitors"
+        : showGatePass
+            ? "GatePass"
+            : showNotifications
+                ? "Notifications"
+                : showConfig
+                    ? "Configurations"
+                    : showUsers
+                        ? "Users"
+                        : "Password";
+    var modulesAction = string.Equals(modulesController, "Visitors", StringComparison.OrdinalIgnoreCase) && !showVisitors && showWalkIn
+        ? "WalkIn"
+        : "Index";
     var displayName = User.Identity?.Name ?? "Staff";
     var initials = string.Concat(displayName
         .Split(' ', StringSplitOptions.RemoveEmptyEntries)
@@ -46,23 +62,27 @@
 
     var isGenerateBills = string.Equals(controller, "Residents", StringComparison.OrdinalIgnoreCase)
         && string.Equals(action, "GenerateBills", StringComparison.OrdinalIgnoreCase);
+    var isPayBills = string.Equals(controller, "Billing", StringComparison.OrdinalIgnoreCase)
+        && (IsAction("PayBills") || IsAction("Pay"));
     var isBillingListAction = string.Equals(controller, "Billing", StringComparison.OrdinalIgnoreCase)
         && (IsAction("Electricity") || IsAction("Index") || IsAction("CableNet") || IsAction("Services")
             || IsAction("Water") || IsAction("Grocery") || IsAction("Generate") || IsAction("Reports")
-            || IsAction("Print") || IsAction("MarkPaid") || IsAction("PrintBills") || IsAction("PrintComposite"));
+            || IsAction("Print") || IsAction("MarkPaid") || IsAction("PrintBills") || IsAction("PrintComposite")
+            || IsAction("PayBills") || IsAction("Pay"));
     var allBillsNavOpen = isBillingListAction
-        && !(IsAction("PrintBills") || IsAction("PrintComposite") || IsAction("Reports"));
+        && !(IsAction("PrintBills") || IsAction("PrintComposite") || IsAction("Reports")
+            || IsAction("PayBills") || IsAction("Pay"));
 
     var navModule = controller.ToLowerInvariant() switch
     {
         "billing" => "billings",
         "residents" when isGenerateBills => "billings",
-        "users" or "configurations" or "password" or "billingsetup" => "setups",
+        "users" or "configurations" or "password" or "billingsetup" => "modules",
         "residents" => "residents",
         "complaints" => "complaints",
-        "visitors" => "visitors",
-        "notifications" => "notifications",
-        "gatepass" => "gatepass",
+        "visitors" or "notifications" or "gatepass" => "modules",
+        // Dashboard/Desk have no module of their own — show Modules so the sidebar is not empty on first login.
+        "dashboard" or "desk" when showModules => "modules",
         _ => "home"
     };
 
@@ -74,12 +94,17 @@
         "residents" => "Residents",
         "billings" => "Bills",
         "complaints" => "Complaints",
-        "visitors" => "Visitors",
-        "gatepass" => "Gate Pass",
-        "notifications" => "Notifications",
-        "setups" => "Setup",
+        "modules" => "Modules",
         _ => string.Empty
     };
+
+    var visitorsNavOpen = string.Equals(controller, "Visitors", StringComparison.OrdinalIgnoreCase);
+    var gatePassNavOpen = string.Equals(controller, "GatePass", StringComparison.OrdinalIgnoreCase);
+    var notificationsNavOpen = string.Equals(controller, "Notifications", StringComparison.OrdinalIgnoreCase);
+    var setupsNavOpen = string.Equals(controller, "Users", StringComparison.OrdinalIgnoreCase)
+        || string.Equals(controller, "Configurations", StringComparison.OrdinalIgnoreCase)
+        || string.Equals(controller, "Password", StringComparison.OrdinalIgnoreCase)
+        || string.Equals(controller, "BillingSetup", StringComparison.OrdinalIgnoreCase);
 
     var visitorView = Context.Request.Query["view"].ToString();
     if (string.IsNullOrWhiteSpace(visitorView) && Active("Visitors") == "active" && ActiveAction("Visitors", "WalkIn") != "active")
@@ -150,27 +175,10 @@
                         <a asp-area="Staff" asp-controller="Complaints" asp-action="Index"
                            class="@ModuleActive("complaints")" data-nav-module="complaints" data-module-title="Complaints">Complaints</a>
                     }
-                    @if (showVisitors || showWalkIn)
+                    @if (showModules)
                     {
-                        <a asp-area="Staff" asp-controller="Visitors" asp-action="@(showVisitors ? "Index" : "WalkIn")"
-                           class="@ModuleActive("visitors")" data-nav-module="visitors" data-module-title="Visitors">Visitors</a>
-                    }
-                    @if (showGatePass)
-                    {
-                        <a asp-area="Staff" asp-controller="GatePass" asp-action="Index"
-                           class="@ModuleActive("gatepass")" data-nav-module="gatepass" data-module-title="Gate Pass">Gate Pass</a>
-                    }
-                    @if (showNotifications)
-                    {
-                        <a asp-area="Staff" asp-controller="Notifications" asp-action="Index"
-                           class="@ModuleActive("notifications")" data-nav-module="notifications" data-module-title="Notifications">Notifications</a>
-                    }
-                    @if (showSetups)
-                    {
-                        <a asp-area="Staff"
-                           asp-controller="@(showConfig ? "Configurations" : showUsers ? "Users" : "Password")"
-                           asp-action="Index"
-                           class="@ModuleActive("setups")" data-nav-module="setups" data-module-title="Setup">Setup</a>
+                        <a asp-area="Staff" asp-controller="@modulesController" asp-action="@modulesAction"
+                           class="@ModuleActive("modules")" data-nav-module="modules" data-module-title="Modules">Modules</a>
                     }
                 </nav>
             </div>
@@ -214,6 +222,14 @@
                                     <span class="app-sidebar-label">Generate Bills</span>
                                 </a>
                             }
+                            @if (showBillingCollect)
+                            {
+                                <a class="@(isPayBills ? "active" : null)"
+                                   asp-area="Staff" asp-controller="Billing" asp-action="PayBills">
+                                    <i class="bi bi-cash-coin" aria-hidden="true"></i>
+                                    <span class="app-sidebar-label">Pay Bills</span>
+                                </a>
+                            }
                             <a class="@(IsAction("PrintBills") || IsAction("PrintComposite") ? "active" : null)"
                                asp-area="Staff" asp-controller="Billing" asp-action="PrintBills">
                                 <i class="bi bi-printer" aria-hidden="true"></i>
@@ -231,63 +247,32 @@
                                 </button>
                                 <div id="staff-all-bills-links" class="nav-group-items" @(allBillsNavOpen ? null : "hidden")>
                                     <a class="@ActiveAction("Billing", "Electricity")" asp-area="Staff" asp-controller="Billing" asp-action="Electricity">
-                                        <i class="bi bi-lightning-charge" aria-hidden="true"></i>
+                                        <i class="bi bi-dot" aria-hidden="true"></i>
                                         <span class="app-sidebar-label">Electricity</span>
                                     </a>
                                     <a class="@(Active("Billing") == "active" && (IsAction("Index") || IsAction("Generate") || IsAction("Reports") || IsAction("Print") || IsAction("MarkPaid")) ? "active" : null)"
                                        asp-area="Staff" asp-controller="Billing" asp-action="Index">
-                                        <i class="bi bi-building-gear" aria-hidden="true"></i>
+                                        <i class="bi bi-dot" aria-hidden="true"></i>
                                         <span class="app-sidebar-label">Maintenance</span>
                                     </a>
                                     <a class="@ActiveAction("Billing", "CableNet")" asp-area="Staff" asp-controller="Billing" asp-action="CableNet">
-                                        <i class="bi bi-broadcast" aria-hidden="true"></i>
+                                        <i class="bi bi-dot" aria-hidden="true"></i>
                                         <span class="app-sidebar-label">Cable Net</span>
                                     </a>
                                     <a class="@ActiveAction("Billing", "Services")" asp-area="Staff" asp-controller="Billing" asp-action="Services">
-                                        <i class="bi bi-tools" aria-hidden="true"></i>
+                                        <i class="bi bi-dot" aria-hidden="true"></i>
                                         <span class="app-sidebar-label">Services</span>
                                     </a>
                                     <a class="@ActiveAction("Billing", "Water")" asp-area="Staff" asp-controller="Billing" asp-action="Water">
-                                        <i class="bi bi-droplet" aria-hidden="true"></i>
+                                        <i class="bi bi-dot" aria-hidden="true"></i>
                                         <span class="app-sidebar-label">Water</span>
                                     </a>
                                     <a class="@ActiveAction("Billing", "Grocery")" asp-area="Staff" asp-controller="Billing" asp-action="Grocery">
-                                        <i class="bi bi-basket" aria-hidden="true"></i>
+                                        <i class="bi bi-dot" aria-hidden="true"></i>
                                         <span class="app-sidebar-label">Grocery</span>
                                     </a>
                                 </div>
                             </div>
-                        </div>
-                    }
-
-                    @if (showSetups)
-                    {
-                        <div class="nav-module-panel@(navModule == "setups" ? " is-active" : null)" data-nav-panel="setups" @(navModule == "setups" ? null : "hidden")>
-                            @if (showConfig)
-                            {
-                                <a class="@Active("Configurations")" asp-area="Staff" asp-controller="Configurations" asp-action="Index">
-                                    <i class="bi bi-sliders" aria-hidden="true"></i>
-                                    <span class="app-sidebar-label">Config</span>
-                                </a>
-                            }
-                            @if (showUsers)
-                            {
-                                <a class="@Active("Users")" asp-area="Staff" asp-controller="Users" asp-action="Index">
-                                    <i class="bi bi-people" aria-hidden="true"></i>
-                                    <span class="app-sidebar-label">Users</span>
-                                </a>
-                            }
-                            @if (showBillingSetup)
-                            {
-                                <a class="@Active("BillingSetup")" asp-area="Staff" asp-controller="BillingSetup" asp-action="Index">
-                                    <i class="bi bi-calendar2-check" aria-hidden="true"></i>
-                                    <span class="app-sidebar-label">Billing Setup</span>
-                                </a>
-                            }
-                            <a class="@Active("Password")" asp-area="Staff" asp-controller="Password" asp-action="Index">
-                                <i class="bi bi-key" aria-hidden="true"></i>
-                                <span class="app-sidebar-label">Change Passwords</span>
-                            </a>
                         </div>
                     }
 
@@ -342,75 +327,152 @@
                         </div>
                     }
 
-                    @if (showVisitors || showWalkIn)
+                    @if (showModules)
                     {
-                        <div class="nav-module-panel@(navModule == "visitors" ? " is-active" : null)" data-nav-panel="visitors" @(navModule == "visitors" ? null : "hidden")>
-                            @if (showWalkIn)
+                        <div class="nav-module-panel@(navModule == "modules" ? " is-active" : null)" data-nav-panel="modules" @(navModule == "modules" ? null : "hidden")>
+                            @if (showVisitors || showWalkIn)
                             {
-                                <a class="@ActiveAction("Visitors", "WalkIn")" asp-area="Staff" asp-controller="Visitors" asp-action="WalkIn">
-                                    <i class="bi bi-person-plus" aria-hidden="true"></i>
-                                    <span class="app-sidebar-label">Add Record</span>
-                                </a>
+                                <div class="nav-group@(visitorsNavOpen ? " open" : null)">
+                                    <button type="button"
+                                            class="nav-link-btn nav-group-toggle@(visitorsNavOpen ? " active" : null)"
+                                            data-nav-group-toggle
+                                            aria-expanded="@(visitorsNavOpen ? "true" : "false")"
+                                            aria-controls="staff-modules-visitors">
+                                        <i class="bi bi-people" aria-hidden="true"></i>
+                                        <span class="app-sidebar-label">Visitors</span>
+                                        <i class="bi bi-chevron-down nav-group-caret" aria-hidden="true"></i>
+                                    </button>
+                                    <div id="staff-modules-visitors" class="nav-group-items" @(visitorsNavOpen ? null : "hidden")>
+                                        @if (showWalkIn)
+                                        {
+                                            <a class="@ActiveAction("Visitors", "WalkIn")" asp-area="Staff" asp-controller="Visitors" asp-action="WalkIn">
+                                                <i class="bi bi-dot" aria-hidden="true"></i>
+                                                <span class="app-sidebar-label">Add Record</span>
+                                            </a>
+                                        }
+                                        @if (showVisitors)
+                                        {
+                                            <a class="@(Active("Visitors") == "active" && ActiveAction("Visitors", "WalkIn") != "active" && string.Equals(visitorView, "today", StringComparison.OrdinalIgnoreCase) ? "active" : null)"
+                                               asp-area="Staff" asp-controller="Visitors" asp-action="Index" asp-route-view="today">
+                                                <i class="bi bi-dot" aria-hidden="true"></i>
+                                                <span class="app-sidebar-label">Today Visits</span>
+                                            </a>
+                                            <a class="@(Active("Visitors") == "active" && ActiveAction("Visitors", "WalkIn") != "active" && (string.Equals(visitorView, "all", StringComparison.OrdinalIgnoreCase) || string.IsNullOrWhiteSpace(visitorView)) ? "active" : null)"
+                                               asp-area="Staff" asp-controller="Visitors" asp-action="Index" asp-route-view="all">
+                                                <i class="bi bi-dot" aria-hidden="true"></i>
+                                                <span class="app-sidebar-label">All Records</span>
+                                            </a>
+                                            <a class="@(Active("Visitors") == "active" && ActiveAction("Visitors", "WalkIn") != "active" && string.Equals(visitorView, "history", StringComparison.OrdinalIgnoreCase) ? "active" : null)"
+                                               asp-area="Staff" asp-controller="Visitors" asp-action="Index" asp-route-view="history">
+                                                <i class="bi bi-dot" aria-hidden="true"></i>
+                                                <span class="app-sidebar-label">History Visits</span>
+                                            </a>
+                                        }
+                                    </div>
+                                </div>
                             }
-                            @if (showVisitors)
+                            @if (showGatePass)
                             {
-                                <a class="@(Active("Visitors") == "active" && ActiveAction("Visitors", "WalkIn") != "active" && string.Equals(visitorView, "today", StringComparison.OrdinalIgnoreCase) ? "active" : null)"
-                                   asp-area="Staff" asp-controller="Visitors" asp-action="Index" asp-route-view="today">
-                                    <i class="bi bi-calendar-day" aria-hidden="true"></i>
-                                    <span class="app-sidebar-label">Today Visits</span>
-                                </a>
-                                <a class="@(Active("Visitors") == "active" && ActiveAction("Visitors", "WalkIn") != "active" && (string.Equals(visitorView, "all", StringComparison.OrdinalIgnoreCase) || string.IsNullOrWhiteSpace(visitorView)) ? "active" : null)"
-                                   asp-area="Staff" asp-controller="Visitors" asp-action="Index" asp-route-view="all">
-                                    <i class="bi bi-people" aria-hidden="true"></i>
-                                    <span class="app-sidebar-label">All Records</span>
-                                </a>
-                                <a class="@(Active("Visitors") == "active" && ActiveAction("Visitors", "WalkIn") != "active" && string.Equals(visitorView, "history", StringComparison.OrdinalIgnoreCase) ? "active" : null)"
-                                   asp-area="Staff" asp-controller="Visitors" asp-action="Index" asp-route-view="history">
-                                    <i class="bi bi-clock-history" aria-hidden="true"></i>
-                                    <span class="app-sidebar-label">History Visits</span>
-                                </a>
+                                <div class="nav-group@(gatePassNavOpen ? " open" : null)">
+                                    <button type="button"
+                                            class="nav-link-btn nav-group-toggle@(gatePassNavOpen ? " active" : null)"
+                                            data-nav-group-toggle
+                                            aria-expanded="@(gatePassNavOpen ? "true" : "false")"
+                                            aria-controls="staff-modules-gatepass">
+                                        <i class="bi bi-door-open" aria-hidden="true"></i>
+                                        <span class="app-sidebar-label">Gate Pass</span>
+                                        <i class="bi bi-chevron-down nav-group-caret" aria-hidden="true"></i>
+                                    </button>
+                                    <div id="staff-modules-gatepass" class="nav-group-items" @(gatePassNavOpen ? null : "hidden")>
+                                        @if (User.HasPermission(StaffPermissions.GatePassManage))
+                                        {
+                                            <a class="@ActiveAction("GatePass", "Create")" asp-area="Staff" asp-controller="GatePass" asp-action="Create">
+                                                <i class="bi bi-dot" aria-hidden="true"></i>
+                                                <span class="app-sidebar-label">Create Gate Pass</span>
+                                            </a>
+                                        }
+                                        <a class="@(Active("GatePass") == "active" && !IsAction("Create") && !QueryEquals("status", "Pending") ? "active" : null)"
+                                           asp-area="Staff" asp-controller="GatePass" asp-action="Index">
+                                            <i class="bi bi-dot" aria-hidden="true"></i>
+                                            <span class="app-sidebar-label">All Gate Passes</span>
+                                        </a>
+                                        <a class="@(QueryEquals("status", "Pending") ? "active" : null)"
+                                           asp-area="Staff" asp-controller="GatePass" asp-action="Index" asp-route-status="Pending">
+                                            <i class="bi bi-dot" aria-hidden="true"></i>
+                                            <span class="app-sidebar-label">Pending</span>
+                                        </a>
+                                    </div>
+                                </div>
                             }
-                        </div>
-                    }
-
-                    @if (showGatePass)
-                    {
-                        <div class="nav-module-panel@(navModule == "gatepass" ? " is-active" : null)" data-nav-panel="gatepass" @(navModule == "gatepass" ? null : "hidden")>
-                            @if (User.HasPermission(StaffPermissions.GatePassManage))
+                            @if (showNotifications)
                             {
-                                <a class="@ActiveAction("GatePass", "Create")" asp-area="Staff" asp-controller="GatePass" asp-action="Create">
-                                    <i class="bi bi-plus-lg" aria-hidden="true"></i>
-                                    <span class="app-sidebar-label">Create Gate Pass</span>
-                                </a>
+                                <div class="nav-group@(notificationsNavOpen ? " open" : null)">
+                                    <button type="button"
+                                            class="nav-link-btn nav-group-toggle@(notificationsNavOpen ? " active" : null)"
+                                            data-nav-group-toggle
+                                            aria-expanded="@(notificationsNavOpen ? "true" : "false")"
+                                            aria-controls="staff-modules-notifications">
+                                        <i class="bi bi-bell" aria-hidden="true"></i>
+                                        <span class="app-sidebar-label">Notifications</span>
+                                        <i class="bi bi-chevron-down nav-group-caret" aria-hidden="true"></i>
+                                    </button>
+                                    <div id="staff-modules-notifications" class="nav-group-items" @(notificationsNavOpen ? null : "hidden")>
+                                        @if (User.HasPermission(StaffPermissions.NotificationsManage))
+                                        {
+                                            <a class="@ActiveAction("Notifications", "Create")" asp-area="Staff" asp-controller="Notifications" asp-action="Create">
+                                                <i class="bi bi-dot" aria-hidden="true"></i>
+                                                <span class="app-sidebar-label">Add Notification</span>
+                                            </a>
+                                        }
+                                        <a class="@(Active("Notifications") == "active" && !IsAction("Create") ? "active" : null)"
+                                           asp-area="Staff" asp-controller="Notifications" asp-action="Index">
+                                            <i class="bi bi-dot" aria-hidden="true"></i>
+                                            <span class="app-sidebar-label">All Notifications</span>
+                                        </a>
+                                    </div>
+                                </div>
                             }
-                            <a class="@(Active("GatePass") == "active" && !IsAction("Create") ? "active" : null)"
-                               asp-area="Staff" asp-controller="GatePass" asp-action="Index">
-                                <i class="bi bi-door-open" aria-hidden="true"></i>
-                                <span class="app-sidebar-label">All Gate Passes</span>
-                            </a>
-                            <a class="@(QueryEquals("status", "Pending") ? "active" : null)"
-                               asp-area="Staff" asp-controller="GatePass" asp-action="Index" asp-route-status="Pending">
-                                <i class="bi bi-hourglass-split" aria-hidden="true"></i>
-                                <span class="app-sidebar-label">Pending</span>
-                            </a>
-                        </div>
-                    }
-
-                    @if (showNotifications)
-                    {
-                        <div class="nav-module-panel@(navModule == "notifications" ? " is-active" : null)" data-nav-panel="notifications" @(navModule == "notifications" ? null : "hidden")>
-                            @if (User.HasPermission(StaffPermissions.NotificationsManage))
+                            @if (showSetups)
                             {
-                                <a class="@ActiveAction("Notifications", "Create")" asp-area="Staff" asp-controller="Notifications" asp-action="Create">
-                                    <i class="bi bi-plus-lg" aria-hidden="true"></i>
-                                    <span class="app-sidebar-label">Add Notification</span>
-                                </a>
+                                <div class="nav-group@(setupsNavOpen ? " open" : null)">
+                                    <button type="button"
+                                            class="nav-link-btn nav-group-toggle@(setupsNavOpen ? " active" : null)"
+                                            data-nav-group-toggle
+                                            aria-expanded="@(setupsNavOpen ? "true" : "false")"
+                                            aria-controls="staff-modules-setup">
+                                        <i class="bi bi-gear" aria-hidden="true"></i>
+                                        <span class="app-sidebar-label">Setup</span>
+                                        <i class="bi bi-chevron-down nav-group-caret" aria-hidden="true"></i>
+                                    </button>
+                                    <div id="staff-modules-setup" class="nav-group-items" @(setupsNavOpen ? null : "hidden")>
+                                        @if (showConfig)
+                                        {
+                                            <a class="@Active("Configurations")" asp-area="Staff" asp-controller="Configurations" asp-action="Index">
+                                                <i class="bi bi-dot" aria-hidden="true"></i>
+                                                <span class="app-sidebar-label">Config</span>
+                                            </a>
+                                        }
+                                        @if (showUsers)
+                                        {
+                                            <a class="@Active("Users")" asp-area="Staff" asp-controller="Users" asp-action="Index">
+                                                <i class="bi bi-dot" aria-hidden="true"></i>
+                                                <span class="app-sidebar-label">Users</span>
+                                            </a>
+                                        }
+                                        @if (showBillingSetup)
+                                        {
+                                            <a class="@Active("BillingSetup")" asp-area="Staff" asp-controller="BillingSetup" asp-action="Index">
+                                                <i class="bi bi-dot" aria-hidden="true"></i>
+                                                <span class="app-sidebar-label">Billing Setup</span>
+                                            </a>
+                                        }
+                                        <a class="@Active("Password")" asp-area="Staff" asp-controller="Password" asp-action="Index">
+                                            <i class="bi bi-dot" aria-hidden="true"></i>
+                                            <span class="app-sidebar-label">Change Passwords</span>
+                                        </a>
+                                    </div>
+                                </div>
                             }
-                            <a class="@(Active("Notifications") == "active" && !IsAction("Create") ? "active" : null)"
-                               asp-area="Staff" asp-controller="Notifications" asp-action="Index">
-                                <i class="bi bi-bell" aria-hidden="true"></i>
-                                <span class="app-sidebar-label">All Notifications</span>
-                            </a>
                         </div>
                     }
 
