@@ -1977,6 +1977,11 @@ button.login-role-tile.is-active {
   .project-card-disabled .coming-soon-badge {
     max-width: calc(100% - 3.1rem);
   }
+
+  .portal-resident .project-card-grid.project-card-grid-images {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
 }
 
 @media (min-width: 1025px) {
@@ -1992,7 +1997,7 @@ button.login-role-tile.is-active {
   }
 
   .portal-resident .project-card-grid.project-card-grid-images {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
@@ -2070,37 +2075,43 @@ button.login-role-tile.is-active {
   white-space: normal;
 }
 
-/* Keep resident quick-link tiles compact on dashboard/login pages. */
+/* Keep resident quick-link tiles compact on the post-login dashboard. */
 .portal-resident .project-card-grid-images {
-  gap: 0.65rem;
+  gap: 0.5rem;
+}
+
+.portal-resident .project-card-grid-images .project-card-media {
+  border-radius: 0.7rem;
 }
 
 .portal-resident .project-card-grid-images .project-card-media-frame {
-  aspect-ratio: 16 / 8;
+  aspect-ratio: 16 / 6;
+  max-height: 4.75rem;
 }
 
 .portal-resident .project-card-grid-images .project-card-media .project-card-copy {
-  padding: 0.8rem 0.9rem 0.9rem;
+  padding: 0.5rem 0.6rem 0.58rem;
 }
 
 .portal-resident .project-card-grid-images .project-card-title {
-  font-size: 1.02rem;
+  font-size: 0.88rem;
   line-height: 1.2;
 }
 
 .portal-resident .project-card-grid-images .project-card-subtitle {
-  margin-top: 0.2rem;
-  font-size: 0.82rem;
-  line-height: 1.3;
+  margin-top: 0.12rem;
+  font-size: 0.72rem;
+  line-height: 1.25;
 }
 
 @media (max-width: 479.98px) {
   .portal-resident .project-card-grid-images .project-card-media .project-card-copy {
-    padding: 0.72rem 0.82rem 0.82rem;
+    padding: 0.48rem 0.58rem 0.55rem;
   }
 
   .portal-resident .project-card-grid-images .project-card-media-frame {
-    aspect-ratio: 16 / 9;
+    aspect-ratio: 16 / 7;
+    max-height: 5.25rem;
   }
 }
 
