@@ -1957,6 +1957,10 @@ button.login-role-tile.is-active {
   .portal-resident .project-card-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
+
+  .portal-resident .project-card-grid.project-card-grid-images {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
 }
 
 .project-card {
@@ -2031,6 +2035,40 @@ button.login-role-tile.is-active {
 .project-card-media .project-card-title,
 .project-card-media .project-card-subtitle {
   white-space: normal;
+}
+
+/* Keep resident quick-link tiles compact on dashboard/login pages. */
+.portal-resident .project-card-grid-images {
+  gap: 0.65rem;
+}
+
+.portal-resident .project-card-grid-images .project-card-media-frame {
+  aspect-ratio: 16 / 8;
+}
+
+.portal-resident .project-card-grid-images .project-card-media .project-card-copy {
+  padding: 0.8rem 0.9rem 0.9rem;
+}
+
+.portal-resident .project-card-grid-images .project-card-title {
+  font-size: 1.02rem;
+  line-height: 1.2;
+}
+
+.portal-resident .project-card-grid-images .project-card-subtitle {
+  margin-top: 0.2rem;
+  font-size: 0.82rem;
+  line-height: 1.3;
+}
+
+@media (max-width: 479.98px) {
+  .portal-resident .project-card-grid-images .project-card-media .project-card-copy {
+    padding: 0.72rem 0.82rem 0.82rem;
+  }
+
+  .portal-resident .project-card-grid-images .project-card-media-frame {
+    aspect-ratio: 16 / 9;
+  }
 }
 
 .portal-resident .project-card-media,
