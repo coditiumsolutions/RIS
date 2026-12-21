@@ -21,6 +21,28 @@
   --rp-mobile-header-offset: 6.75rem;
 }
 
+/* Resident portal after login uses the same navy / royal palette as the login page. */
+body.portal-resident {
+  --rp-primary: #142b4a;
+  --rp-primary-rgb: 20, 43, 74;
+  --rp-primary-deep: #142b4a;
+  --rp-secondary: #2563eb;
+  --rp-accent: #2563eb;
+  --rp-accent-soft: #dbeafe;
+  --rp-bg: #f5f7fb;
+  --rp-text: #142b4a;
+  --rp-muted: #5b6b7c;
+  --rp-border: rgba(20, 43, 74, 0.12);
+  --rp-shadow: 0 10px 30px rgba(20, 43, 74, 0.1);
+  --rp-shadow-sm: 0 4px 14px rgba(20, 43, 74, 0.08);
+  --bs-primary: #2563eb;
+  --bs-primary-rgb: 37, 99, 235;
+  --bs-link-color: #2563eb;
+  --bs-link-hover-color: #1d4ed8;
+  color: var(--rp-text);
+  background: var(--rp-bg);
+}
+
 *,
 *::before,
 *::after {
@@ -593,7 +615,7 @@ button.login-role-tile.is-active {
 .app-header-resident-identity .app-header-resident-no-part {
   font-weight: 750;
   letter-spacing: 0.02em;
-  color: #ffc900;
+  color: #93c5fd;
 }
 
 .app-header-primary-inner > .app-user-menu {
@@ -958,7 +980,7 @@ button.login-role-tile.is-active {
 .portal-resident .app-sidebar {
   background: #142b4a;
   border-right-color: rgba(255, 255, 255, 0.06);
-  color: #e6f4f4;
+  color: #e8eef7;
 }
 
 .portal-reception .app-header-primary {
@@ -977,7 +999,7 @@ button.login-role-tile.is-active {
 }
 
 .portal-resident .app-header-primary::after {
-  background: linear-gradient(90deg, transparent, rgba(255, 201, 0, 0.85), transparent);
+  background: linear-gradient(90deg, transparent, rgba(147, 197, 253, 0.9), transparent);
 }
 
 .portal-resident .app-user-menu .dropdown-toggle {
@@ -994,8 +1016,8 @@ button.login-role-tile.is-active {
 }
 
 .portal-resident .app-avatar {
-  background: #ffc900;
-  color: #1d1d1d;
+  background: linear-gradient(145deg, #3b82f6, #2563eb);
+  color: #fff;
 }
 
 .app-sidebar-nav {
@@ -1025,11 +1047,11 @@ button.login-role-tile.is-active {
 .portal-resident .app-sidebar-nav > a,
 .portal-resident .app-sidebar-nav > .nav-group,
 .portal-resident .app-sidebar-nav > form {
-  border-bottom: 1px solid rgba(255, 220, 140, 0.38);
+  border-bottom: 1px solid rgba(147, 197, 253, 0.28);
 }
 
 .portal-resident .app-sidebar-nav .nav-group-items > a {
-  border-bottom: 1px solid rgba(255, 220, 140, 0.28);
+  border-bottom: 1px solid rgba(147, 197, 253, 0.18);
 }
 
 .portal-reception .app-sidebar-nav > a,
@@ -1039,7 +1061,7 @@ button.login-role-tile.is-active {
 }
 
 .portal-resident .app-sidebar-nav > :last-child {
-  border-bottom: 1px solid rgba(255, 220, 140, 0.38);
+  border-bottom: 1px solid rgba(147, 197, 253, 0.28);
 }
 
 .portal-reception .app-sidebar-nav > :last-child {
@@ -1119,7 +1141,7 @@ button.login-role-tile.is-active {
 
 .portal-resident .app-sidebar-nav a,
 .portal-resident .app-sidebar-nav button.nav-link-btn {
-  color: #e6f4f4;
+  color: #e8eef7;
 }
 
 .app-sidebar-nav a i,
@@ -1142,7 +1164,7 @@ button.login-role-tile.is-active {
 
 .portal-resident .app-sidebar-nav a i,
 .portal-resident .app-sidebar-nav button.nav-link-btn i {
-  color: #ffc900;
+  color: #bfdbfe;
 }
 
 .app-sidebar-nav a:hover,
@@ -1171,14 +1193,20 @@ button.login-role-tile.is-active {
 
 .portal-resident .app-sidebar-nav a.nav-link-account,
 .portal-resident .app-sidebar-nav a.nav-link-account:hover,
-.portal-resident .app-sidebar-nav a.nav-link-account.active,
+.portal-resident .app-sidebar-nav a.nav-link-account.active {
+  color: #bfdbfe;
+}
+
 .portal-reception .app-sidebar-nav a.nav-link-account,
 .portal-reception .app-sidebar-nav a.nav-link-account:hover,
 .portal-reception .app-sidebar-nav a.nav-link-account.active {
   color: #ffc900;
 }
 
-.portal-resident .app-sidebar-nav a.nav-link-account i,
+.portal-resident .app-sidebar-nav a.nav-link-account i {
+  color: #bfdbfe;
+}
+
 .portal-reception .app-sidebar-nav a.nav-link-account i {
   color: #ffc900;
 }
@@ -1237,17 +1265,22 @@ button.login-role-tile.is-active {
   background: rgba(255, 255, 255, 0.14);
 }
 
-.portal-reception .app-sidebar-nav a.active,
-.portal-resident .app-sidebar-nav a.active {
+.portal-reception .app-sidebar-nav a.active {
   background: rgba(255, 255, 255, 0.1);
   color: #fff;
   box-shadow: inset 3px 0 0 #ffc900;
 }
 
-.portal-resident .app-sidebar-nav .nav-group-toggle.active {
-  background: rgba(255, 255, 255, 0.1);
+.portal-resident .app-sidebar-nav a.active {
+  background: rgba(37, 99, 235, 0.28);
   color: #fff;
-  box-shadow: inset 3px 0 0 #ffc900;
+  box-shadow: inset 3px 0 0 #93c5fd;
+}
+
+.portal-resident .app-sidebar-nav .nav-group-toggle.active {
+  background: rgba(37, 99, 235, 0.28);
+  color: #fff;
+  box-shadow: inset 3px 0 0 #93c5fd;
 }
 
 .nav-group {
@@ -1291,7 +1324,7 @@ button.login-role-tile.is-active {
 }
 
 .portal-resident .app-sidebar-nav .nav-group-items > a i {
-  color: rgba(255, 201, 0, 0.72);
+  color: rgba(191, 219, 254, 0.9);
   font-size: 0.95rem;
 }
 
@@ -2454,7 +2487,7 @@ button.login-role-tile.is-active {
 }
 
 .portal-resident .app-sidebar-nav .nav-item-disabled i {
-  color: rgba(255, 201, 0, 0.4);
+  color: rgba(191, 219, 254, 0.45);
 }
 
 .table-responsive {
@@ -3336,5 +3369,120 @@ tr.table-row-link:focus-visible {
 @media (max-width: 575.98px) {
   .resident-form-row {
     grid-template-columns: 1fr;
+  }
+}
+
+/* Resident portal chrome and controls, matched to the login navy / royal theme. */
+.portal-resident .brand-mark,
+.portal-resident .app-header-primary .brand-mark {
+  background: linear-gradient(145deg, #3b82f6, #2563eb);
+  color: #fff;
+}
+
+.portal-resident .app-gold-rule {
+  background: linear-gradient(90deg, #1d4ed8, #2563eb, #93c5fd, #2563eb, #1d4ed8);
+}
+
+.portal-resident .header-quick-nav a:hover,
+.portal-resident .header-quick-nav a.active {
+  color: #2563eb;
+  border-bottom-color: #2563eb;
+}
+
+.portal-resident .btn:focus,
+.portal-resident .btn:active:focus,
+.portal-resident .form-control:focus,
+.portal-resident .form-check-input:focus,
+.portal-resident .form-select:focus {
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+}
+
+.portal-resident .form-control:focus,
+.portal-resident .form-select:focus {
+  border-color: rgba(37, 99, 235, 0.55);
+}
+
+.portal-resident .btn-primary,
+.portal-resident .btn-portal,
+.portal-resident .btn-resident {
+  background: linear-gradient(160deg, #3b82f6, #1d4ed8);
+  border-color: #1d4ed8;
+  color: #fff;
+  box-shadow: 0 10px 22px rgba(37, 99, 235, 0.22);
+}
+
+.portal-resident .btn-primary:hover,
+.portal-resident .btn-primary:focus,
+.portal-resident .btn-portal:hover,
+.portal-resident .btn-portal:focus,
+.portal-resident .btn-resident:hover,
+.portal-resident .btn-resident:focus {
+  background: linear-gradient(160deg, #2563eb, #1e40af);
+  border-color: #1e40af;
+  color: #fff;
+}
+
+.portal-resident .badge.text-bg-primary {
+  background-color: #2563eb !important;
+}
+
+.portal-resident .btn-outline-primary {
+  color: #2563eb;
+  border-color: #2563eb;
+}
+
+.portal-resident .btn-outline-primary:hover,
+.portal-resident .btn-outline-primary:focus {
+  background: #2563eb;
+  border-color: #2563eb;
+  color: #fff;
+}
+
+.portal-resident .stat-icon,
+.portal-resident .sample-pill,
+.portal-resident .module-placeholder-icon {
+  color: #1d4ed8;
+  background: #dbeafe;
+}
+
+.portal-resident .home-hero {
+  border-color: rgba(20, 43, 74, 0.1);
+  border-top-color: #2563eb;
+  box-shadow: 0 10px 30px rgba(20, 43, 74, 0.08);
+}
+
+.portal-resident .visitor-name-cell a {
+  color: #2563eb;
+}
+
+.portal-resident .visitor-name-cell a:hover,
+.portal-resident .visitor-name-cell a:focus {
+  color: #1d4ed8;
+}
+
+.portal-resident .visitors-table > :not(caption) > * > *,
+.portal-resident .visitors-table thead th,
+.portal-resident .visitors-table tbody tr:last-child > * {
+  border-bottom-color: rgba(37, 99, 235, 0.35);
+}
+
+.portal-resident .form-4col .form-4col-row {
+  border-bottom-color: rgba(20, 43, 74, 0.12);
+}
+
+.portal-resident .form-4col .form-4col-field .form-control,
+.portal-resident .form-4col .form-4col-field .form-select,
+.portal-resident .form-4col .form-4col-field .form-control:focus,
+.portal-resident .form-4col .form-4col-field .form-select:focus {
+  color: #142b4a;
+}
+
+@media (max-width: 767.98px) {
+  .portal-resident .app-header-primary-inner {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .portal-resident .app-header-resident-identity {
+    display: none;
   }
 }
