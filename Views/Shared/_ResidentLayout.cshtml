@@ -15,7 +15,7 @@
     };
     var otherLinksOpen = otherLinkControllers.Any(name =>
         string.Equals(controller, name, StringComparison.OrdinalIgnoreCase));
-    var displayName = User.Identity?.Name ?? "Occupant";
+    var displayName = User.Identity?.Name ?? "Member";
     var residentNo = User.GetResidentNo();
     var userId = User.GetUserId();
     if (userId is int uid)
@@ -50,7 +50,7 @@
 <html lang="en">
 <head>
     <partial name="_HeadAssets" />
-    <title>@ViewData["Title"] - Occupant Portal</title>
+    <title>@ViewData["Title"] - Member Portal</title>
 </head>
 <body class="app-body portal-resident">
     <div class="app-frame">
@@ -60,7 +60,7 @@
                     <div class="brand-mark" aria-hidden="true"><i class="bi bi-buildings"></i></div>
                     <div class="app-brand-copy app-brand-copy-inline">
                         <strong>RIS</strong>
-                        <span>Occupant Portal</span>
+                        <span>Member Portal</span>
                     </div>
                 </a>
                 <div class="app-header-resident-identity" title="@(string.IsNullOrWhiteSpace(residentNo) ? displayName : $"{displayName} ({residentNo})")">
@@ -115,7 +115,7 @@
                 </nav>
                 <nav aria-label="Breadcrumb" class="ms-md-auto">
                     <ol class="app-breadcrumb">
-                        <li><a asp-area="" asp-controller="Home" asp-action="Index">Occupant Portal</a></li>
+                        <li><a asp-area="" asp-controller="Home" asp-action="Index">Member Portal</a></li>
                         <li><i class="bi bi-chevron-right" aria-hidden="true"></i></li>
                         <li class="current">@ViewData["Title"]</li>
                     </ol>
