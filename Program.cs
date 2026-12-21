@@ -75,6 +75,8 @@ builder.Services.AddScoped<ComplaintWorkflow>();
 builder.Services.AddScoped<ComplaintQueryService>();
 builder.Services.AddScoped<ResidentLookupService>();
 builder.Services.AddScoped<MaintenanceBillService>();
+builder.Services.AddScoped<PlazaSchemaInitializer>();
+builder.Services.AddScoped<RentManagementService>();
 builder.Services.Configure<FormOptions>(options =>
 {
     options.MultipartBodyLengthLimit = Math.Max(options.MultipartBodyLengthLimit, 3 * 1024 * 1024);
@@ -384,6 +386,9 @@ static async Task VerifyDatabaseAsync(WebApplication app)
     }
 
     logger.LogInformation("SQL Server database connection succeeded.");
+
+    var plazaSchema = scope.ServiceProvider.GetRequiredService<PlazaSchemaInitializer>();
+    await plazaSchema.EnsureAsync();
 
     var seeder = scope.ServiceProvider.GetRequiredService<DevelopmentAccountSeeder>();
     await seeder.SeedAsync();

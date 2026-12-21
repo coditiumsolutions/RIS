@@ -1,0 +1,60 @@
+@model RentCollectViewModel
+@{
+    ViewData["Title"] = "Collect Rent";
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-heading">Collect Rent</h1>
+        <p class="page-subtitle">@Model.TenantName · outstanding PKR @Model.Outstanding.ToString("N0"). Partial payments are applied to the oldest open months first.</p>
+    </div>
+    <a class="btn btn-outline-secondary" asp-action="Index">Back to rent</a>
+</div>
+
+<section class="card portal-card mb-3">
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table mb-0">
+                <thead><tr><th>Month</th><th>Unit</th><th class="text-end">Balance</th></tr></thead>
+                <tbody>
+                    @foreach (var charge in Model.OpenCharges)
+                    {
+                        <tr>
+                            <td>@charge.ChargeMonth.ToString("MMM yyyy")</td>
+                            <td>@charge.UnitCode</td>
+                            <td class="text-end">@charge.Balance.ToString("N0")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>
+
+<section class="card portal-card">
+    <div class="card-body">
+        <form method="post" asp-action="Collect" asp-route-id="@Model.TenantId">
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label asp-for="Amount" class="form-label"></label>
+                    <input asp-for="Amount" class="form-control" />
+                    <span asp-validation-for="Amount" class="text-danger small"></span>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="PaidAt" class="form-label"></label>
+                    <input asp-for="PaidAt" class="form-control" type="date" />
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="PaymentMethod" class="form-label"></label>
+                    <select asp-for="PaymentMethod" class="form-select" asp-items="@(new SelectList(PaymentMethods.All))"></select>
+                </div>
+                <div class="col-12">
+                    <label asp-for="Remarks" class="form-label"></label>
+                    <input asp-for="Remarks" class="form-control" />
+                </div>
+            </div>
+            <button type="submit" class="btn btn-portal btn-admin mt-3">Record payment</button>
+        </form>
+    </div>
+</section>

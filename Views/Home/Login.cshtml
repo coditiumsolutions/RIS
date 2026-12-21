@@ -50,16 +50,16 @@
                 <i class="bi bi-building-lock"></i>
             </div>
             <div>
-                <p class="residential-login-brand-name">Residential Management Portal</p>
-                <p class="residential-login-brand-tag">Enterprise access for residents and administrators</p>
+                <p class="residential-login-brand-name">Property Management Portal</p>
+                <p class="residential-login-brand-tag">Access for occupants, tenants, and administrators</p>
             </div>
         </div>
 
         <div class="residential-login-copy">
-            <h2>Manage community living with confidence</h2>
+            <h2>Manage the plaza and community with confidence</h2>
             <p>
-                Sign in to manage residents, billing, visitors, and day-to-day community services
-                from one secure residential management portal.
+                Sign in to manage units, rent, billing, visitors, and day-to-day services
+                from one secure property portal.
             </p>
         </div>
 
@@ -72,15 +72,15 @@
                     data-demo-username="@residentUser"
                     data-demo-password="@residentPass"
                     data-portal="resident"
-                    data-kicker="Residential Login"
+                    data-kicker="Occupant Login"
                     data-title="Welcome Back"
-                    data-lead="Enter your resident credentials to continue."
+                    data-lead="Enter your occupant credentials to continue."
                     data-submit-label="Login"
                     data-btn-class="btn-resident">
                 <span class="residential-login-role-icon" aria-hidden="true"><i class="bi bi-houses"></i></span>
                 <span>
-                    <span class="residential-login-role-label">Residential Login</span>
-                    <span class="residential-login-role-hint">Bills, visitors, and resident services</span>
+                    <span class="residential-login-role-label">Occupant Login</span>
+                    <span class="residential-login-role-hint">Bills, rent, visitors, and services</span>
                 </span>
             </button>
             <button type="button"
@@ -107,11 +107,11 @@
 
     <section class="residential-login-panel">
         <div class="residential-login-card">
-            <p class="residential-login-kicker" id="portal-login-kicker">@(string.Equals(selectedRole, "Resident", StringComparison.OrdinalIgnoreCase) ? "Residential Login" : "Admin Login")</p>
+            <p class="residential-login-kicker" id="portal-login-kicker">@(string.Equals(selectedRole, "Resident", StringComparison.OrdinalIgnoreCase) ? "Occupant Login" : "Admin Login")</p>
             <h1 id="portal-login-title">Welcome Back</h1>
             <p class="residential-login-lead" id="portal-login-lead">
                 @(string.Equals(selectedRole, "Resident", StringComparison.OrdinalIgnoreCase)
-                    ? "Enter your resident credentials to continue."
+                    ? "Enter your occupant credentials to continue."
                     : "Enter your administrator credentials to continue.")
             </p>
 

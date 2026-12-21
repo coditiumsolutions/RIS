@@ -30,6 +30,8 @@
     var showUsers = User.HasPermission(StaffPermissions.StaffManage);
     var showConfig = User.HasPermission(StaffPermissions.SettingsManage);
     var showBillingSetup = User.HasPermission(StaffPermissions.BillingManage);
+    var showUnits = User.HasPermission(StaffPermissions.UnitsView);
+    var showRent = User.HasPermission(StaffPermissions.RentView);
     var showNotifications = User.HasPermission(StaffPermissions.NotificationsView);
     var showGatePass = User.HasPermission(StaffPermissions.GatePassView);
     var showSetups = true;
@@ -79,6 +81,8 @@
         "residents" when isGenerateBills => "billings",
         "users" or "configurations" or "password" or "billingsetup" => "modules",
         "residents" => "residents",
+        "units" => "units",
+        "rent" => "rent",
         "complaints" => "complaints",
         "visitors" or "notifications" or "gatepass" => "modules",
         // Dashboard/Desk have no module of their own — show Modules so the sidebar is not empty on first login.
@@ -92,6 +96,8 @@
     var moduleHeading = navModule switch
     {
         "residents" => "Residents",
+        "units" => "Units",
+        "rent" => "Rent",
         "billings" => "Bills",
         "complaints" => "Complaints",
         "modules" => "Modules",
@@ -169,6 +175,16 @@
                     {
                         <a asp-area="Staff" asp-controller="Billing" asp-action="Index"
                            class="@ModuleActive("billings")" data-nav-module="billings" data-module-title="Bills">Bills</a>
+                    }
+                    @if (showUnits)
+                    {
+                        <a asp-area="Staff" asp-controller="Units" asp-action="Index"
+                           class="@ModuleActive("units")" data-nav-module="units" data-module-title="Units">Units</a>
+                    }
+                    @if (showRent)
+                    {
+                        <a asp-area="Staff" asp-controller="Rent" asp-action="Index"
+                           class="@ModuleActive("rent")" data-nav-module="rent" data-module-title="Rent">Rent</a>
                     }
                     @if (showComplaints)
                     {
@@ -273,6 +289,48 @@
                                     </a>
                                 </div>
                             </div>
+                        </div>
+                    }
+
+                    @if (showUnits)
+                    {
+                        <div class="nav-module-panel@(navModule == "units" ? " is-active" : null)" data-nav-panel="units" @(navModule == "units" ? null : "hidden")>
+                            <a class="@Active("Units")" asp-area="Staff" asp-controller="Units" asp-action="Index">
+                                <i class="bi bi-building" aria-hidden="true"></i>
+                                <span class="app-sidebar-label">All Units</span>
+                            </a>
+                            @if (User.HasPermission(StaffPermissions.UnitsManage))
+                            {
+                                <a class="@ActiveAction("Units", "Create")" asp-area="Staff" asp-controller="Units" asp-action="Create">
+                                    <i class="bi bi-plus-lg" aria-hidden="true"></i>
+                                    <span class="app-sidebar-label">Add Unit</span>
+                                </a>
+                            }
+                        </div>
+                    }
+
+                    @if (showRent)
+                    {
+                        <div class="nav-module-panel@(navModule == "rent" ? " is-active" : null)" data-nav-panel="rent" @(navModule == "rent" ? null : "hidden")>
+                            <a class="@(Active("Rent") == "active" && IsAction("Index") ? "active" : null)" asp-area="Staff" asp-controller="Rent" asp-action="Index">
+                                <i class="bi bi-cash-stack" aria-hidden="true"></i>
+                                <span class="app-sidebar-label">Rent Charges</span>
+                            </a>
+                            <a class="@(Active("Rent") == "active" && (IsAction("Tenants") || IsAction("CreateTenant") || IsAction("EditTenant") || IsAction("Collect")) ? "active" : null)" asp-area="Staff" asp-controller="Rent" asp-action="Tenants">
+                                <i class="bi bi-people" aria-hidden="true"></i>
+                                <span class="app-sidebar-label">Tenants</span>
+                            </a>
+                            <a class="@(Active("Rent") == "active" && (IsAction("Leases") || IsAction("CreateLease") || IsAction("Deposit")) ? "active" : null)" asp-area="Staff" asp-controller="Rent" asp-action="Leases">
+                                <i class="bi bi-file-earmark-text" aria-hidden="true"></i>
+                                <span class="app-sidebar-label">Leases</span>
+                            </a>
+                            @if (User.HasPermission(StaffPermissions.RentManage))
+                            {
+                                <a class="@ActiveAction("Rent", "Generate")" asp-area="Staff" asp-controller="Rent" asp-action="Generate">
+                                    <i class="bi bi-calendar-plus" aria-hidden="true"></i>
+                                    <span class="app-sidebar-label">Generate Rent</span>
+                                </a>
+                            }
                         </div>
                     }
 

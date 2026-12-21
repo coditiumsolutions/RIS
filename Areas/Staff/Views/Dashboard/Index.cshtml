@@ -180,6 +180,30 @@
             <p class="project-card-subtitle">Resident account history</p>
         </div>
     </div>
+    @if (User.HasPermission(StaffPermissions.UnitsView))
+    {
+        <a class="project-card" asp-area="Staff" asp-controller="Units" asp-action="Index">
+            <div class="project-card-icon residents" aria-hidden="true">
+                <i class="bi bi-building"></i>
+            </div>
+            <div class="project-card-copy">
+                <h3 class="project-card-title">Unit Management</h3>
+                <p class="project-card-subtitle">Sold, rented, vacant, and under construction</p>
+            </div>
+        </a>
+    }
+    @if (User.HasPermission(StaffPermissions.RentView))
+    {
+        <a class="project-card" asp-area="Staff" asp-controller="Rent" asp-action="Index">
+            <div class="project-card-icon bills" aria-hidden="true">
+                <i class="bi bi-cash-stack"></i>
+            </div>
+            <div class="project-card-copy">
+                <h3 class="project-card-title">Rent Management</h3>
+                <p class="project-card-subtitle">Leases, monthly rent, deposits, and collections</p>
+            </div>
+        </a>
+    }
     @if (User.HasPermission(StaffPermissions.BillingView))
     {
         <a class="project-card" asp-area="Staff" asp-controller="Billing" asp-action="Index">

@@ -1,0 +1,88 @@
+@model TenantEditViewModel
+@{
+    var isNew = Model.Id == 0;
+    ViewData["Title"] = isNew ? "Add Tenant" : "Edit Tenant";
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-heading">@ViewData["Title"]</h1>
+        <p class="page-subtitle">A tenant can be a person or a shop/business.</p>
+    </div>
+    <a class="btn btn-outline-secondary" asp-action="Tenants">Back to tenants</a>
+</div>
+
+<section class="card portal-card">
+    <div class="card-body">
+        <form method="post" asp-action="@(isNew ? "CreateTenant" : "EditTenant")" asp-route-id="@Model.Id">
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label asp-for="TenantCode" class="form-label"></label>
+                    <input asp-for="TenantCode" class="form-control" />
+                    <span asp-validation-for="TenantCode" class="text-danger small"></span>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="Kind" class="form-label"></label>
+                    <select asp-for="Kind" class="form-select" asp-items="@(new SelectList(PlazaTenantKinds.All))"></select>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="DisplayName" class="form-label"></label>
+                    <input asp-for="DisplayName" class="form-control" />
+                    <span asp-validation-for="DisplayName" class="text-danger small"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="BusinessName" class="form-label"></label>
+                    <input asp-for="BusinessName" class="form-control" />
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="ContactName" class="form-label"></label>
+                    <input asp-for="ContactName" class="form-control" />
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="IdentityNo" class="form-label"></label>
+                    <input asp-for="IdentityNo" class="form-control" />
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="Mobile" class="form-label"></label>
+                    <input asp-for="Mobile" class="form-control" />
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="Email" class="form-label"></label>
+                    <input asp-for="Email" class="form-control" />
+                </div>
+                <div class="col-12">
+                    <label asp-for="ResidentId" class="form-label"></label>
+                    <select asp-for="ResidentId" class="form-select">
+                        <option value="">No portal account</option>
+                        @foreach (var resident in Model.ResidentOptions)
+                        {
+                            <option value="@resident.Id">@resident.Name (@resident.ResidentIdDisplay)</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-12">
+                    <div class="form-check">
+                        <input asp-for="CreatePortalLogin" class="form-check-input" />
+                        <label asp-for="CreatePortalLogin" class="form-check-label"></label>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="Username" class="form-label"></label>
+                    <input asp-for="Username" class="form-control" />
+                    <span asp-validation-for="Username" class="text-danger small"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="Password" class="form-label"></label>
+                    <input asp-for="Password" class="form-control" />
+                    <span asp-validation-for="Password" class="text-danger small"></span>
+                </div>
+                <div class="col-12">
+                    <label asp-for="Notes" class="form-label"></label>
+                    <textarea asp-for="Notes" class="form-control" rows="2"></textarea>
+                </div>
+            </div>
+            <button type="submit" class="btn btn-portal btn-admin mt-3">Save tenant</button>
+        </form>
+    </div>
+</section>

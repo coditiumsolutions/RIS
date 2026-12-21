@@ -27,6 +27,11 @@ public static class StaffPermissions
     public const string NotificationsManage = "Notifications.Manage";
     public const string GatePassView = "GatePass.View";
     public const string GatePassManage = "GatePass.Manage";
+    public const string UnitsView = "Units.View";
+    public const string UnitsManage = "Units.Manage";
+    public const string RentView = "Rent.View";
+    public const string RentCollect = "Rent.Collect";
+    public const string RentManage = "Rent.Manage";
 
     public static readonly IReadOnlyList<string> All =
     [
@@ -49,7 +54,12 @@ public static class StaffPermissions
         NotificationsView,
         NotificationsManage,
         GatePassView,
-        GatePassManage
+        GatePassManage,
+        UnitsView,
+        UnitsManage,
+        RentView,
+        RentCollect,
+        RentManage
     ];
 
     public static readonly IReadOnlyList<string> ReceptionistPermissions =
@@ -67,7 +77,9 @@ public static class StaffPermissions
         BillingCollect,
         NotificationsView,
         GatePassView,
-        GatePassManage
+        GatePassManage,
+        RentView,
+        RentCollect
     ];
 
     public static IReadOnlyList<string> ForRole(string role) =>

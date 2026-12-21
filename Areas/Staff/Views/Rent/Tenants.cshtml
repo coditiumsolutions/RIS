@@ -1,0 +1,73 @@
+@model IReadOnlyList<TenantListItem>
+@{
+    ViewData["Title"] = "Tenants";
+    var canManage = ViewData["CanManage"] as bool? == true;
+    var canCollect = ViewData["CanCollect"] as bool? == true;
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-heading">Tenants</h1>
+        <p class="page-subtitle">People and businesses renting plaza units. One tenant can hold more than one unit.</p>
+    </div>
+    @if (canManage)
+    {
+        <a class="btn btn-portal btn-admin" asp-action="CreateTenant">Add tenant</a>
+    }
+</div>
+
+@if (TempData["Success"] is string success)
+{
+    <div class="alert alert-success" role="status">@success</div>
+}
+
+<section class="card portal-card">
+    <div class="card-body">
+        @if (Model.Count == 0)
+        {
+            <p class="text-secondary mb-0">No tenants yet.</p>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Tenant</th>
+                            <th>Type</th>
+                            <th>Units</th>
+                            <th class="text-end">Outstanding</th>
+                            <th>Portal</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var tenant in Model)
+                        {
+                            <tr>
+                                <td>
+                                    <strong>@tenant.DisplayName</strong>
+                                    <div class="small text-secondary">@tenant.TenantCode · @(tenant.Mobile ?? "No mobile")</div>
+                                </td>
+                                <td>@tenant.Kind</td>
+                                <td>@tenant.ActiveLeaseCount</td>
+                                <td class="text-end">@tenant.Outstanding.ToString("N0")</td>
+                                <td>@(tenant.HasPortalLogin ? "Linked" : "—")</td>
+                                <td class="text-end">
+                                    @if (canCollect && tenant.Outstanding > 0)
+                                    {
+                                        <a class="btn btn-sm btn-portal btn-admin" asp-action="Collect" asp-route-id="@tenant.Id">Collect</a>
+                                    }
+                                    @if (canManage)
+                                    {
+                                        <a class="btn btn-sm btn-outline-secondary" asp-action="EditTenant" asp-route-id="@tenant.Id">Edit</a>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</section>

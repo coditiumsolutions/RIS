@@ -1,0 +1,24 @@
+@{
+    ViewData["Title"] = "Generate Rent";
+    var month = ViewData["Month"] as string;
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-heading">Generate Rent</h1>
+        <p class="page-subtitle">Create monthly rent charges for every active lease.</p>
+    </div>
+    <a class="btn btn-outline-secondary" asp-action="Index">Back to rent</a>
+</div>
+
+<section class="card portal-card">
+    <div class="card-body">
+        <form method="post">
+            <div class="mb-3">
+                <label class="form-label" for="month">Rent month</label>
+                <input class="form-control" type="month" id="month" name="month" value="@month" required />
+            </div>
+            <button class="btn btn-portal btn-admin" type="submit">Generate</button>
+        </form>
+    </div>
+</section>

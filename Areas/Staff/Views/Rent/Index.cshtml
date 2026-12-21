@@ -1,0 +1,100 @@
+@using System.Globalization
+@model RentDashboardViewModel
+@{
+    ViewData["Title"] = "Rent Management";
+    var inv = CultureInfo.InvariantCulture;
+    string Money(decimal value) => value.ToString("N0", inv);
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-heading">Rent Management</h1>
+        <p class="page-subtitle">Monthly rent for rented plaza units, including partial payments and outstanding balances.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a class="btn btn-outline-secondary" asp-action="Tenants">Tenants</a>
+        <a class="btn btn-outline-secondary" asp-action="Leases">Leases</a>
+        @if (Model.CanManage)
+        {
+            <a class="btn btn-portal btn-admin" asp-action="Generate">Generate rent</a>
+        }
+    </div>
+</div>
+
+@if (TempData["Success"] is string success)
+{
+    <div class="alert alert-success" role="status">@success</div>
+}
+@if (TempData["Error"] is string error)
+{
+    <div class="alert alert-danger" role="alert">@error</div>
+}
+
+<div class="row g-3 mb-3">
+    <div class="col-md-3"><div class="card portal-card"><div class="card-body"><p class="stat-label">Rented units</p><p class="stat-value">@Model.RentedUnitCount</p></div></div></div>
+    <div class="col-md-3"><div class="card portal-card"><div class="card-body"><p class="stat-label">Billed</p><p class="stat-value">@Money(Model.TotalBilled)</p></div></div></div>
+    <div class="col-md-3"><div class="card portal-card"><div class="card-body"><p class="stat-label">Collected</p><p class="stat-value">@Money(Model.TotalCollected)</p></div></div></div>
+    <div class="col-md-3"><div class="card portal-card"><div class="card-body"><p class="stat-label">Outstanding</p><p class="stat-value">@Money(Model.TotalOutstanding)</p></div></div></div>
+</div>
+
+<form method="get" class="row g-2 mb-3">
+    <div class="col-md-3"><input type="month" name="month" value="@Model.Month" class="form-control" /></div>
+    <div class="col-md-3">
+        <select name="status" class="form-select">
+            <option value="">All statuses</option>
+            <option value="Unpaid" selected="@(Model.StatusFilter == "Unpaid")">Unpaid</option>
+            <option value="Partial" selected="@(Model.StatusFilter == "Partial")">Partial</option>
+            <option value="Paid" selected="@(Model.StatusFilter == "Paid")">Paid</option>
+        </select>
+    </div>
+    <div class="col-md-4"><input name="q" value="@Model.SearchQuery" class="form-control" placeholder="Tenant, unit, or reference" /></div>
+    <div class="col-md-2"><button class="btn btn-outline-secondary w-100" type="submit">Filter</button></div>
+</form>
+
+<section class="card portal-card">
+    <div class="card-body">
+        @if (Model.Charges.Count == 0)
+        {
+            <p class="text-secondary mb-0">No rent charges yet. Generate rent for the current month after leases are active.</p>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Month</th>
+                            <th>Unit</th>
+                            <th>Tenant</th>
+                            <th class="text-end">Due</th>
+                            <th class="text-end">Paid</th>
+                            <th class="text-end">Balance</th>
+                            <th>Status</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var charge in Model.Charges)
+                        {
+                            <tr>
+                                <td>@charge.ChargeMonth.ToString("MMM yyyy", inv)</td>
+                                <td>@charge.UnitCode</td>
+                                <td>@charge.TenantName</td>
+                                <td class="text-end">@Money(charge.TotalDue)</td>
+                                <td class="text-end">@Money(charge.AmountPaid)</td>
+                                <td class="text-end">@Money(charge.Balance)</td>
+                                <td>@charge.Status</td>
+                                <td class="text-end">
+                                    @if (Model.CanCollect && charge.Balance > 0)
+                                    {
+                                        <a class="btn btn-sm btn-portal btn-admin" asp-action="Collect" asp-route-id="@charge.TenantId">Collect</a>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</section>

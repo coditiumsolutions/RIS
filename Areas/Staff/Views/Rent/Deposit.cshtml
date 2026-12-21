@@ -1,0 +1,47 @@
+@model DepositCollectViewModel
+@{
+    ViewData["Title"] = "Security Deposit";
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-heading">Security Deposit</h1>
+        <p class="page-subtitle">@Model.TenantName · @Model.UnitCode · required PKR @Model.RequiredAmount.ToString("N0") · held PKR @Model.HeldAmount.ToString("N0")</p>
+    </div>
+    <a class="btn btn-outline-secondary" asp-action="Leases">Back to leases</a>
+</div>
+
+<section class="card portal-card">
+    <div class="card-body">
+        <form method="post" asp-action="Deposit" asp-route-id="@Model.LeaseId">
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label asp-for="EntryType" class="form-label"></label>
+                    <select asp-for="EntryType" class="form-select">
+                        <option value="@DepositEntryTypes.Received">Received</option>
+                        <option value="@DepositEntryTypes.Refunded">Refunded</option>
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="Amount" class="form-label"></label>
+                    <input asp-for="Amount" class="form-control" />
+                    <span asp-validation-for="Amount" class="text-danger small"></span>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="EntryDate" class="form-label"></label>
+                    <input asp-for="EntryDate" class="form-control" type="date" />
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="PaymentMethod" class="form-label"></label>
+                    <select asp-for="PaymentMethod" class="form-select" asp-items="@(new SelectList(PaymentMethods.All))"></select>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="Remarks" class="form-label"></label>
+                    <input asp-for="Remarks" class="form-control" />
+                </div>
+            </div>
+            <button type="submit" class="btn btn-portal btn-admin mt-3">Save deposit entry</button>
+        </form>
+    </div>
+</section>

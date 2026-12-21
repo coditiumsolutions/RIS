@@ -1,0 +1,103 @@
+@model UnitListViewModel
+@{
+    ViewData["Title"] = "Unit Management";
+    var canManage = User.HasPermission(StaffPermissions.UnitsManage);
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-heading">Unit Management</h1>
+        <p class="page-subtitle">All plaza units: vacant, rented, sold, reserved, and under construction.</p>
+    </div>
+    @if (canManage)
+    {
+        <a class="btn btn-portal btn-admin" asp-action="Create"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i> Add Unit</a>
+    }
+</div>
+
+@if (TempData["Success"] is string success)
+{
+    <div class="alert alert-success" role="status">@success</div>
+}
+
+<div class="row g-3 mb-3">
+    <div class="col-6 col-md"><div class="card portal-card"><div class="card-body"><p class="stat-label">Vacant</p><p class="stat-value">@Model.VacantCount</p></div></div></div>
+    <div class="col-6 col-md"><div class="card portal-card"><div class="card-body"><p class="stat-label">Rented</p><p class="stat-value">@Model.RentedCount</p></div></div></div>
+    <div class="col-6 col-md"><div class="card portal-card"><div class="card-body"><p class="stat-label">Sold</p><p class="stat-value">@Model.SoldCount</p></div></div></div>
+    <div class="col-6 col-md"><div class="card portal-card"><div class="card-body"><p class="stat-label">Reserved</p><p class="stat-value">@Model.ReservedCount</p></div></div></div>
+    <div class="col-6 col-md"><div class="card portal-card"><div class="card-body"><p class="stat-label">Under construction</p><p class="stat-value">@Model.UnderConstructionCount</p></div></div></div>
+</div>
+
+<form method="get" class="row g-2 mb-3">
+    <div class="col-md-3">
+        <select name="status" class="form-select">
+            <option value="">All statuses</option>
+            @foreach (var status in PlazaUnitStatuses.All)
+            {
+                <option value="@status" selected="@(Model.StatusFilter == status)">@PlazaUnitStatuses.Label(status)</option>
+            }
+        </select>
+    </div>
+    <div class="col-md-3">
+        <select name="zone" class="form-select">
+            <option value="">All plazas</option>
+            @foreach (var zone in Model.ZoneOptions)
+            {
+                <option value="@zone" selected="@(Model.ZoneFilter == zone)">@zone</option>
+            }
+        </select>
+    </div>
+    <div class="col-md-4">
+        <input name="q" value="@Model.SearchQuery" class="form-control" placeholder="Search unit code, number, or owner" />
+    </div>
+    <div class="col-md-2">
+        <button class="btn btn-outline-secondary w-100" type="submit">Filter</button>
+    </div>
+</form>
+
+<section class="card portal-card">
+    <div class="card-body">
+        @if (Model.Units.Count == 0)
+        {
+            <p class="text-secondary mb-0">No units match these filters.</p>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Unit</th>
+                            <th>Plaza</th>
+                            <th>Type</th>
+                            <th>Status</th>
+                            <th>Owner</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var unit in Model.Units)
+                        {
+                            <tr>
+                                <td>
+                                    <strong>@unit.UnitCode</strong>
+                                    <div class="small text-secondary">@unit.UnitNo @(!string.IsNullOrWhiteSpace(unit.Floor) ? $"· Floor {unit.Floor}" : "")</div>
+                                </td>
+                                <td>@(unit.PropertyZone ?? "—")</td>
+                                <td>@unit.UnitType</td>
+                                <td><span class="badge text-bg-light border">@PlazaUnitStatuses.Label(unit.Status)</span></td>
+                                <td>@(unit.OwnerName ?? "—")</td>
+                                <td class="text-end">
+                                    @if (canManage)
+                                    {
+                                        <a class="btn btn-sm btn-outline-secondary" asp-action="Edit" asp-route-id="@unit.Id">Edit</a>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</section>

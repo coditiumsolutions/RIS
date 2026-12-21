@@ -1,0 +1,38 @@
+@model RentReceiptViewModel
+@{
+    ViewData["Title"] = "Rent Receipt";
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-heading">Rent Receipt</h1>
+        <p class="page-subtitle">@Model.ReceiptNo · @Model.PaidAt.ToString("dd MMM yyyy")</p>
+    </div>
+    <button class="btn btn-outline-secondary" type="button" onclick="window.print()">Print</button>
+</div>
+
+<section class="card portal-card">
+    <div class="card-body">
+        <dl class="profile-list">
+            <dt>Tenant</dt><dd>@Model.TenantName</dd>
+            <dt>Payment method</dt><dd>@Model.PaymentMethod</dd>
+            <dt>Collected by</dt><dd>@(Model.CollectedBy ?? "—")</dd>
+            <dt>Remarks</dt><dd>@(Model.Remarks ?? "—")</dd>
+        </dl>
+        <table class="table">
+            <thead><tr><th>Reference</th><th>Unit</th><th>Month</th><th class="text-end">Amount</th></tr></thead>
+            <tbody>
+                @foreach (var line in Model.Lines)
+                {
+                    <tr>
+                        <td>@line.ReferenceNo</td>
+                        <td>@line.UnitCode</td>
+                        <td>@line.ChargeMonth.ToString("MMM yyyy")</td>
+                        <td class="text-end">@line.Amount.ToString("N0")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        <p class="mb-0"><strong>Total received: PKR @Model.TotalAmount.ToString("N0")</strong></p>
+    </div>
+</section>

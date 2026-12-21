@@ -1,0 +1,111 @@
+@model MyRentViewModel
+@{
+    ViewData["Title"] = "My Rent";
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-heading">My Rent</h1>
+        <p class="page-subtitle">Lease details, due rent, payment history, and security deposit.</p>
+    </div>
+</div>
+
+@if (string.IsNullOrWhiteSpace(Model.TenantName))
+{
+    <section class="card portal-card">
+        <div class="card-body">
+            <p class="mb-0">No rent account is linked to this login yet. Ask the plaza office to link your tenant profile.</p>
+        </div>
+    </section>
+}
+else
+{
+    <div class="row g-3 mb-3">
+        <div class="col-md-4"><div class="card portal-card"><div class="card-body"><p class="stat-label">Tenant</p><p class="stat-value" style="font-size:1.2rem">@Model.TenantName</p></div></div></div>
+        <div class="col-md-4"><div class="card portal-card"><div class="card-body"><p class="stat-label">Outstanding rent</p><p class="stat-value">PKR @Model.Outstanding.ToString("N0")</p></div></div></div>
+        <div class="col-md-4"><div class="card portal-card"><div class="card-body"><p class="stat-label">Deposit held</p><p class="stat-value">PKR @Model.DepositHeld.ToString("N0")</p></div></div></div>
+    </div>
+
+    <section class="card portal-card mb-3">
+        <div class="card-body">
+            <h2 class="h5">Leases</h2>
+            @if (Model.Leases.Count == 0)
+            {
+                <p class="text-secondary mb-0">No leases on file.</p>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table mb-0">
+                        <thead><tr><th>Unit</th><th>Plaza</th><th>Rent</th><th>Period</th><th>Status</th></tr></thead>
+                        <tbody>
+                            @foreach (var lease in Model.Leases)
+                            {
+                                <tr>
+                                    <td>@lease.UnitCode</td>
+                                    <td>@(lease.PropertyZone ?? "—")</td>
+                                    <td>@lease.MonthlyRent.ToString("N0")</td>
+                                    <td>@lease.StartDate.ToString("dd MMM yyyy") – @(lease.EndDate?.ToString("dd MMM yyyy") ?? "Open")</td>
+                                    <td>@lease.Status</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </section>
+
+    <section class="card portal-card mb-3">
+        <div class="card-body">
+            <h2 class="h5">Rent charges</h2>
+            <div class="table-responsive">
+                <table class="table mb-0">
+                    <thead><tr><th>Month</th><th>Unit</th><th>Due</th><th>Paid</th><th>Balance</th><th>Status</th></tr></thead>
+                    <tbody>
+                        @foreach (var charge in Model.Charges)
+                        {
+                            <tr>
+                                <td>@charge.ChargeMonth.ToString("MMM yyyy")</td>
+                                <td>@charge.UnitCode</td>
+                                <td>@charge.TotalDue.ToString("N0")</td>
+                                <td>@charge.AmountPaid.ToString("N0")</td>
+                                <td>@charge.Balance.ToString("N0")</td>
+                                <td>@charge.Status</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <section class="card portal-card">
+        <div class="card-body">
+            <h2 class="h5">Payment history</h2>
+            @if (Model.Payments.Count == 0)
+            {
+                <p class="text-secondary mb-0">No rent payments recorded yet.</p>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table mb-0">
+                        <thead><tr><th>Receipt</th><th>Date</th><th>Method</th><th class="text-end">Amount</th></tr></thead>
+                        <tbody>
+                            @foreach (var payment in Model.Payments)
+                            {
+                                <tr>
+                                    <td><a asp-action="Receipt" asp-route-receiptNo="@payment.ReceiptNo">@payment.ReceiptNo</a></td>
+                                    <td>@payment.PaidAt.ToString("dd MMM yyyy")</td>
+                                    <td>@payment.PaymentMethod</td>
+                                    <td class="text-end">@payment.Amount.ToString("N0")</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </section>
+}

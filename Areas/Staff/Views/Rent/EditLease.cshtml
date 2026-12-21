@@ -1,0 +1,72 @@
+@model LeaseEditViewModel
+@{
+    ViewData["Title"] = "New Lease";
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-heading">New Lease</h1>
+        <p class="page-subtitle">Assign a tenant to a unit. Security deposit is required.</p>
+    </div>
+    <a class="btn btn-outline-secondary" asp-action="Leases">Back to leases</a>
+</div>
+
+<section class="card portal-card">
+    <div class="card-body">
+        <form method="post" asp-action="CreateLease">
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label asp-for="UnitId" class="form-label"></label>
+                    <select asp-for="UnitId" class="form-select">
+                        <option value="">Select unit</option>
+                        @foreach (var unit in Model.UnitOptions)
+                        {
+                            <option value="@unit.Id">@unit.UnitCode · @PlazaUnitStatuses.Label(unit.Status)</option>
+                        }
+                    </select>
+                    <span asp-validation-for="UnitId" class="text-danger small"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="TenantId" class="form-label"></label>
+                    <select asp-for="TenantId" class="form-select">
+                        <option value="">Select tenant</option>
+                        @foreach (var tenant in Model.TenantOptions)
+                        {
+                            <option value="@tenant.Id">@tenant.DisplayName</option>
+                        }
+                    </select>
+                    <span asp-validation-for="TenantId" class="text-danger small"></span>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="StartDate" class="form-label"></label>
+                    <input asp-for="StartDate" class="form-control" type="date" />
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="EndDate" class="form-label"></label>
+                    <input asp-for="EndDate" class="form-control" type="date" />
+                    <span asp-validation-for="EndDate" class="text-danger small"></span>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="DueDay" class="form-label"></label>
+                    <input asp-for="DueDay" class="form-control" />
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="MonthlyRent" class="form-label"></label>
+                    <input asp-for="MonthlyRent" class="form-control" />
+                    <span asp-validation-for="MonthlyRent" class="text-danger small"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="SecurityDepositAmount" class="form-label"></label>
+                    <input asp-for="SecurityDepositAmount" class="form-control" />
+                    <span asp-validation-for="SecurityDepositAmount" class="text-danger small"></span>
+                </div>
+                <div class="col-12">
+                    <label asp-for="Notes" class="form-label"></label>
+                    <textarea asp-for="Notes" class="form-control" rows="2"></textarea>
+                </div>
+            </div>
+            <button type="submit" class="btn btn-portal btn-admin mt-3">Create lease</button>
+        </form>
+    </div>
+</section>
