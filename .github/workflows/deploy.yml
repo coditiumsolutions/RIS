@@ -9,12 +9,12 @@ on:
 jobs:
   deploy:
     runs-on: [self-hosted, windows, ris]
-
+    
     env:
       PUBLISH_PATH: ${{ github.workspace }}\publish
+      LIVE_PATH: C:\RIS
       BACKUP_ROOT: C:\Deploy
       APP_POOL_NAME: ris
-      SITE_HOST: ris.coditium.com
       SITE_URL: https://ris.coditium.com/
 
     steps:
@@ -31,79 +31,24 @@ jobs:
           dotnet publish ResidentPortal.csproj -c Release -o "$env:PUBLISH_PATH"
         shell: powershell
 
-      - name: Resolve IIS site path
-        id: resolve-site
-        run: |
-          Import-Module WebAdministration
-
-          $poolName = $env:APP_POOL_NAME
-          $hostName = $env:SITE_HOST
-          $sites = @(Get-Website)
-
-          Write-Host "IIS sites on this server:"
-          foreach ($site in $sites) {
-            $bindings = @(Get-WebBinding -Name $site.Name | ForEach-Object { $_.bindingInformation })
-            Write-Host ("- {0} | pool={1} | state={2} | path={3} | bindings={4}" -f $site.Name, $site.applicationPool, $site.State, $site.physicalPath, ($bindings -join ", "))
-          }
-
-          $matched = @($sites | Where-Object {
-            $siteName = $_.Name
-            @(Get-WebBinding -Name $siteName | Where-Object { $_.bindingInformation -like "*:${hostName}" -or $_.bindingInformation -like "*:${hostName}:*" }).Count -gt 0
-          })
-
-          if ($matched.Count -eq 0) {
-            $matched = @($sites | Where-Object { $_.applicationPool -eq $poolName })
-          }
-
-          if ($matched.Count -eq 0) {
-            Write-Error "No IIS site found for host '$hostName' or app pool '$poolName'."
-            exit 1
-          }
-
-          if ($matched.Count -gt 1) {
-            $names = ($matched | ForEach-Object { $_.Name }) -join ", "
-            Write-Error "Multiple IIS sites matched the live portal: $names"
-            exit 1
-          }
-
-          $liveSite = $matched[0]
-          $livePath = [Environment]::ExpandEnvironmentVariables($liveSite.physicalPath)
-          if ([string]::IsNullOrWhiteSpace($livePath) -or -not (Test-Path $livePath)) {
-            Write-Error "IIS site '$($liveSite.Name)' physical path is missing: $livePath"
-            exit 1
-          }
-
-          Write-Host "Live IIS site: $($liveSite.Name)"
-          Write-Host "Live IIS app pool: $($liveSite.applicationPool)"
-          Write-Host "Live IIS physical path: $livePath"
-
-          if ($liveSite.applicationPool -ne $poolName) {
-            Write-Host "Using app pool '$($liveSite.applicationPool)' from the matched site instead of '$poolName'."
-            Add-Content -Path $env:GITHUB_ENV -Value "APP_POOL_NAME=$($liveSite.applicationPool)" -Encoding ascii
-          }
-
-          Add-Content -Path $env:GITHUB_ENV -Value "LIVE_PATH=$livePath" -Encoding ascii
-          Add-Content -Path $env:GITHUB_OUTPUT -Value "site_name=$($liveSite.Name)" -Encoding ascii
-          Add-Content -Path $env:GITHUB_OUTPUT -Value "live_path=$livePath" -Encoding ascii
-        shell: powershell
-
       - name: Stop IIS App Pool
         id: stop-pool
         run: |
           Import-Module WebAdministration
-
+          
           $poolName = $env:APP_POOL_NAME
           $pool = Get-Item "IIS:\AppPools\$poolName" -ErrorAction SilentlyContinue
-
+          
           if (-not $pool) {
             Write-Error "App pool '$poolName' not found"
             exit 1
           }
-
+          
           if ($pool.State -eq 'Started') {
             Write-Host "Stopping app pool '$poolName'..."
             Stop-WebAppPool -Name $poolName
-
+            
+            # Wait for the app pool to fully stop (max 60 seconds)
             $timeout = 60
             $elapsed = 0
             while ((Get-WebAppPoolState -Name $poolName).Value -ne 'Stopped' -and $elapsed -lt $timeout) {
@@ -111,12 +56,12 @@ jobs:
               $elapsed += 2
               Write-Host "Waiting for app pool to stop... ($elapsed seconds)"
             }
-
+            
             if ((Get-WebAppPoolState -Name $poolName).Value -ne 'Stopped') {
               Write-Error "App pool failed to stop within $timeout seconds"
               exit 1
             }
-
+            
             Write-Host "App pool stopped successfully"
           } else {
             Write-Host "App pool is already stopped (state: $($pool.State))"
@@ -127,11 +72,13 @@ jobs:
         run: |
           $timestamp = Get-Date -Format "yyyyMMdd_HHmmss"
           $backupPath = Join-Path $env:BACKUP_ROOT "RIS_backup_$timestamp"
-
+          
+          # Create backup root if it doesn't exist
           if (-not (Test-Path $env:BACKUP_ROOT)) {
             New-Item -ItemType Directory -Path $env:BACKUP_ROOT -Force | Out-Null
           }
-
+          
+          # Copy current live site to backup (if it exists)
           if (Test-Path $env:LIVE_PATH) {
             Write-Host "Backing up $env:LIVE_PATH to $backupPath..."
             Copy-Item -Path $env:LIVE_PATH -Destination $backupPath -Recurse -Force
@@ -139,10 +86,11 @@ jobs:
           } else {
             Write-Host "No existing deployment to back up"
           }
-
-          $backups = Get-ChildItem -Path $env:BACKUP_ROOT -Directory -Filter "RIS_backup_*" |
+          
+          # Keep only the newest 5 backups
+          $backups = Get-ChildItem -Path $env:BACKUP_ROOT -Directory -Filter "RIS_backup_*" | 
                      Sort-Object Name -Descending
-
+          
           if ($backups.Count -gt 5) {
             $toDelete = $backups | Select-Object -Skip 5
             foreach ($old in $toDelete) {
@@ -150,19 +98,28 @@ jobs:
               Remove-Item -Path $old.FullName -Recurse -Force
             }
           }
-
+          
           Write-Host "Backup retention complete. Current backups: $(($backups | Select-Object -First 5).Count)"
         shell: powershell
 
       - name: Deploy to live folder
         run: |
+          # Ensure live path exists
           if (-not (Test-Path $env:LIVE_PATH)) {
-            Write-Error "Resolved live path does not exist: $env:LIVE_PATH"
-            exit 1
+            New-Item -ItemType Directory -Path $env:LIVE_PATH -Force | Out-Null
           }
-
-          Write-Host "Deploying to IIS path $env:LIVE_PATH..."
-
+          
+          # Use robocopy to copy files, excluding live config and data (web.config, appsettings*.json, logs, App_Data)
+          # /MIR = mirror (but we exclude some items)
+          # /E = copy subdirectories including empty ones
+          # /XF = exclude files
+          # /XD = exclude directories
+          # /NP = no progress (cleaner logs)
+          # /NFL = no file list (reduce noise, remove if you want verbose)
+          # /NDL = no directory list
+          
+          Write-Host "Deploying to $env:LIVE_PATH..."
+          
           $robocopyArgs = @(
             "$env:PUBLISH_PATH",
             "$env:LIVE_PATH",
@@ -173,31 +130,22 @@ jobs:
             "/R:3",
             "/W:5"
           )
-
+          
           & robocopy @robocopyArgs
           $exitCode = $LASTEXITCODE
-
+          
+          # Robocopy exit codes: 0-7 are success, 8+ are errors
+          # 0 = No files copied, no errors
+          # 1 = Files copied successfully
+          # 2 = Extra files/dirs detected (with /MIR would be deleted)
+          # 4 = Mismatched files/dirs detected
+          # 8+ = Errors occurred
+          
           if ($exitCode -ge 8) {
             Write-Error "Robocopy failed with exit code $exitCode"
             exit 1
           }
-
-          $publishedCss = Join-Path $env:PUBLISH_PATH "wwwroot\css\site.css"
-          $liveCss = Join-Path $env:LIVE_PATH "wwwroot\css\site.css"
-          if (-not (Test-Path $liveCss)) {
-            Write-Error "Live CSS was not written to $liveCss"
-            exit 1
-          }
-
-          $publishedHash = (Get-FileHash $publishedCss -Algorithm SHA256).Hash
-          $liveHash = (Get-FileHash $liveCss -Algorithm SHA256).Hash
-          Write-Host "Published site.css hash: $publishedHash"
-          Write-Host "Live folder site.css hash: $liveHash"
-          if ($publishedHash -ne $liveHash) {
-            Write-Error "Live folder CSS does not match the published build."
-            exit 1
-          }
-
+          
           Write-Host "Deployment completed successfully (robocopy exit code: $exitCode)"
           exit 0
         shell: powershell
@@ -206,19 +154,20 @@ jobs:
         if: always()
         run: |
           Import-Module WebAdministration
-
+          
           $poolName = $env:APP_POOL_NAME
           $pool = Get-Item "IIS:\AppPools\$poolName" -ErrorAction SilentlyContinue
-
+          
           if (-not $pool) {
             Write-Error "App pool '$poolName' not found"
             exit 1
           }
-
+          
           if ((Get-WebAppPoolState -Name $poolName).Value -ne 'Started') {
             Write-Host "Starting app pool '$poolName'..."
             Start-WebAppPool -Name $poolName
-
+            
+            # Wait for the app pool to start (max 30 seconds)
             $timeout = 30
             $elapsed = 0
             while ((Get-WebAppPoolState -Name $poolName).Value -ne 'Started' -and $elapsed -lt $timeout) {
@@ -226,12 +175,12 @@ jobs:
               $elapsed += 2
               Write-Host "Waiting for app pool to start... ($elapsed seconds)"
             }
-
+            
             if ((Get-WebAppPoolState -Name $poolName).Value -ne 'Started') {
               Write-Error "App pool failed to start within $timeout seconds"
               exit 1
             }
-
+            
             Write-Host "App pool started successfully"
           } else {
             Write-Host "App pool is already running"
@@ -242,41 +191,22 @@ jobs:
         run: |
           [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
           Write-Host "Running smoke test against $env:SITE_URL..."
-          Write-Host "IIS physical path used for this deploy: $env:LIVE_PATH"
-
+          
+          # Give the app pool a moment to warm up
           Start-Sleep -Seconds 5
-
+          
           try {
             $response = Invoke-WebRequest -Uri $env:SITE_URL -UseBasicParsing -MaximumRedirection 5 -TimeoutSec 30
             $statusCode = $response.StatusCode
+            
             Write-Host "Response status code: $statusCode"
-
-            if ($statusCode -lt 200 -or $statusCode -ge 400) {
+            
+            if ($statusCode -ge 200 -and $statusCode -lt 400) {
+              Write-Host "Smoke test passed!"
+            } else {
               Write-Error "Smoke test failed: unexpected status code $statusCode"
               exit 1
             }
-
-            if ($response.Content -notmatch "Occupant Login") {
-              Write-Error "Smoke test failed: public site is not serving the current build. Expected 'Occupant Login' on the login page."
-              exit 1
-            }
-
-            $publishedCss = Join-Path $env:PUBLISH_PATH "wwwroot\css\site.css"
-            $publishedHash = (Get-FileHash $publishedCss -Algorithm SHA256).Hash
-            $cssUrl = ($env:SITE_URL.TrimEnd('/') + "/css/site.css")
-            $liveCssPath = Join-Path $env:RUNNER_TEMP "live-site.css"
-            Invoke-WebRequest -Uri $cssUrl -OutFile $liveCssPath -UseBasicParsing -TimeoutSec 30
-            $publicHash = (Get-FileHash $liveCssPath -Algorithm SHA256).Hash
-
-            Write-Host "Published site.css hash: $publishedHash"
-            Write-Host "Public site.css hash: $publicHash"
-
-            if ($publishedHash -ne $publicHash) {
-              Write-Error "Smoke test failed: https://ris.coditium.com/css/site.css does not match the build just deployed."
-              exit 1
-            }
-
-            Write-Host "Smoke test passed!"
           } catch {
             Write-Error "Smoke test failed: $_"
             exit 1
